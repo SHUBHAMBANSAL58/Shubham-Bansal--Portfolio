@@ -1,10 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CERTIFICATIONS } from '../data/portfolioData';
 import { Certification } from '../types/portfolio';
 import { Award, ExternalLink, ShieldCheck, CheckCircle2, X } from 'lucide-react';
 
 export const Certifications: React.FC = () => {
   const [activeCert, setActiveCert] = useState<Certification | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeCert) setActiveCert(null);
+    };
+    if (activeCert) {
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'auto';
+    };
+  }, [activeCert]);
 
   return (
     <section id="certificates" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
@@ -101,8 +115,12 @@ export const Certifications: React.FC = () => {
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setActiveCert(null)}
         >
-          <div className="relative w-full max-w-lg p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#090d1c] border border-slate-200 dark:border-slate-700 shadow-2xl space-y-6">
+          <div
+            className="relative w-full max-w-lg p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#090d1c] border border-slate-200 dark:border-slate-700 shadow-2xl space-y-6"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setActiveCert(null)}
@@ -141,18 +159,18 @@ export const Certifications: React.FC = () => {
                   href={activeCert.verificationUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow cursor-pointer"
+                  className="theme-btn-primary gap-2 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   <span>Open Verification Page</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               ) : (
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">Issued by {activeCert.issuer}</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">Issued by {activeCert.issuer}</span>
               )}
               <button
                 type="button"
                 onClick={() => setActiveCert(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="theme-btn-secondary px-4 py-2 text-xs font-medium rounded-lg cursor-pointer"
               >
                 Close
               </button>

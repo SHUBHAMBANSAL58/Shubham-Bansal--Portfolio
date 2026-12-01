@@ -31,10 +31,16 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(PERSONAL_INFO.email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyEmail = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(PERSONAL_INFO.email);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Non-blocking fallback
+    }
   };
 
   return (
@@ -76,19 +82,19 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
         {/* Executive Quick Stats Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 font-mono text-xs">
           <div>
-            <span className="text-slate-500 block text-[11px]">Primary Focus</span>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Primary Focus</span>
             <span className="font-bold text-slate-900 dark:text-white">Full Stack & AI</span>
           </div>
           <div>
-            <span className="text-slate-500 block text-[11px]">Current Degree</span>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Current Degree</span>
             <span className="font-bold text-slate-900 dark:text-white">B.Tech CSE (2nd Yr)</span>
           </div>
           <div>
-            <span className="text-slate-500 block text-[11px]">Internships</span>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Internships</span>
             <span className="font-bold text-slate-900 dark:text-white">3 Verified Roles</span>
           </div>
           <div>
-            <span className="text-slate-500 block text-[11px]">Availability</span>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Availability</span>
             <span className="font-bold text-emerald-700 dark:text-emerald-400">Internships Ready</span>
           </div>
         </div>
@@ -100,19 +106,19 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
           </h3>
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-slate-500 font-mono">Frontend:</span>
+              <span className="text-slate-600 dark:text-slate-400 font-mono">Frontend:</span>
               <span className="text-slate-900 dark:text-white font-medium">React.js, JavaScript (ES6+), HTML5, CSS3, Tailwind CSS</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-slate-500 font-mono">Backend:</span>
+              <span className="text-slate-600 dark:text-slate-400 font-mono">Backend:</span>
               <span className="text-slate-900 dark:text-white font-medium">Node.js, Express.js, RESTful API Design</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-slate-500 font-mono">Databases:</span>
+              <span className="text-slate-600 dark:text-slate-400 font-mono">Databases:</span>
               <span className="text-slate-900 dark:text-white font-medium">MongoDB, SQLite, SQL Foundations</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-slate-500 font-mono">Languages & Tools:</span>
+              <span className="text-slate-600 dark:text-slate-400 font-mono">Languages & Tools:</span>
               <span className="text-slate-900 dark:text-white font-medium">Python, Git, GitHub, VS Code</span>
             </div>
           </div>
@@ -173,14 +179,14 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors border border-slate-300 dark:border-slate-700 cursor-pointer"
+              className="theme-btn-secondary gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Email Copied!' : 'Copy Email'}</span>
             </button>
             <a
               href={`mailto:${PERSONAL_INFO.email}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors cursor-pointer"
+              className="theme-btn-primary gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>Email Shubham</span>
@@ -193,7 +199,7 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
               onClose();
               onOpenResume();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer"
+            className="theme-btn-secondary gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
           >
             <FileDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>Full CV & PDF</span>

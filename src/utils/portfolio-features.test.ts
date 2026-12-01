@@ -5,6 +5,8 @@ import { PROJECT_ARCHITECTURES } from '../data/projectArchitectures';
 import { validateContactForm, filterProjects } from './validation';
 import { getScrollRevealConfig } from '../hooks/useScrollReveal';
 import { computeScrollLinkedCardTransform } from './scrollProgress';
+import { INITIAL_PROJECT_VIEWS } from './projectViewCounter';
+import { generateGroundedPortfolioReply } from '../lib/gemini';
 
 test('Each featured project includes a comprehensive case study and architecture layers', () => {
   assert.equal(PROJECTS.length, 4);
@@ -112,4 +114,53 @@ test('computeScrollLinkedCardTransform generates subtle scale and opacity shifts
   assert.equal(atFull.scale, 1, 'Full scale should reach 1.0 at reading focal plane');
   assert.equal(atFull.y, 0, 'Y offset should settle smoothly to 0px');
 });
+
+test('INITIAL_PROJECT_VIEWS keys match all featured PROJECTS IDs', () => {
+  PROJECTS.forEach((project) => {
+    const count = INITIAL_PROJECT_VIEWS[project.id];
+    assert.equal(typeof count, 'number', `INITIAL_PROJECT_VIEWS must define numeric count for ${project.id}`);
+    assert.ok(count > 0, `INITIAL_PROJECT_VIEWS[${project.id}] must be positive`);
+  });
+});
+
+test('generateGroundedPortfolioReply produces accurate URLs and verified credentials', () => {
+  const contactReply = generateGroundedPortfolioReply('How can I contact him?', 'portfolio_guide');
+  assert.equal(contactReply.reply.includes('https://https://'), false, 'Must never produce double https:// URLs');
+  assert.ok(contactReply.reply.includes('https://github.com/SHUBHAMBANSAL58'));
+  contactReply.groundingSources.forEach((src) => {
+    assert.equal(src.url.includes('https://https://'), false);
+    assert.equal(src.url.includes('shubhambansal.dev'), false);
+  });
+
+  const certReply = generateGroundedPortfolioReply('What certifications does he hold?', 'portfolio_guide');
+  assert.ok(certReply.reply.includes('IBM SkillsBuild'));
+  assert.equal(certReply.reply.includes('HackerRank'), false);
+  assert.equal(certReply.reply.includes('freeCodeCamp'), false);
+
+  const eduReply = generateGroundedPortfolioReply('Which college is he attending?', 'fast_qa');
+  assert.ok(eduReply.reply.includes('2025 – 2029'));
+  assert.equal(eduReply.reply.includes('2023–2027'), false);
+});
+
+test('validateContactForm rejects invalid fields and accepts valid submissions', () => {
+  const invalidErrors = validateContactForm({
+    name: 'A',
+    email: 'invalid-email',
+    subject: 'Hi',
+    message: 'Short'
+  });
+  assert.ok(invalidErrors.name);
+  assert.ok(invalidErrors.email);
+  assert.ok(invalidErrors.subject);
+  assert.ok(invalidErrors.message);
+
+  const validErrors = validateContactForm({
+    name: 'Alex Morgan',
+    email: 'alex@example.com',
+    subject: 'Full Stack Internship Opportunity',
+    message: 'Hi Shubham, we reviewed your SkillSync AI project and would love to chat.'
+  });
+  assert.deepEqual(validErrors, {});
+});
+
 

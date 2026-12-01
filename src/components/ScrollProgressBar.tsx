@@ -63,7 +63,7 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ className 
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label="Portfolio scroll progress"
-      className={`fixed top-0 left-0 right-0 z-[60] h-[3px] bg-slate-950/40 pointer-events-none select-none ${className}`}
+      className={`fixed top-0 left-0 right-0 z-[60] h-[3px] bg-slate-200/70 dark:bg-slate-950/40 pointer-events-none select-none ${className}`}
     >
       {/* Active colored progress fill with dynamic gradient and ambient glow */}
       <div
@@ -89,7 +89,7 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ className 
       {/* Floating micro-pill indicator (appears while scrolling or at completion) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute top-2 right-4 transition-all duration-300 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium backdrop-blur-md border shadow-lg ${
+        className={`pointer-events-none absolute top-[84px] right-4 transition-all duration-300 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium backdrop-blur-md border shadow-lg ${
           isScrolling || progress >= 99
             ? 'opacity-90 translate-y-0'
             : 'opacity-0 -translate-y-1'
@@ -106,8 +106,8 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ className 
           style={{ backgroundColor: gradientConfig.particleColor }}
         />
         <span>{Math.round(progress)}%</span>
-        <span className="text-slate-500">·</span>
-        <span className="text-slate-300 hidden sm:inline">{gradientConfig.stageName}</span>
+        <span className="text-slate-400">·</span>
+        <span className="text-slate-200 hidden sm:inline">{gradientConfig.stageName}</span>
       </div>
     </div>
   );

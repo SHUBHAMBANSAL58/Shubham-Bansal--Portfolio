@@ -72,13 +72,18 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
     }
   };
 
-  const handleCopyCode = (e: React.MouseEvent, code?: string) => {
+  const handleCopyCode = async (e: React.MouseEvent, code?: string) => {
     e.stopPropagation();
     if (!code) return;
-    navigator.clipboard.writeText(code).then(() => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      }
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
-    });
+    } catch {
+      // Non-blocking fallback
+    }
   };
 
   // Keyboard navigation when focused
@@ -191,13 +196,13 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
               <pre className="text-slate-800 dark:text-slate-300 font-mono whitespace-pre-wrap select-text">
                 {activeSnippet.codeSnippet?.split('\n').map((line, idx) => (
                   <div key={idx} className="flex">
-                    <span className="w-6 shrink-0 text-slate-400 dark:text-slate-600 text-right pr-2.5 select-none text-[10px]">
+                    <span className="w-6 shrink-0 text-slate-500 dark:text-slate-400 text-right pr-2.5 select-none text-[10px]">
                       {idx + 1}
                     </span>
                     <span
                       className={
                         line.trim().startsWith('//')
-                          ? 'text-slate-500 italic'
+                          ? 'text-slate-600 dark:text-slate-400 italic'
                           : line.includes('import') || line.includes('export') || line.includes('const') || line.includes('return')
                           ? 'text-cyan-700 dark:text-cyan-300 font-semibold'
                           : line.includes('function') || line.includes('class')
@@ -342,7 +347,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
                 key={snip.id || sIdx}
                 type="button"
                 onClick={(e) => handleSelectTab(e, sIdx)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] sm:text-[11px] font-mono rounded-lg transition-all duration-200 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] sm:text-[11px] font-mono rounded-lg whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
                   isActive
                     ? 'bg-indigo-600 text-white font-semibold shadow-xs shadow-indigo-500/30'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'

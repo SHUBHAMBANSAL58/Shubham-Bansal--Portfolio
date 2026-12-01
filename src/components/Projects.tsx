@@ -1,11 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { PROJECTS } from '../data/portfolioData';
 import { Project } from '../types/portfolio';
-import { ProjectModal } from './ProjectModal';
-import { ArchitectureExplorerModal } from './ArchitectureExplorerModal';
 import { ProjectStackMetrics } from './ProjectStackMetrics';
 import { ProjectPreviewCarousel } from './ProjectPreviewCarousel';
 import { ScrollLinkedProjectCard } from './ScrollLinkedProjectCard';
+
+const ProjectModal = lazy(() =>
+  import('./ProjectModal').then((m) => ({ default: m.ProjectModal }))
+);
+const LivePreviewModal = lazy(() =>
+  import('./LivePreviewModal').then((m) => ({ default: m.LivePreviewModal }))
+);
+const ArchitectureExplorerModal = lazy(() =>
+  import('./ArchitectureExplorerModal').then((m) => ({ default: m.ArchitectureExplorerModal }))
+);
 import {
   Github,
   ArrowUpRight,
@@ -28,9 +36,12 @@ import {
   VolumeX,
   Eye,
   Tag,
-  FileText
+  FileText,
+  Clock,
+  MonitorPlay
 } from 'lucide-react';
 import { filterProjects } from '../utils/validation';
+import { calculateProjectReadingTime } from '../utils/readingTime';
 import { getPrimaryTechBadge } from '../utils/projectBadges';
 import {
   playProjectCardHoverSound,
@@ -65,6 +76,7 @@ export const Projects: React.FC<ProjectsProps> = ({
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [projectViews, setProjectViews] = useState<Record<string, number>>(INITIAL_PROJECT_VIEWS);
   const [activeModalProject, setActiveModalProject] = useState<Project | null>(null);
+  const [livePreviewProject, setLivePreviewProject] = useState<Project | null>(null);
   const [isArchitectureModalOpen, setIsArchitectureModalOpen] = useState<boolean>(false);
   const [selectedArchitectureProjectId, setSelectedArchitectureProjectId] = useState<string | null>(null);
   const [soundActive, setSoundActive] = useState<boolean>(() => isSoundEnabled());
@@ -120,6 +132,13 @@ export const Projects: React.FC<ProjectsProps> = ({
   const handleInspectProject = (project: Project) => {
     playProjectCardClickSound();
     setActiveModalProject(project);
+    incrementProjectView(project.id, project.title);
+  };
+
+  const handleOpenLivePreview = (project: Project) => {
+    playProjectCardClickSound();
+    setLivePreviewProject(project);
+    AnalyticsEvents.trackProjectLivePreviewOpened(project.id, project.title);
     incrementProjectView(project.id, project.title);
   };
 
@@ -224,7 +243,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                   </>
                 ) : (
                   <>
-                    <VolumeX className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <VolumeX className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                     <span className="hidden sm:inline text-[11px] font-medium">Sound: Off</span>
                   </>
                 )}
@@ -302,7 +321,7 @@ export const Projects: React.FC<ProjectsProps> = ({
 
             {/* Sub-filter by Primary Tech Stack */}
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800/70 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-500 uppercase tracking-wider font-semibold mr-1">
+              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider font-semibold mr-1">
                 Tech Stack:
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -379,14 +398,14 @@ export const Projects: React.FC<ProjectsProps> = ({
             <Filter className="w-8 h-8 mx-auto text-indigo-500/60" />
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-slate-900 dark:text-white">No projects found</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 No projects match the selected category &quot;{selectedCategory}&quot; and tech filter &quot;{selectedTech}&quot;.
               </p>
             </div>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors shadow-sm cursor-pointer"
+              className="theme-btn-primary gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg shadow-sm cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -399,9 +418,10 @@ export const Projects: React.FC<ProjectsProps> = ({
           {filtered.map((project, index) => {
             const isReversed = index % 2 === 1;
 
-            // Get primary tech configurations
+            // Get primary tech configurations & estimated reading time
             const primaryList = project.primaryTechnologies || project.technologies.slice(0, 3);
             const primaryBadges = primaryList.map(getPrimaryTechBadge);
+            const readingTime = calculateProjectReadingTime(project);
 
             return (
               <ScrollLinkedProjectCard
@@ -495,14 +515,14 @@ export const Projects: React.FC<ProjectsProps> = ({
                       <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                         {project.title}
                       </h3>
-                      <p className="text-sm font-medium text-indigo-600 dark:text-indigo-300">
+                      <p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
                         {project.tagline}
                       </p>
                     </div>
 
                     {/* Primary Technology Visual Badges (Clickable quick filter) */}
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
                         Primary Stack:
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -535,13 +555,25 @@ export const Projects: React.FC<ProjectsProps> = ({
                       </div>
                     </div>
 
+                    {/* Estimated Reading Time (Unboxed metadata with Clock icon) */}
+                    <div
+                      className="flex items-center gap-2 text-xs font-mono text-slate-700 dark:text-slate-300"
+                      title={`Estimated reading time for ${project.title}: ${readingTime.wordCount} words at 200 WPM`}
+                      aria-label={`Estimated reading time: ${readingTime.formatted}`}
+                    >
+                      <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <span className="font-semibold text-slate-900 dark:text-white">{readingTime.formatted}</span>
+                      <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
+                      <span className="text-slate-600 dark:text-slate-400">~{readingTime.wordCount} words</span>
+                    </div>
+
                     <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                       {project.description}
                     </p>
 
                     {/* Key Highlights */}
                     <div className="space-y-2">
-                      <span className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+                      <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
                         Core Capabilities
                       </span>
                       <ul className="space-y-1.5">
@@ -563,7 +595,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                           <span>Problem Solved & Key Challenge</span>
                         </div>
                         <span className="text-[10px] font-mono transition-colors">
-                          <span className="text-slate-500 dark:text-slate-400 group-hover/card:hidden">Hover to expand ▾</span>
+                          <span className="text-slate-600 dark:text-slate-400 group-hover/card:hidden">Hover to expand ▾</span>
                           <span className="hidden group-hover/card:inline text-cyan-700 dark:text-cyan-300 font-semibold">Architecture Insight ▴</span>
                         </span>
                       </div>
@@ -575,7 +607,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                             <div className="p-3.5 rounded-xl bg-gradient-to-br from-indigo-50/80 via-white to-slate-50 dark:from-indigo-950/40 dark:via-slate-950/85 dark:to-slate-900/70 border border-indigo-200 dark:border-indigo-500/35 space-y-3 shadow-md dark:shadow-xl dark:shadow-black/50 backdrop-blur-md">
                               {/* Problem Solved Block */}
                               <div className="space-y-1">
-                                <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-700 dark:text-amber-300 font-semibold">
+                                <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-800 dark:text-amber-300 font-semibold">
                                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
                                   <span className="uppercase tracking-wider">Problem Solved</span>
                                 </div>
@@ -608,7 +640,7 @@ export const Projects: React.FC<ProjectsProps> = ({
 
                     {/* Technologies (Unboxed text with separators per Zero-Pill rule) */}
                     <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
-                      <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">
+                      <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                         Full Tech Stack:
                       </span>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-slate-700 dark:text-slate-300">
@@ -626,6 +658,16 @@ export const Projects: React.FC<ProjectsProps> = ({
 
                     {/* Action Links */}
                     <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenLivePreview(project)}
+                        aria-label={`Launch Live Preview for ${project.title}`}
+                        className="theme-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 cursor-pointer"
+                      >
+                        <MonitorPlay className="w-3.5 h-3.5" />
+                        <span>Live Preview</span>
+                      </button>
+
                       <a
                         href={project.githubUrl}
                         target="_blank"
@@ -682,25 +724,47 @@ export const Projects: React.FC<ProjectsProps> = ({
         </div>
       </div>
 
-      {/* Lightbox / Case Study Modal */}
-      <ProjectModal
-        project={activeModalProject}
-        onClose={handleCloseModal}
-        onOpenArchitectureExplorer={(projId) => {
-          handleCloseModal();
-          handleOpenArchitecture(projId);
-        }}
-      />
+      <Suspense fallback={null}>
+        {/* Lightbox / Case Study Modal */}
+        {activeModalProject && (
+          <ProjectModal
+            project={activeModalProject}
+            onClose={handleCloseModal}
+            onOpenArchitectureExplorer={(projId) => {
+              handleCloseModal();
+              handleOpenArchitecture(projId);
+            }}
+            onOpenLivePreview={(proj) => {
+              handleCloseModal();
+              handleOpenLivePreview(proj);
+            }}
+          />
+        )}
 
-      {/* Architecture Explorer Modal */}
-      <ArchitectureExplorerModal
-        isOpen={isArchitectureModalOpen}
-        onClose={() => {
-          setIsArchitectureModalOpen(false);
-          setSelectedArchitectureProjectId(null);
-        }}
-        initialProjectId={selectedArchitectureProjectId}
-      />
+        {/* Simulated Responsive Live Preview Overlay */}
+        {livePreviewProject && (
+          <LivePreviewModal
+            project={livePreviewProject}
+            onClose={() => setLivePreviewProject(null)}
+            onOpenCaseStudy={(proj) => {
+              setLivePreviewProject(null);
+              handleInspectProject(proj);
+            }}
+          />
+        )}
+
+        {/* Architecture Explorer Modal */}
+        {isArchitectureModalOpen && (
+          <ArchitectureExplorerModal
+            isOpen={isArchitectureModalOpen}
+            onClose={() => {
+              setIsArchitectureModalOpen(false);
+              setSelectedArchitectureProjectId(null);
+            }}
+            initialProjectId={selectedArchitectureProjectId}
+          />
+        )}
+      </Suspense>
     </section>
   );
 };

@@ -59,12 +59,24 @@ service cloud.firestore {
         data.lastViewedAt == request.time;
     }
 
+    // Validation Blueprint for AI Chat Sessions
+    function isValidChatSession(data) {
+      return data.keys().hasAll(['sessionId', 'role', 'model', 'messagesCount', 'updatedAt']) &&
+        data.keys().hasOnly(['sessionId', 'role', 'model', 'messagesCount', 'lastMessageSnippet', 'updatedAt']) &&
+        data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 128 &&
+        data.role is string && data.role.size() > 0 && data.role.size() <= 50 &&
+        data.model is string && data.model.size() > 0 && data.model.size() <= 50 &&
+        data.messagesCount is number && data.messagesCount >= 0 && data.messagesCount <= 10000 &&
+        (!('lastMessageSnippet' in data) || (data.lastMessageSnippet is string && data.lastMessageSnippet.size() <= 500)) &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
     // Contact Messages Collection
     match /contactMessages/{messageId} {
       allow create: if isValidId(messageId) && isValidContactMessage(incoming());
       allow read: if isSignedIn() && (
         (resource.data.senderId == request.auth.uid) ||
-        (request.auth.token.email == 'bansalshubham182@gmail.com')
+        (request.auth.token.email == 'bansalshubham182@gmail.com' && request.auth.token.email_verified == true)
       );
       allow update, delete: if false; // Inquiries are immutable audit logs
     }
@@ -92,13 +104,11 @@ service cloud.firestore {
 
     // AI Chat Sessions Telemetry
     match /chatSessions/{sessionId} {
-      allow read: if true;
-      allow create, update: if isValidId(sessionId) &&
-        incoming().keys().hasAll(['sessionId', 'role', 'model', 'messagesCount', 'updatedAt']) &&
-        incoming().sessionId is string &&
-        incoming().role is string &&
-        incoming().model is string &&
-        incoming().messagesCount is number;
+      allow get: if isValidId(sessionId);
+      allow create: if isValidId(sessionId) && isValidChatSession(incoming()) &&
+        incoming().sessionId == sessionId;
+      allow update: if isValidId(sessionId) && isValidChatSession(incoming()) &&
+        incoming().sessionId == existing().sessionId;
       allow delete: if false;
     }
   }

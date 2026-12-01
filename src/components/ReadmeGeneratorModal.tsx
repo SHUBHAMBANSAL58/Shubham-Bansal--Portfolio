@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Copy, Check, Download, FileText, Sparkles } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 import { generateReadmeFromProject, generateProjectReadme } from '../utils/readmeGenerator';
@@ -25,6 +25,32 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
   const [customDesc, setCustomDesc] = useState<string>('A modern, scalable web service engineered with production-ready standards.');
   const [customTech, setCustomTech] = useState<string>('React, TypeScript, Node.js, Express, PostgreSQL, Tailwind CSS');
 
+  // Sync selected project whenever modal opens with an explicit project ID
+  useEffect(() => {
+    if (isOpen && initialProjectId) {
+      const exists = PROJECTS.some((p) => p.id === initialProjectId);
+      if (exists) {
+        setSelectedProjectId(initialProjectId);
+        setCustomMode(false);
+      }
+    }
+  }, [isOpen, initialProjectId]);
+
+  // Escape key & body scroll lock
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) onClose();
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'auto';
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const currentProject = PROJECTS.find((p) => p.id === selectedProjectId) || PROJECTS[0];
@@ -46,11 +72,17 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
       })
     : generateReadmeFromProject(currentProject);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generatedMarkdown);
-    setCopied(true);
-    AnalyticsEvents.trackReadmeGenerated(customMode ? customTitle : currentProject.title);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(generatedMarkdown);
+      }
+      setCopied(true);
+      AnalyticsEvents.trackReadmeGenerated(customMode ? customTitle : currentProject.title);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Non-blocking fallback
+    }
   };
 
   const handleDownload = () => {
@@ -150,7 +182,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg transition-colors cursor-pointer shadow-2xs"
+              className="theme-btn-secondary gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
             >
               {copied ? (
                 <>
@@ -168,7 +200,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors shadow-sm cursor-pointer"
+              className="theme-btn-primary gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download .md</span>
@@ -222,7 +254,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Ready to place in repository root as README.md</span>
           </span>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-600 dark:text-slate-400">
             {generatedMarkdown.length} characters
           </span>
         </div>

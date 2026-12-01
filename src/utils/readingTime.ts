@@ -1,3 +1,5 @@
+import type { Project } from '../types/portfolio';
+
 /**
  * Utility for calculating estimated reading time and word counts for text content.
  */
@@ -40,7 +42,7 @@ export function calculateReadingTime(
   const wpm = wordsPerMinute > 0 ? wordsPerMinute : 200;
   const rawMinutes = wordCount / wpm;
 
-  // If less than 0.7 minutes, mark as "1 min read" or "< 1 min read"
+  // If less than 0.8 minutes, mark as "< 1 min read"
   const minutes = Math.max(1, Math.round(rawMinutes));
   const formatted = rawMinutes < 0.8 ? '< 1 min read' : `${minutes} min read`;
 
@@ -50,4 +52,24 @@ export function calculateReadingTime(
     formatted,
     label: `${formatted} · ~${wordCount} words`
   };
+}
+
+/**
+ * Calculates estimated reading time for a featured Project card + case study summary.
+ */
+export function calculateProjectReadingTime(
+  project: Pick<Project, 'title' | 'tagline' | 'description' | 'features' | 'highlights' | 'caseStudy'>,
+  wordsPerMinute: number = 200
+): ReadingTimeResult {
+  const sections: string[] = [
+    project.title,
+    project.tagline,
+    project.description,
+    ...(project.features || []),
+    ...(project.highlights || []),
+    project.caseStudy?.overview || '',
+    project.caseStudy?.problem || ''
+  ];
+
+  return calculateReadingTime(sections, wordsPerMinute);
 }

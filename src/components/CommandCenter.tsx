@@ -257,6 +257,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       setQuery('');
       document.body.style.overflow = 'auto';
     }
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -322,7 +325,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         {/* Results List */}
         <div className="overflow-y-auto p-2 divide-y divide-slate-100 dark:divide-slate-800/40">
           {filteredItems.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500">
+            <div className="py-12 text-center text-xs text-slate-600 dark:text-slate-400">
               No matching commands or projects found for "{query}".
             </div>
           ) : (
@@ -352,14 +355,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         {item.title}
                       </div>
                       {item.subtitle && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
+                        <div className={`text-[11px] truncate font-mono ${
+                          isSelected ? 'text-indigo-800 dark:text-indigo-200' : 'text-slate-600 dark:text-slate-400'
+                        }`}>
                           {item.subtitle}
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <span className="text-[10px] font-mono text-slate-500 uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0">
+                  <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0">
                     {item.category}
                   </span>
                 </button>
@@ -369,7 +374,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         </div>
 
         {/* Footer Hint Bar */}
-        <div className="px-5 py-2.5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
+        <div className="px-5 py-2.5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400">
           <div className="flex items-center gap-3">
             <span>Use <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">↑</kbd> <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">↓</kbd> to navigate</span>
             <span><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">↵</kbd> to select</span>

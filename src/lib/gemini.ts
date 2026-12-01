@@ -106,6 +106,13 @@ export function generateGroundedPortfolioReply(
   model: GeminiModelId = 'gemini-3.8-flash'
 ): ChatCompletionResult {
   const q = query.toLowerCase();
+  const skillSync = PROJECTS.find((p) => p.id === 'skillsync-ai');
+  const pmTool = PROJECTS.find((p) => p.id === 'project-management-tool');
+  const ecommerce = PROJECTS.find((p) => p.id === 'simple-ecommerce-store');
+  const hrms = PROJECTS.find((p) => p.id === 'hrms-system');
+  const btech = EDUCATION[0];
+  const ibmCert = CERTIFICATIONS.find((c) => c.id === 'cert-ibm-ai');
+  const googleCert = CERTIFICATIONS.find((c) => c.id === 'cert-google-skills');
 
   // Architecture / System Design queries
   if (role === 'technical_architect' || q.includes('architecture') || q.includes('4-tier') || q.includes('system design')) {
@@ -113,45 +120,45 @@ export function generateGroundedPortfolioReply(
       return {
         reply: `### SkillSync AI — 4-Tier Architectural Breakdown
 
-1. **Client / Presentation Layer**: Built with React 19, TypeScript, and Tailwind CSS. Features dynamic role-based dashboards, responsive canvas visualizations, and client-side form validations.
-2. **API & Orchestration Layer**: Express.js REST API with rate-limiting, CORS shielding, and server-side model orchestration via the modern \`@google/genai\` SDK.
-3. **Intelligence & Verification Services**: Automated semantic analysis matching student profiles against live industry skill taxonomies using Google Gemini with Search Grounding.
-4. **Data Persistence Tier**: Cloud SQL PostgreSQL managed through Drizzle ORM for relational queries, combined with Firestore for real-time collaborative state and session telemetry.`,
+1. **Client / Presentation Layer**: Built with React 19, TypeScript, and Tailwind CSS. Features dynamic role-based dashboards, responsive roadmap graphs, and interactive skill nodes.
+2. **API & Orchestration Layer**: Express.js REST API with rate-limiting, validation middleware, and server-side AI orchestration via the \`@google/genai\` SDK.
+3. **Intelligence & Verification Services**: Automated semantic skill-gap evaluation matching developer proficiencies against canonical target-role taxonomies.
+4. **Data Persistence Tier**: Structured profile, roadmap, and milestone persistence paired with Firebase real-time synchronization.`,
         groundingSources: [
-          { title: 'SkillSync AI GitHub Repository', url: 'https://github.com/shubhambansal/skillsync-ai' },
-          { title: 'Shubham Bansal Engineering Dossier', url: 'https://shubhambansal.dev' }
+          { title: 'SkillSync AI GitHub Repository', url: skillSync?.githubUrl || PERSONAL_INFO.github },
+          { title: 'Shubham Bansal GitHub Profile', url: PERSONAL_INFO.github }
         ],
         searchQueries: ['SkillSync AI 4-tier architecture', 'React TypeScript Gemini orchestration'],
         modelUsed: `${model} (grounded portfolio)`
       };
     }
 
-    if (q.includes('kanban') || q.includes('state') || q.includes('pm tool')) {
+    if (q.includes('kanban') || q.includes('state') || q.includes('pm tool') || q.includes('management')) {
       return {
-        reply: `### Agile Kanban PM Tool — Architecture & State Management
+        reply: `### Agile Project Management Tool — Architecture & State Management
 
-• **State Architecture**: Uses React context and optimistic UI updates for instantaneous drag-and-drop column transitions.
-• **Backend & Storage**: Node.js and Express RESTful endpoints communicating with SQLite / PostgreSQL, ensuring ACID transactions on card reordering and sprint milestones.
-• **Performance & Reliability**: Debounced persistence prevents write exhaustion; local cache rehydration ensures zero state loss during connectivity dips.`,
+• **State Architecture**: Uses React state hooks and optimistic UI transitions for instantaneous Kanban column updates (\`Backlog\`, \`To Do\`, \`In Progress\`, \`Done\`) with rollback protection.
+• **Backend & Storage**: Node.js and Express RESTful endpoints communicating with MongoDB & Mongoose schemas for sprints, tasks, and activity logs.
+• **Performance & Reliability**: Lean server-side MongoDB aggregation pipelines compute sprint milestone velocity and burndown ratios cleanly.`,
         groundingSources: [
-          { title: 'Kanban PM Tool Repository', url: 'https://github.com/shubhambansal/kanban-pm-tool' }
+          { title: 'Project Management Tool Repository', url: pmTool?.githubUrl || PERSONAL_INFO.github }
         ],
         searchQueries: ['Agile Kanban state architecture', 'Optimistic UI update patterns'],
         modelUsed: `${model} (grounded portfolio)`
       };
     }
 
-    if (q.includes('ecommerce') || q.includes('schema') || q.includes('store')) {
+    if (q.includes('ecommerce') || q.includes('schema') || q.includes('store') || q.includes('sqlite')) {
       return {
         reply: `### Simple E-commerce Store — Data & Service Architecture
 
-• **Catalog & Order Management**: Relational schema handling products, categories, customer orders, and cart items with foreign key constraints.
-• **Security & Payments**: Server-side checkout verification and secure session tokens, preventing client-side price tampering.
-• **Scalability**: Stateless Express server backed by structured indexing for rapid search and filtering across product inventories.`,
+• **Catalog & Order Management**: Embedded SQLite relational database storing normalized tables for products, users, cart sessions, and confirmed orders.
+• **Security & Checkout**: Server-side Express order calculation and idempotent transaction verification preventing client-side price tampering or duplicate checkouts.
+• **Performance**: Zero-framework ES6+ vanilla storefront bundled under 28 KB with sub-15ms SQLite read/write latency.`,
         groundingSources: [
-          { title: 'E-commerce Project Repository', url: 'https://github.com/shubhambansal/ecommerce-store' }
+          { title: 'Simple E-commerce Store Repository', url: ecommerce?.githubUrl || PERSONAL_INFO.github }
         ],
-        searchQueries: ['E-commerce relational schema Drizzle PostgreSQL'],
+        searchQueries: ['E-commerce relational schema SQLite Express'],
         modelUsed: `${model} (grounded portfolio)`
       };
     }
@@ -160,12 +167,13 @@ export function generateGroundedPortfolioReply(
       reply: `### Technical Overview — Shubham Bansal's Engineering Standards
 
 Shubham constructs modern full-stack web applications prioritizing **4-tier modularity**:
-1. **Frontend**: React 19, TypeScript, Tailwind CSS, optimized for Core Web Vitals and accessible semantics.
-2. **Backend**: Node.js & Express.js with TypeScript, enforcing strict input sanitization and JWT / Firebase token authentication.
-3. **Database**: PostgreSQL (Cloud SQL) with Drizzle ORM for structured relational data, paired with Firestore for real-time document synchronization.
-4. **AI & Integrations**: Server-side Google Gemini SDK (\`@google/genai\`) with Search Grounding and telemetry tagging.`,
+1. **Frontend**: React.js, TypeScript, Tailwind CSS, HTML5/CSS3 optimized for responsive accessibility and WCAG 2.2 AA contrast.
+2. **Backend**: Node.js & Express.js with REST APIs, strict input validation, and RBAC / JWT authentication middleware.
+3. **Database**: MongoDB (Mongoose ODM), SQLite, and Firebase Firestore (plus Drizzle ORM / PostgreSQL readiness).
+4. **AI & Integrations**: Server-side Google Gemini SDK (\`@google/genai\`) with Search Grounding and Firebase Analytics telemetry.`,
       groundingSources: [
-        { title: 'Shubham Bansal GitHub Profile', url: 'https://github.com/shubhambansal' }
+        { title: 'Shubham Bansal GitHub Profile', url: PERSONAL_INFO.github },
+        { title: 'HRMS Project Overview', url: hrms?.githubUrl || PERSONAL_INFO.github }
       ],
       searchQueries: ['Full stack TypeScript architecture patterns'],
       modelUsed: `${model} (grounded portfolio)`
@@ -176,7 +184,7 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
   if (role === 'fast_qa') {
     if (q.includes('internship') || q.includes('available') || q.includes('open') || q.includes('hire')) {
       return {
-        reply: 'Yes, Shubham Bansal is actively open to Software Engineering and Full Stack Developer internships. He is in his 2nd year B.Tech CSE at IMS Engineering College (AKTU).',
+        reply: `Yes, Shubham Bansal is actively open to Software Engineering and Full Stack Developer internships. He is in his 2nd year ${btech?.degree || 'B.Tech CSE'} at ${btech?.institution || 'IMS Engineering College (AKTU)'}.`,
         groundingSources: [],
         searchQueries: [],
         modelUsed: `${model} (fast-qa)`
@@ -192,7 +200,7 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
     }
     if (q.includes('college') || q.includes('university') || q.includes('education') || q.includes('degree')) {
       return {
-        reply: 'Shubham is pursuing a B.Tech in Computer Science and Engineering at IMS Engineering College (AKTU), batch 2023–2027.',
+        reply: `Shubham is pursuing a ${btech?.degree || 'B.Tech – Computer Science Engineering'} at ${btech?.institution || 'IMS Engineering College'} (${btech?.affiliation || 'AKTU'}), batch ${btech?.period || '2025 – 2029'}.`,
         groundingSources: [],
         searchQueries: [],
         modelUsed: `${model} (fast-qa)`
@@ -200,14 +208,14 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
     }
     if (q.includes('skill') || q.includes('frontend') || q.includes('tech')) {
       return {
-        reply: 'Shubham specializes in React, TypeScript, Tailwind CSS, Node.js, Express, Cloud SQL (PostgreSQL), and Firebase.',
+        reply: 'Shubham specializes in React.js, TypeScript, Tailwind CSS, Node.js, Express.js, MongoDB, SQLite, Python, and Firebase.',
         groundingSources: [],
         searchQueries: [],
         modelUsed: `${model} (fast-qa)`
       };
     }
     return {
-      reply: `Shubham Bansal is a Full Stack Developer & AI Enthusiast based in ${PERSONAL_INFO.location}. Open to software engineering roles. Reach him at ${PERSONAL_INFO.email}.`,
+      reply: `Shubham Bansal is a Full Stack Developer & AI Enthusiast based in ${PERSONAL_INFO.location}. Open to software engineering internships. Reach him at ${PERSONAL_INFO.email}.`,
       groundingSources: [],
       searchQueries: [],
       modelUsed: `${model} (fast-qa)`
@@ -215,15 +223,13 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
   }
 
   // Portfolio Guide Queries
-  if (q.includes('internship') || q.includes('experience') || q.includes('codsoft') || q.includes('codealpha') || q.includes('thiranex')) {
+  if (q.includes('internship') || q.includes('experience') || q.includes('codsoft') || q.includes('codealpha') || q.includes('thiranex') || q.includes('mygov')) {
     return {
-      reply: `Shubham Bansal has completed multiple verified professional internships:
-• **CodSoft** (Web Development Intern): Engineered responsive web applications and interactive UI components with modern JavaScript.
-• **CodeAlpha** (Frontend Development Intern): Built high-performance, accessible frontend interfaces and optimized state flows.
-• **Thiranex** (Software Development Intern): Collaborated on agile full-stack modules and REST API integrations.
-• **MyGov India Campus Leadership**: Led peer-to-peer technical awareness and digital governance initiatives.`,
+      reply: `Shubham Bansal has completed verified internships and campus leadership roles:
+${EXPERIENCES.map((exp) => `• **${exp.organization}** (${exp.role}): ${exp.description}`).join('\n')}`,
       groundingSources: [
-        { title: 'Shubham Bansal Experience Record', url: 'https://shubhambansal.dev/#experience' }
+        { title: 'LinkedIn Experience Profile', url: PERSONAL_INFO.linkedin },
+        { title: 'GitHub Repositories', url: PERSONAL_INFO.github }
       ],
       searchQueries: ['Shubham Bansal verified internships'],
       modelUsed: `${model} (grounded portfolio)`
@@ -233,13 +239,10 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
   if (q.includes('skillsync') || q.includes('project') || q.includes('portfolio') || q.includes('work')) {
     return {
       reply: `Shubham's featured projects include:
-1. **SkillSync AI**: AI-driven career and skill mapping platform built with React, Node.js, and Google Gemini with Search Grounding.
-2. **Agile Kanban PM Tool**: Interactive sprint task manager featuring drag-and-drop boards and optimistic UI state sync.
-3. **Simple E-commerce Store**: Full-stack shopping storefront with cart persistence and product catalog filtering.
-4. **HRMS Portal**: Human Resource Management System with employee directory and leave tracking.`,
+${PROJECTS.map((p, idx) => `${idx + 1}. **${p.title}** (${p.category}): ${p.tagline}`).join('\n')}`,
       groundingSources: [
-        { title: 'Featured Projects - Shubham Bansal', url: 'https://shubhambansal.dev/#projects' },
-        { title: 'GitHub - Shubham Bansal', url: PERSONAL_INFO.github }
+        { title: 'SkillSync AI Repository', url: skillSync?.githubUrl || PERSONAL_INFO.github },
+        { title: 'GitHub - SHUBHAMBANSAL58', url: PERSONAL_INFO.github }
       ],
       searchQueries: ['Shubham Bansal featured portfolio projects'],
       modelUsed: `${model} (grounded portfolio)`
@@ -249,11 +252,10 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
   if (q.includes('certif') || q.includes('ibm') || q.includes('credential') || q.includes('badge')) {
     return {
       reply: `Shubham holds authenticated technical certifications:
-• **IBM SkillsBuild AI Fundamentals**: Verified credential covering foundational AI, Machine Learning paradigms, and generative concepts.
-• **HackerRank Problem Solving & Python**: Validated algorithmic problem solving.
-• **freeCodeCamp Responsive Web Design**: Certified mastery of semantic HTML5, CSS3, and responsive grid layouts.`,
+${CERTIFICATIONS.map((c) => `• **${c.title}** (${c.issuer}): ${c.description}`).join('\n')}`,
       groundingSources: [
-        { title: 'Certificates Dossier', url: 'https://shubhambansal.dev/#certificates' }
+        ...(ibmCert?.verificationUrl ? [{ title: 'IBM Credly Verified Badge', url: ibmCert.verificationUrl }] : []),
+        ...(googleCert?.verificationUrl ? [{ title: 'Google Skills Public Profile', url: googleCert.verificationUrl }] : [])
       ],
       searchQueries: ['IBM SkillsBuild AI credentials'],
       modelUsed: `${model} (grounded portfolio)`
@@ -264,13 +266,14 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
     return {
       reply: `Here are Shubham Bansal's verified contact coordinates:
 • **Email**: [${PERSONAL_INFO.email}](mailto:${PERSONAL_INFO.email})
-• **LinkedIn**: [${PERSONAL_INFO.linkedin}](https://${PERSONAL_INFO.linkedin})
-• **GitHub**: [${PERSONAL_INFO.github}](https://${PERSONAL_INFO.github})
-• **Google Developer Skills Profile**: [${PERSONAL_INFO.googleSkills}](https://${PERSONAL_INFO.googleSkills})
+• **LinkedIn**: [${PERSONAL_INFO.linkedin}](${PERSONAL_INFO.linkedin})
+• **GitHub**: [${PERSONAL_INFO.github}](${PERSONAL_INFO.github})
+• **Google Skills Profile**: [${PERSONAL_INFO.googleSkills}](${PERSONAL_INFO.googleSkills})
 • **Location**: ${PERSONAL_INFO.location}`,
       groundingSources: [
-        { title: 'LinkedIn Profile', url: `https://${PERSONAL_INFO.linkedin}` },
-        { title: 'GitHub Profile', url: `https://${PERSONAL_INFO.github}` }
+        { title: 'LinkedIn Profile', url: PERSONAL_INFO.linkedin },
+        { title: 'GitHub Profile', url: PERSONAL_INFO.github },
+        { title: 'Google Skills Profile', url: PERSONAL_INFO.googleSkills }
       ],
       searchQueries: ['Shubham Bansal contact coordinates'],
       modelUsed: `${model} (grounded portfolio)`
@@ -279,18 +282,18 @@ Shubham constructs modern full-stack web applications prioritizing **4-tier modu
 
   // General default answer
   return {
-    reply: `**Shubham Bansal** is an aspiring Full Stack Developer and AI Enthusiast pursuing his B.Tech in Computer Science and Engineering (2023–2027) at IMS Engineering College (AKTU).
+    reply: `**${PERSONAL_INFO.name}** is an ${PERSONAL_INFO.role} pursuing his ${btech?.degree || 'B.Tech – Computer Science Engineering'} (${btech?.period || '2025 – 2029'}) at ${btech?.institution || 'IMS Engineering College'} (AKTU).
 
 **Highlights**:
-• **Verified Internships**: CodSoft, CodeAlpha, Thiranex, and MyGov Campus Leader.
-• **Core Stack**: React 19, TypeScript, Tailwind CSS, Node.js, Express, PostgreSQL (Cloud SQL), Drizzle ORM, and Firebase.
-• **Signature Project**: **SkillSync AI**, integrating Google Gemini with Search Grounding for dynamic career trajectory mapping.
+• **Verified Internships & Leadership**: CodSoft, CodeAlpha, Thiranex, and MyGov India Campus Ambassador.
+• **Core Stack**: React.js, TypeScript, Tailwind CSS, Node.js, Express.js, MongoDB, SQLite, Python, and Firebase.
+• **Signature Project**: **SkillSync AI**, an AI-driven career roadmap and skill-gap platform.
 • **Current Status**: Open to software engineering and full-stack internships.
 
 Feel free to ask for a technical architecture breakdown, project case study, or quick contact info!`,
     groundingSources: [
-      { title: 'Shubham Bansal Portfolio', url: 'https://shubhambansal.dev' },
-      { title: 'GitHub Profile', url: PERSONAL_INFO.github }
+      { title: 'GitHub Profile (SHUBHAMBANSAL58)', url: PERSONAL_INFO.github },
+      { title: 'LinkedIn Profile', url: PERSONAL_INFO.linkedin }
     ],
     searchQueries: ['Shubham Bansal developer portfolio'],
     modelUsed: `${model} (grounded portfolio)`

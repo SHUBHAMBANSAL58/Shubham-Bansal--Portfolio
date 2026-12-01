@@ -14,11 +14,13 @@ import {
   Layers,
   CheckCircle2,
   AlertCircle,
-  Globe
+  Globe,
+  ArrowUpRight
 } from 'lucide-react';
 import { AnalyticsEvents } from '../utils/firebaseAnalytics';
 import { doc, setDoc } from 'firebase/firestore';
 import { db as firestore } from '../lib/firebase';
+import { PROJECTS } from '../data/portfolioData';
 
 interface GroundingSource {
   title: string;
@@ -133,10 +135,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     }
   }, [messages]);
 
-  // Sync scroll on open and message changes
+  // Sync scroll on open and message changes, plus cleanup overflow & Escape handler
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) onClose();
+    };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
       setTimeout(() => {
         chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
         inputRef.current?.focus();
@@ -144,7 +150,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     } else {
       document.body.style.overflow = 'auto';
     }
-  }, [isOpen, messages, isTyping]);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'auto';
+    };
+  }, [isOpen, onClose, messages, isTyping]);
 
   // Adjust model automatically when role switches (fast_qa defaults to gemini-3.1-flash-lite)
   const handleRoleChange = (newRole: AssistantRole) => {
@@ -302,7 +312,7 @@ Here is Shubham's verified information:
                   Multi-Turn
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
                 Grounded in Shubham Bansal's verified resume, repositories & web data
               </p>
             </div>
@@ -400,7 +410,7 @@ Here is Shubham's verified information:
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium transition-colors border cursor-pointer ${
                 enableSearchGrounding
                   ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500'
+                  : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
               }`}
               title={enableSearchGrounding ? 'Google Search Grounding active' : 'Click to enable Google Search Grounding'}
             >
@@ -474,6 +484,38 @@ Here is Shubham's verified information:
                   </div>
                 )}
 
+                {/* Project Dossier Quick Jump when assistant message references featured projects */}
+                {msg.role === 'assistant' && onSelectProject && (() => {
+                  const lowerContent = msg.content.toLowerCase();
+                  const mentionedProjects = PROJECTS.filter((p) => {
+                    const lowerTitle = p.title.toLowerCase();
+                    if (lowerContent.includes(lowerTitle)) return true;
+                    if (p.id === 'hrms-system' && lowerContent.includes('hrms')) return true;
+                    if (p.id === 'project-management-tool' && lowerContent.includes('kanban')) return true;
+                    if (p.id === 'simple-ecommerce-store' && lowerContent.includes('e-commerce')) return true;
+                    return false;
+                  });
+                  if (mentionedProjects.length === 0 || msg.id === 'welcome-0') return null;
+                  return (
+                    <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap gap-1.5">
+                      {mentionedProjects.map((proj) => (
+                        <button
+                          key={proj.id}
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onSelectProject(proj.id);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/70 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
+                        >
+                          <span>Inspect {proj.title}</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+
                 {/* Footer Timestamp and Model Used */}
                 <div className="flex items-center justify-between gap-2 mt-2 pt-1 text-[10px] opacity-70 font-mono">
                   <span>{msg.timestamp}</span>
@@ -508,7 +550,7 @@ Here is Shubham's verified information:
 
         {/* Dynamic Prompt Suggestions */}
         <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800/60 bg-slate-50 dark:bg-slate-950/40 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
-          <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+          <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider shrink-0 mr-1">
             Suggested:
           </span>
           {PROMPT_SUGGESTIONS[role].map((suggestion, sIdx) => (
@@ -550,7 +592,7 @@ Here is Shubham's verified information:
             <button
               type="submit"
               disabled={!input.trim() || isTyping}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 rounded-lg shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="theme-btn-primary px-4 py-2 text-xs sm:text-sm font-semibold disabled:opacity-40 rounded-lg gap-1.5 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Send</span>

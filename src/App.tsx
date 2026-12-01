@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BackgroundGlow } from './components/BackgroundGlow';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -12,17 +12,28 @@ import { Education } from './components/Education';
 import { GitHubActivity } from './components/GitHubActivity';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
-import { ResumeModal } from './components/ResumeModal';
-import { CommandCenter } from './components/CommandCenter';
-import { RecruiterModal } from './components/RecruiterModal';
-import { AIAssistantModal } from './components/AIAssistantModal';
-import { ReadmeGeneratorModal } from './components/ReadmeGeneratorModal';
 import { ScrollReveal } from './components/ScrollReveal';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './context/ThemeContext';
 import { AnalyticsEvents } from './utils/firebaseAnalytics';
 import { Sparkles } from 'lucide-react';
+
+const ResumeModal = lazy(() =>
+  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }))
+);
+const CommandCenter = lazy(() =>
+  import('./components/CommandCenter').then((m) => ({ default: m.CommandCenter }))
+);
+const RecruiterModal = lazy(() =>
+  import('./components/RecruiterModal').then((m) => ({ default: m.RecruiterModal }))
+);
+const AIAssistantModal = lazy(() =>
+  import('./components/AIAssistantModal').then((m) => ({ default: m.AIAssistantModal }))
+);
+const ReadmeGeneratorModal = lazy(() =>
+  import('./components/ReadmeGeneratorModal').then((m) => ({ default: m.ReadmeGeneratorModal }))
+);
 
 export function PortfolioContent() {
   const [isResumeOpen, setIsResumeOpen] = useState(false);
@@ -144,47 +155,59 @@ export function PortfolioContent() {
         </button>
       </div>
 
-      {/* Interactive Curriculum Vitae & Resume modal */}
-      <ResumeModal
-        isOpen={isResumeOpen}
-        onClose={() => setIsResumeOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {/* Interactive Curriculum Vitae & Resume modal */}
+        {isResumeOpen && (
+          <ResumeModal
+            isOpen={isResumeOpen}
+            onClose={() => setIsResumeOpen(false)}
+          />
+        )}
 
-      {/* Developer Command Centre (Cmd+K / Search) */}
-      <CommandCenter
-        isOpen={isCommandCenterOpen}
-        onClose={() => setIsCommandCenterOpen(false)}
-        onOpenResume={() => setIsResumeOpen(true)}
-        onOpenRecruiterView={() => setIsRecruiterViewOpen(true)}
-        onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
-        onOpenArchitectureExplorer={() => setIsArchitectureOpen(true)}
-        onOpenReadmeGenerator={handleOpenReadme}
-        onSelectProject={handleSelectProjectFromCommand}
-      />
+        {/* Developer Command Centre (Cmd+K / Search) */}
+        {isCommandCenterOpen && (
+          <CommandCenter
+            isOpen={isCommandCenterOpen}
+            onClose={() => setIsCommandCenterOpen(false)}
+            onOpenResume={() => setIsResumeOpen(true)}
+            onOpenRecruiterView={() => setIsRecruiterViewOpen(true)}
+            onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
+            onOpenArchitectureExplorer={() => setIsArchitectureOpen(true)}
+            onOpenReadmeGenerator={handleOpenReadme}
+            onSelectProject={handleSelectProjectFromCommand}
+          />
+        )}
 
-      {/* Professional README.md Generator Modal */}
-      <ReadmeGeneratorModal
-        isOpen={isReadmeOpen}
-        onClose={() => {
-          setIsReadmeOpen(false);
-          setReadmeProjectId(null);
-        }}
-        initialProjectId={readmeProjectId}
-      />
+        {/* Professional README.md Generator Modal */}
+        {isReadmeOpen && (
+          <ReadmeGeneratorModal
+            isOpen={isReadmeOpen}
+            onClose={() => {
+              setIsReadmeOpen(false);
+              setReadmeProjectId(null);
+            }}
+            initialProjectId={readmeProjectId}
+          />
+        )}
 
-      {/* Recruiter Quick View Modal */}
-      <RecruiterModal
-        isOpen={isRecruiterViewOpen}
-        onClose={() => setIsRecruiterViewOpen(false)}
-        onOpenResume={() => setIsResumeOpen(true)}
-      />
+        {/* Recruiter Quick View Modal */}
+        {isRecruiterViewOpen && (
+          <RecruiterModal
+            isOpen={isRecruiterViewOpen}
+            onClose={() => setIsRecruiterViewOpen(false)}
+            onOpenResume={() => setIsResumeOpen(true)}
+          />
+        )}
 
-      {/* AI Portfolio Assistant Modal */}
-      <AIAssistantModal
-        isOpen={isAIAssistantOpen}
-        onClose={() => setIsAIAssistantOpen(false)}
-        onSelectProject={handleSelectProjectFromCommand}
-      />
+        {/* AI Portfolio Assistant Modal */}
+        {isAIAssistantOpen && (
+          <AIAssistantModal
+            isOpen={isAIAssistantOpen}
+            onClose={() => setIsAIAssistantOpen(false)}
+            onSelectProject={handleSelectProjectFromCommand}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

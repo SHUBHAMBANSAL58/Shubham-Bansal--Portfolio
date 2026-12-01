@@ -3,42 +3,45 @@ import { Terminal, Brain, Compass, Cpu, CheckCircle2 } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
 
-export const About: React.FC = () => {
-  const pillars = [
-    {
-      icon: Terminal,
-      title: 'Full Stack Engineering',
-      description: 'Building end-to-end web architectures, connecting reactive interfaces with RESTful server backends, database layers, and authentication systems.'
-    },
-    {
-      icon: Brain,
-      title: 'AI Exploration & Tools',
-      description: 'Investigating practical applications of generative AI, prompt engineering, and intelligent recommendations to build smart career and workflow tools.'
-    },
-    {
-      icon: Cpu,
-      title: 'Foundations & Problem Solving',
-      description: 'Strengthening knowledge in Data Structures, Algorithms, Operating Systems, and clean software engineering principles through regular practice.'
-    },
-    {
-      icon: Compass,
-      title: 'Collaborative Leadership',
-      description: 'Demonstrated experience as Co-Leader in 5-member team engineering projects, campus ambassadorship, and active peer development.'
-    }
-  ];
+const ABOUT_PILLARS = [
+  {
+    icon: Terminal,
+    title: 'Full Stack Engineering',
+    description: 'Building end-to-end web architectures, connecting reactive interfaces with RESTful server backends, database layers, and authentication systems.'
+  },
+  {
+    icon: Brain,
+    title: 'AI Exploration & Tools',
+    description: 'Investigating practical applications of generative AI, prompt engineering, and intelligent recommendations to build smart career and workflow tools.'
+  },
+  {
+    icon: Cpu,
+    title: 'Foundations & Problem Solving',
+    description: 'Strengthening knowledge in Data Structures, Algorithms, Operating Systems, and clean software engineering principles through regular practice.'
+  },
+  {
+    icon: Compass,
+    title: 'Collaborative Leadership',
+    description: 'Demonstrated experience as Co-Leader in 5-member team engineering projects, campus ambassadorship, and active peer development.'
+  }
+];
 
-  const highlights = [
-    '2nd Year Computer Science Engineering undergrad at IMS Engineering College (AKTU)',
-    'Practical hands-on experience across multiple internships (CodSoft, CodeAlpha, Thiranex)',
-    'Verified certifications from IBM SkillsBuild, Google Skills, be10x, and Unstop',
-    'Actively seeking software engineering and full stack developer internship opportunities'
-  ];
+const ABOUT_HIGHLIGHTS = [
+  '2nd Year Computer Science Engineering undergrad at IMS Engineering College (AKTU)',
+  'Practical hands-on experience across multiple internships (CodSoft, CodeAlpha, Thiranex)',
+  'Verified certifications from IBM SkillsBuild, Google Skills, be10x, and Unstop',
+  'Actively seeking software engineering and full stack developer internship opportunities'
+];
+
+export const About: React.FC = () => {
+  const pillars = ABOUT_PILLARS;
+  const highlights = ABOUT_HIGHLIGHTS;
 
   const aboutCorpus = useMemo(() => [
     ...PERSONAL_INFO.aboutDetailed,
-    ...highlights,
-    ...pillars.map((p) => `${p.title}. ${p.description}`)
-  ], [highlights, pillars]);
+    ...ABOUT_HIGHLIGHTS,
+    ...ABOUT_PILLARS.map((p) => `${p.title}. ${p.description}`)
+  ], []);
 
   return (
     <section id="about" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">

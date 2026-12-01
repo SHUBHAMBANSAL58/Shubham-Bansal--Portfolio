@@ -45,108 +45,166 @@ export function calculateContrastRatio(fgHex: string, bgHex: string): number {
   return Number(((brightest + 0.05) / (darkest + 0.05)).toFixed(2));
 }
 
-test('WCAG 2.2 AA Contrast Compliance: Light Mode Tokens', () => {
-  const lightBgCanvas = '#f8fafc'; // slate-50
-  const lightBgCard = '#ffffff';   // white
-  const lightBgSurface = '#f1f5f9';// slate-100
+import fs from 'node:fs';
+import path from 'node:path';
 
-  // 1. Primary Text on Card & Canvas
-  const textPrimary = '#0f172a'; // slate-900
-  const contrastPrimaryCard = calculateContrastRatio(textPrimary, lightBgCard);
-  const contrastPrimaryCanvas = calculateContrastRatio(textPrimary, lightBgCanvas);
-  assert.ok(contrastPrimaryCard >= 7.0, `Primary on Card should exceed AAA (got ${contrastPrimaryCard}:1)`);
-  assert.ok(contrastPrimaryCanvas >= 7.0, `Primary on Canvas should exceed AAA (got ${contrastPrimaryCanvas}:1)`);
+/**
+ * Composites a semi-transparent RGBA color over an opaque hex backdrop
+ */
+export function compositeRgbaOverHex(
+  r: number,
+  g: number,
+  b: number,
+  alpha: number,
+  backdropHex: string
+): [number, number, number] {
+  const [br, bg, bb] = hexToRgb(backdropHex);
+  return [
+    Math.round(r * alpha + br * (1 - alpha)),
+    Math.round(g * alpha + bg * (1 - alpha)),
+    Math.round(b * alpha + bb * (1 - alpha)),
+  ];
+}
 
-  // 2. Secondary Text on Card
-  const textSecondary = '#1e293b'; // slate-800
-  const contrastSecondaryCard = calculateContrastRatio(textSecondary, lightBgCard);
-  assert.ok(contrastSecondaryCard >= 7.0, `Secondary text on Card should exceed AAA (got ${contrastSecondaryCard}:1)`);
+export function parseCssColorToRgb(colorStr: string, backdropHex = '#030712'): [number, number, number] {
+  const trimmed = colorStr.trim();
+  if (trimmed.startsWith('#')) {
+    return hexToRgb(trimmed);
+  }
+  const match = trimmed.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (match) {
+    const r = Number(match[1]);
+    const g = Number(match[2]);
+    const b = Number(match[3]);
+    const a = match[4] !== undefined ? Number(match[4]) : 1;
+    return a < 1 ? compositeRgbaOverHex(r, g, b, a, backdropHex) : [r, g, b];
+  }
+  throw new Error(`Unsupported color token: ${colorStr}`);
+}
 
-  // 3. Body Copy on Card & Canvas
-  const textBody = '#334155'; // slate-700
-  const contrastBodyCard = calculateContrastRatio(textBody, lightBgCard);
-  const contrastBodyCanvas = calculateContrastRatio(textBody, lightBgCanvas);
-  assert.ok(contrastBodyCard >= 7.0, `Body on Card should exceed AAA (got ${contrastBodyCard}:1)`);
-  assert.ok(contrastBodyCanvas >= 7.0, `Body on Canvas should exceed AAA (got ${contrastBodyCanvas}:1)`);
+export function calculateContrastAny(fg: string, bg: string, canvasBackdrop = '#030712'): number {
+  const [r2, g2, b2] = parseCssColorToRgb(bg, canvasBackdrop);
+  const bgLum = getRelativeLuminance(r2, g2, b2);
+  // If fg has alpha, composite over resolved bg
+  const bgHex = `#${[r2, g2, b2].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  const [r1, g1, b1] = parseCssColorToRgb(fg, bgHex);
+  const fgLum = getRelativeLuminance(r1, g1, b1);
+  const brightest = Math.max(fgLum, bgLum);
+  const darkest = Math.min(fgLum, bgLum);
+  return Number(((brightest + 0.05) / (darkest + 0.05)).toFixed(2));
+}
 
-  // 4. Muted Text on Card (WCAG AA requires 4.5:1)
-  const textMuted = '#475569'; // slate-600
-  const contrastMutedCard = calculateContrastRatio(textMuted, lightBgCard);
-  assert.ok(contrastMutedCard >= 4.5, `Muted text on Card must pass WCAG AA 4.5:1 (got ${contrastMutedCard}:1)`);
+function extractCssTokens(block: string): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  const regex = /--([a-z0-9-]+)\s*:\s*([^;]+);/gi;
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(block)) !== null) {
+    tokens[`--${m[1]}`] = m[2].replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  }
+  return tokens;
+}
 
-  // 5. Accent Indigo Text on Card
-  const textAccent = '#3730a3'; // indigo-800
-  const contrastAccentCard = calculateContrastRatio(textAccent, lightBgCard);
-  assert.ok(contrastAccentCard >= 7.0, `Accent text on Card must exceed AAA (got ${contrastAccentCard}:1)`);
+const cssContent = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
+const lightBlock = cssContent.match(/:root\s*\{([\s\S]*?)\n\s*\}/)?.[1] || '';
+const darkBlock = cssContent.match(/html\.dark\s*\{([\s\S]*?)\n\s*\}/)?.[1] || '';
+const lightTokens = extractCssTokens(lightBlock);
+const darkTokens = extractCssTokens(darkBlock);
 
-  // 6. Cyan Deep Accent on Card & Cyan Soft Badges
-  const textCyanDeep = '#155e75'; // cyan-800
-  const contrastCyanCard = calculateContrastRatio(textCyanDeep, lightBgCard);
-  const contrastCyanBadge = calculateContrastRatio(textCyanDeep, '#ecfeff'); // cyan-50 badge bg
-  assert.ok(contrastCyanCard >= 7.0, `Deep cyan text on Card must exceed AAA (got ${contrastCyanCard}:1)`);
-  assert.ok(contrastCyanBadge >= 4.5, `Deep cyan text on Cyan Badge must pass AA 4.5:1 (got ${contrastCyanBadge}:1)`);
+test('WCAG 2.2 AA Contrast Compliance: Light Mode CSS Tokens & Button Utilities', () => {
+  const canvas = lightTokens['--bg-canvas'];
+  const card = lightTokens['--bg-card'];
+  const surface = lightTokens['--bg-surface'];
 
-  // 7. Primary Action Button: White text on Indigo-600 background
-  const btnPrimaryBg = '#4f46e5'; // indigo-600
-  const btnPrimaryText = '#ffffff';
-  const contrastPrimaryBtn = calculateContrastRatio(btnPrimaryText, btnPrimaryBg);
-  assert.ok(contrastPrimaryBtn >= 4.5, `Primary CTA button must pass WCAG AA 4.5:1 (got ${contrastPrimaryBtn}:1)`);
+  assert.ok(canvas && card && surface, 'Light surface CSS variables must be defined');
 
-  // 8. Secondary Button: Slate-900 text on White button
-  const contrastSecondaryBtn = calculateContrastRatio('#0f172a', '#ffffff');
-  assert.ok(contrastSecondaryBtn >= 7.0, `Secondary button text must exceed AAA (got ${contrastSecondaryBtn}:1)`);
+  // Text hierarchy against canvas, card, and surface
+  for (const tokenName of ['--text-primary', '--text-secondary', '--text-body', '--text-muted', '--text-subtle', '--text-accent', '--text-cyan-accent', '--text-cyan-deep']) {
+    const fg = lightTokens[tokenName];
+    assert.ok(fg, `Light token ${tokenName} must exist`);
+    const onCard = calculateContrastAny(fg, card, canvas);
+    const onCanvas = calculateContrastAny(fg, canvas, canvas);
+    const onSurface = calculateContrastAny(fg, surface, canvas);
+    assert.ok(onCard >= 4.5, `Light ${tokenName} on --bg-card failed AA (${onCard}:1 < 4.5:1)`);
+    assert.ok(onCanvas >= 4.5, `Light ${tokenName} on --bg-canvas failed AA (${onCanvas}:1 < 4.5:1)`);
+    assert.ok(onSurface >= 4.5, `Light ${tokenName} on --bg-surface failed AA (${onSurface}:1 < 4.5:1)`);
+  }
 
-  // 9. Ghost Button: Slate-800 text on Slate-100 button
-  const contrastGhostBtn = calculateContrastRatio('#1e293b', lightBgSurface);
-  assert.ok(contrastGhostBtn >= 7.0, `Ghost button text must exceed AAA (got ${contrastGhostBtn}:1)`);
+  // .theme-btn-* default + hover states
+  const btnPrimaryDefault = calculateContrastAny(lightTokens['--btn-primary-text'], lightTokens['--btn-primary-bg'], canvas);
+  const btnPrimaryHover = calculateContrastAny(lightTokens['--btn-primary-text'], lightTokens['--btn-primary-hover-bg'], canvas);
+  assert.ok(btnPrimaryDefault >= 4.5, `Light .theme-btn-primary default failed AA (${btnPrimaryDefault}:1)`);
+  assert.ok(btnPrimaryHover >= 4.5, `Light .theme-btn-primary hover failed AA (${btnPrimaryHover}:1)`);
+
+  const btnSecDefault = calculateContrastAny(lightTokens['--btn-secondary-text'], lightTokens['--btn-secondary-bg'], canvas);
+  const btnSecHover = calculateContrastAny(lightTokens['--btn-secondary-text'], lightTokens['--btn-secondary-hover-bg'], canvas);
+  assert.ok(btnSecDefault >= 4.5, `Light .theme-btn-secondary default failed AA (${btnSecDefault}:1)`);
+  assert.ok(btnSecHover >= 4.5, `Light .theme-btn-secondary hover failed AA (${btnSecHover}:1)`);
+
+  const btnGhostDefault = calculateContrastAny(lightTokens['--btn-ghost-text'], lightTokens['--btn-ghost-bg'], canvas);
+  const btnGhostHover = calculateContrastAny(lightTokens['--btn-ghost-text'], lightTokens['--btn-ghost-hover-bg'], canvas);
+  assert.ok(btnGhostDefault >= 4.5, `Light .theme-btn-ghost default failed AA (${btnGhostDefault}:1)`);
+  assert.ok(btnGhostHover >= 4.5, `Light .theme-btn-ghost hover failed AA (${btnGhostHover}:1)`);
+
+  const btnCyanDefault = calculateContrastAny(lightTokens['--btn-cyan-text'], lightTokens['--btn-cyan-bg'], canvas);
+  const btnCyanHover = calculateContrastAny(lightTokens['--btn-cyan-text'], lightTokens['--btn-cyan-hover-bg'], canvas);
+  assert.ok(btnCyanDefault >= 4.5, `Light .theme-btn-cyan default failed AA (${btnCyanDefault}:1)`);
+  assert.ok(btnCyanHover >= 4.5, `Light .theme-btn-cyan hover failed AA (${btnCyanHover}:1)`);
+
+  // Navigation tokens
+  const navDefault = calculateContrastAny(lightTokens['--nav-text'], lightTokens['--nav-bg'], canvas);
+  const navActive = calculateContrastAny(lightTokens['--nav-text-active'], lightTokens['--nav-bg'], canvas);
+  assert.ok(navDefault >= 4.5, `Light --nav-text failed AA (${navDefault}:1)`);
+  assert.ok(navActive >= 4.5, `Light --nav-text-active failed AA (${navActive}:1)`);
+
+  // Large Heading gradient stops on light canvas (>= 3.0:1 large text)
+  for (const hex of ['#4f46e5', '#9333ea', '#0e7490']) {
+    const ratio = calculateContrastRatio(hex, canvas);
+    assert.ok(ratio >= 4.5, `Light Hero gradient stop ${hex} should be >= 4.5:1 on ${canvas} (got ${ratio}:1)`);
+  }
 });
 
-test('WCAG 2.2 AA Contrast Compliance: Dark Mode Tokens', () => {
-  const darkBgCanvas = '#030712'; // slate-950
-  const darkBgCard = '#0f172a';   // slate-900 card surface
-  const darkBgSurface = '#1e293b';// slate-800 elevated surface
+test('WCAG 2.2 AA Contrast Compliance: Dark Mode CSS Tokens & Button Utilities', () => {
+  const canvas = darkTokens['--bg-canvas'];
+  const card = darkTokens['--bg-card'];
+  const surface = darkTokens['--bg-surface'];
 
-  // 1. Primary Text on Canvas & Card
-  const textPrimary = '#f8fafc'; // slate-50
-  const contrastPrimaryCanvas = calculateContrastRatio(textPrimary, darkBgCanvas);
-  const contrastPrimaryCard = calculateContrastRatio(textPrimary, darkBgCard);
-  assert.ok(contrastPrimaryCanvas >= 7.0, `Primary on Canvas should exceed AAA (got ${contrastPrimaryCanvas}:1)`);
-  assert.ok(contrastPrimaryCard >= 7.0, `Primary on Card should exceed AAA (got ${contrastPrimaryCard}:1)`);
+  assert.ok(canvas && card && surface, 'Dark surface CSS variables must be defined');
 
-  // 2. Secondary Text on Canvas & Card
-  const textSecondary = '#e2e8f0'; // slate-200
-  const contrastSecondaryCanvas = calculateContrastRatio(textSecondary, darkBgCanvas);
-  const contrastSecondaryCard = calculateContrastRatio(textSecondary, darkBgCard);
-  assert.ok(contrastSecondaryCanvas >= 7.0, `Secondary on Canvas should exceed AAA (got ${contrastSecondaryCanvas}:1)`);
-  assert.ok(contrastSecondaryCard >= 7.0, `Secondary on Card should exceed AAA (got ${contrastSecondaryCard}:1)`);
+  for (const tokenName of ['--text-primary', '--text-secondary', '--text-body', '--text-muted', '--text-subtle', '--text-accent', '--text-cyan-accent', '--text-cyan-deep']) {
+    const fg = darkTokens[tokenName];
+    assert.ok(fg, `Dark token ${tokenName} must exist`);
+    const onCard = calculateContrastAny(fg, card, canvas);
+    const onCanvas = calculateContrastAny(fg, canvas, canvas);
+    const onSurface = calculateContrastAny(fg, surface, canvas);
+    assert.ok(onCard >= 4.5, `Dark ${tokenName} on --bg-card failed AA (${onCard}:1 < 4.5:1)`);
+    assert.ok(onCanvas >= 4.5, `Dark ${tokenName} on --bg-canvas failed AA (${onCanvas}:1 < 4.5:1)`);
+    assert.ok(onSurface >= 4.5, `Dark ${tokenName} on --bg-surface failed AA (${onSurface}:1 < 4.5:1)`);
+  }
 
-  // 3. Body Copy on Card & Canvas
-  const textBody = '#cbd5e1'; // slate-300
-  const contrastBodyCanvas = calculateContrastRatio(textBody, darkBgCanvas);
-  const contrastBodyCard = calculateContrastRatio(textBody, darkBgCard);
-  assert.ok(contrastBodyCanvas >= 7.0, `Body on Canvas should exceed AAA (got ${contrastBodyCanvas}:1)`);
-  assert.ok(contrastBodyCard >= 7.0, `Body on Card should exceed AAA (got ${contrastBodyCard}:1)`);
+  // .theme-btn-* default + hover states
+  const btnPrimaryDefault = calculateContrastAny(darkTokens['--btn-primary-text'], darkTokens['--btn-primary-bg'], canvas);
+  const btnPrimaryHover = calculateContrastAny(darkTokens['--btn-primary-text'], darkTokens['--btn-primary-hover-bg'], canvas);
+  assert.ok(btnPrimaryDefault >= 4.5, `Dark .theme-btn-primary default failed AA (${btnPrimaryDefault}:1)`);
+  assert.ok(btnPrimaryHover >= 4.5, `Dark .theme-btn-primary hover failed AA (${btnPrimaryHover}:1)`);
 
-  // 4. Muted Text on Card (WCAG AA requires 4.5:1)
-  const textMuted = '#94a3b8'; // slate-400
-  const contrastMutedCard = calculateContrastRatio(textMuted, darkBgCard);
-  assert.ok(contrastMutedCard >= 4.5, `Muted text on Card must pass WCAG AA 4.5:1 (got ${contrastMutedCard}:1)`);
+  const btnSecDefault = calculateContrastAny(darkTokens['--btn-secondary-text'], darkTokens['--btn-secondary-bg'], canvas);
+  const btnSecHover = calculateContrastAny(darkTokens['--btn-secondary-text'], darkTokens['--btn-secondary-hover-bg'], canvas);
+  assert.ok(btnSecDefault >= 4.5, `Dark .theme-btn-secondary default failed AA (${btnSecDefault}:1)`);
+  assert.ok(btnSecHover >= 4.5, `Dark .theme-btn-secondary hover failed AA (${btnSecHover}:1)`);
 
-  // 5. Accent Indigo Text on Canvas (WCAG AA requires >= 4.5:1)
-  const textAccent = '#818cf8'; // indigo-400
-  const contrastAccentCanvas = calculateContrastRatio(textAccent, darkBgCanvas);
-  assert.ok(contrastAccentCanvas >= 4.5, `Accent text on Canvas must pass WCAG AA 4.5:1 (got ${contrastAccentCanvas}:1)`);
+  const btnGhostDefault = calculateContrastAny(darkTokens['--btn-ghost-text'], darkTokens['--btn-ghost-bg'], canvas);
+  const btnGhostHover = calculateContrastAny(darkTokens['--btn-ghost-text'], darkTokens['--btn-ghost-hover-bg'], canvas);
+  assert.ok(btnGhostDefault >= 4.5, `Dark .theme-btn-ghost default failed AA (${btnGhostDefault}:1)`);
+  assert.ok(btnGhostHover >= 4.5, `Dark .theme-btn-ghost hover failed AA (${btnGhostHover}:1)`);
 
-  // 6. Cyan Accent Text on Canvas
-  const textCyan = '#22d3ee'; // cyan-400
-  const contrastCyanCanvas = calculateContrastRatio(textCyan, darkBgCanvas);
-  assert.ok(contrastCyanCanvas >= 7.0, `Cyan text on Canvas must exceed AAA (got ${contrastCyanCanvas}:1)`);
+  const btnCyanDefault = calculateContrastAny(darkTokens['--btn-cyan-text'], darkTokens['--btn-cyan-bg'], canvas);
+  const btnCyanHover = calculateContrastAny(darkTokens['--btn-cyan-text'], darkTokens['--btn-cyan-hover-bg'], canvas);
+  assert.ok(btnCyanDefault >= 4.5, `Dark .theme-btn-cyan default failed AA (${btnCyanDefault}:1)`);
+  assert.ok(btnCyanHover >= 4.5, `Dark .theme-btn-cyan hover failed AA (${btnCyanHover}:1)`);
 
-  // 7. Dark Mode Secondary Button: Slate-50 on Slate-900
-  const contrastDarkSecBtn = calculateContrastRatio('#f8fafc', darkBgCard);
-  assert.ok(contrastDarkSecBtn >= 7.0, `Dark secondary button must exceed AAA (got ${contrastDarkSecBtn}:1)`);
-
-  // 8. Dark Mode Ghost Button: Slate-200 on Slate-800
-  const contrastDarkGhostBtn = calculateContrastRatio('#e2e8f0', darkBgSurface);
-  assert.ok(contrastDarkGhostBtn >= 7.0, `Dark ghost button must exceed AAA (got ${contrastDarkGhostBtn}:1)`);
+  // Navigation tokens
+  const navDefault = calculateContrastAny(darkTokens['--nav-text'], darkTokens['--nav-bg'], canvas);
+  const navActive = calculateContrastAny(darkTokens['--nav-text-active'], darkTokens['--nav-bg'], canvas);
+  assert.ok(navDefault >= 4.5, `Dark --nav-text failed AA (${navDefault}:1)`);
+  assert.ok(navActive >= 4.5, `Dark --nav-text-active failed AA (${navActive}:1)`);
 });

@@ -8,6 +8,7 @@ import { db } from './src/db/index.ts';
 import { contactMessages, users } from './src/db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { executeGeminiChat, ChatRole, GeminiModelId } from './src/lib/gemini.ts';
+import { SlidingWindowRateLimiter } from './src/utils/rateLimiter.ts';
 
 dotenv.config();
 
@@ -16,9 +17,26 @@ const __dirname = path.dirname(__filename);
 const isProduction = process.env.NODE_ENV === 'production';
 const PORT = process.env.PORT || 3000;
 
+const chatLimiter = new SlidingWindowRateLimiter(30, 60_000);
+const contactLimiter = new SlidingWindowRateLimiter(15, 60_000);
+
+function getClientKey(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.length > 0) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+  app.use(express.json({ limit: '64kb' }));
 
   // API Health Check
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -34,16 +52,52 @@ async function startServer() {
   // Multi-Turn Gemini AI Chatbot with Role Selection & Google Search Grounding
   app.post('/api/chat', async (req: Request, res: Response) => {
     try {
-      const { messages, role, model, enableSearch } = req.body;
+      const rateDecision = chatLimiter.check(getClientKey(req));
+      if (!rateDecision.allowed) {
+        res.setHeader('Retry-After', String(rateDecision.retryAfterSeconds));
+        return res.status(429).json({
+          error: 'Too many chat requests. Please wait a moment and try again.',
+        });
+      }
+
+      const { messages, role, model, enableSearch } = req.body ?? {};
 
       if (!Array.isArray(messages) || messages.length === 0) {
         return res.status(400).json({ error: 'Messages array with at least one message is required.' });
       }
 
+      const sanitizedMessages = messages
+        .slice(-20)
+        .filter(
+          (m): m is { role: 'user' | 'assistant'; content: string } =>
+            Boolean(m) &&
+            (m.role === 'user' || m.role === 'assistant') &&
+            typeof m.content === 'string' &&
+            m.content.trim().length > 0
+        )
+        .map((m) => ({
+          role: m.role,
+          content: m.content.trim().slice(0, 4000),
+        }));
+
+      if (sanitizedMessages.length === 0) {
+        return res.status(400).json({ error: 'At least one non-empty valid chat message is required.' });
+      }
+
+      const allowedRoles: ChatRole[] = ['portfolio_guide', 'technical_architect', 'fast_qa'];
+      const safeRole: ChatRole = allowedRoles.includes(role as ChatRole)
+        ? (role as ChatRole)
+        : 'portfolio_guide';
+
+      const allowedModels: GeminiModelId[] = ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-4-argon'];
+      const safeModel: GeminiModelId = allowedModels.includes(model as GeminiModelId)
+        ? (model as GeminiModelId)
+        : 'gemini-3.8-flash';
+
       const result = await executeGeminiChat({
-        messages,
-        role: role as ChatRole,
-        model: model as GeminiModelId,
+        messages: sanitizedMessages,
+        role: safeRole,
+        model: safeModel,
         enableSearch: enableSearch !== false,
       });
 
@@ -58,13 +112,43 @@ async function startServer() {
     }
   });
 
-  // Contact Message Submission Endpoint (Backed by Cloud SQL PostgreSQL)
+  // Contact Message Submission Endpoint (Backed by Cloud SQL PostgreSQL when configured)
   app.post('/api/contact', optionalAuth, async (req: AuthRequest, res: Response) => {
     try {
-      const { name, email, subject, message } = req.body;
+      const rateDecision = contactLimiter.check(getClientKey(req));
+      if (!rateDecision.allowed) {
+        res.setHeader('Retry-After', String(rateDecision.retryAfterSeconds));
+        return res.status(429).json({
+          error: 'Too many contact submissions. Please wait a minute and try again.',
+        });
+      }
 
-      if (!name || !email || !subject || !message) {
-        return res.status(400).json({ error: 'All fields (name, email, subject, message) are required.' });
+      const { name, email, subject, message } = req.body ?? {};
+
+      const trimmedName = typeof name === 'string' ? name.trim() : '';
+      const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+      const trimmedSubject = typeof subject === 'string' ? subject.trim() : '';
+      const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+
+      if (trimmedName.length < 2) {
+        return res.status(400).json({ error: 'Name must be at least 2 characters.' });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        return res.status(400).json({ error: 'A valid email address is required.' });
+      }
+      if (trimmedSubject.length < 3) {
+        return res.status(400).json({ error: 'Subject must be at least 3 characters.' });
+      }
+      if (trimmedMessage.length < 10) {
+        return res.status(400).json({ error: 'Message must be at least 10 characters.' });
+      }
+
+      if (!process.env.SQL_HOST) {
+        return res.status(200).json({
+          success: true,
+          persistedToCloudSql: false,
+          message: 'Cloud SQL not provisioned; client Firestore persistence handles storage.',
+        });
       }
 
       let dbUserId: number | null = null;
@@ -90,30 +174,36 @@ async function startServer() {
         }
       }
 
-      // Insert contact message into PostgreSQL
+      // Insert sanitized contact message into PostgreSQL
       const inserted = await db.insert(contactMessages)
         .values({
-          name: String(name).slice(0, 100),
-          email: String(email).slice(0, 255),
-          subject: String(subject).slice(0, 200),
-          message: String(message).slice(0, 3000),
+          name: trimmedName.slice(0, 100),
+          email: trimmedEmail.slice(0, 255),
+          subject: trimmedSubject.slice(0, 200),
+          message: trimmedMessage.slice(0, 3000),
           userId: dbUserId,
         })
         .returning();
 
       return res.status(201).json({
         success: true,
+        persistedToCloudSql: true,
         message: 'Inquiry received and securely stored in Cloud SQL.',
         id: inserted[0]?.id,
       });
     } catch (err: unknown) {
       console.error('Failed to store contact message in Cloud SQL:', err);
-      // Fallback gracefully so client form can submit without disruption
-      return res.status(200).json({
-        success: true,
-        message: 'Inquiry recorded via application fallback.',
+      return res.status(500).json({
+        success: false,
+        persistedToCloudSql: false,
+        error: 'Failed to store inquiry in Cloud SQL.',
       });
     }
+  });
+
+  // Explicit JSON 404 for unknown API routes before SPA fallback
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   // Vite middleware in dev or static files in production

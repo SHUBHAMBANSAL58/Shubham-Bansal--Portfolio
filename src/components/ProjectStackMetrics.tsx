@@ -27,7 +27,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
       case 'Lightweight':
         return 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800/80';
       case 'Enterprise Scalable':
-        return 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border-amber-200 dark:border-amber-800/80';
+        return 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border-amber-200 dark:border-amber-800/80';
       default:
         return 'text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/70 border-cyan-200 dark:border-cyan-800/80';
     }
@@ -53,7 +53,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-[10px] font-mono text-slate-500 dark:text-slate-400 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors flex items-center gap-0.5 cursor-pointer"
+            className="text-[10px] font-mono text-slate-600 dark:text-slate-400 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors flex items-center gap-0.5 cursor-pointer"
             title={isExpanded ? 'Collapse layer breakdown' : 'Expand layer breakdown'}
             aria-expanded={isExpanded}
           >
@@ -90,7 +90,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
             <span className="text-slate-700 dark:text-slate-300 truncate">{activeSegment.detail}</span>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-700 dark:text-slate-300">
             {stackDistribution.map((seg, idx) => (
               <button
                 key={idx}
@@ -102,7 +102,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
                 <span className={`w-2 h-2 rounded-full ${seg.color} shrink-0 group-hover:scale-110 transition-transform`} />
                 <span>
                   {seg.label}{' '}
-                  <span className="text-slate-400 dark:text-slate-500 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                  <span className="text-slate-600 dark:text-slate-400 group-hover:text-cyan-700 dark:group-hover:text-cyan-300 transition-colors font-semibold">
                     {seg.percentage}%
                   </span>
                 </span>
@@ -116,7 +116,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
         {/* Architecture */}
         <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
             <Layers className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span className="uppercase tracking-wider truncate">Arch Pattern</span>
           </div>
@@ -127,7 +127,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
 
         {/* API Surface */}
         <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
             <Network className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
             <span className="uppercase tracking-wider truncate">API Surface</span>
           </div>
@@ -138,7 +138,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
 
         {/* Footprint / Bundle */}
         <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
             <HardDrive className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="uppercase tracking-wider truncate">Footprint</span>
           </div>
@@ -149,7 +149,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
 
         {/* Latency Benchmark */}
         <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
             <Gauge className="w-3 h-3 text-purple-600 dark:text-purple-400 shrink-0" />
             <span className="uppercase tracking-wider truncate">Benchmark</span>
           </div>
@@ -162,7 +162,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
       {/* Expanded Breakdown Accordion Panel */}
       {isExpanded && (
         <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs space-y-2 animate-fadeIn">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
+          <div className="flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
             <span className="uppercase tracking-wider text-cyan-700 dark:text-cyan-300 font-semibold">Layer Breakdown Specification</span>
             <span>Target: High Reliability</span>
           </div>

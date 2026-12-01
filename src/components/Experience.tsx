@@ -33,16 +33,17 @@ export const Experience: React.FC = () => {
                 <button
                   key={exp.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setActiveExpId(exp.id)}
-                  className={`w-full text-left p-4 rounded-xl transition-all duration-200 border flex items-center justify-between group cursor-pointer ${
+                  className={`w-full text-left p-4 rounded-xl transition-all duration-200 border flex items-center justify-between group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     isSelected
-                      ? 'bg-white dark:bg-slate-900 border-indigo-500/60 shadow-md shadow-indigo-100 dark:shadow-indigo-950/40'
-                      : 'bg-slate-50 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800/80 hover:bg-white dark:hover:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'bg-white dark:bg-slate-900 border-indigo-600 dark:border-indigo-400 shadow-md shadow-indigo-100 dark:shadow-indigo-950/40'
+                      : 'bg-white/70 dark:bg-slate-900/40 border-slate-300 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-900/70 hover:border-slate-400 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors">
                         {exp.organization}
                       </span>
                     </div>
@@ -55,7 +56,7 @@ export const Experience: React.FC = () => {
                   </div>
                   <ChevronRight
                     className={`w-4 h-4 transition-transform duration-200 ${
-                      isSelected ? 'text-indigo-600 dark:text-indigo-400 translate-x-1' : 'text-slate-400 dark:text-slate-600 group-hover:text-slate-600 dark:group-hover:text-slate-400'
+                      isSelected ? 'text-indigo-700 dark:text-indigo-400 translate-x-1' : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
                     }`}
                   />
                 </button>

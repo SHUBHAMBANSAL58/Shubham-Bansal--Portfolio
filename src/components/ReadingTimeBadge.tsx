@@ -52,7 +52,7 @@ export const ReadingTimeBadge: React.FC<ReadingTimeBadgeProps> = ({
             onClick={() => setShowWpmMenu(false)}
           />
           <div className="absolute top-full left-0 mt-1.5 z-50 w-48 p-1.5 rounded-xl bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-indigo-800/80 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 mb-1">
+            <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 mb-1">
               Reading Speed (WPM)
             </div>
             {wpmOptions.map((opt) => (
@@ -70,13 +70,13 @@ export const ReadingTimeBadge: React.FC<ReadingTimeBadgeProps> = ({
                 }`}
               >
                 <span>{opt.label}</span>
-                <span className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400">
                   <span>{opt.rate} WPM</span>
                   {wpm === opt.rate && <Check className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />}
                 </span>
               </button>
             ))}
-            <div className="mt-1 pt-1 border-t border-slate-200 dark:border-slate-800 px-2 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+            <div className="mt-1 pt-1 border-t border-slate-200 dark:border-slate-800 px-2 py-0.5 text-[10px] font-mono text-slate-600 dark:text-slate-400">
               Total words: ~{stats.wordCount}
             </div>
           </div>

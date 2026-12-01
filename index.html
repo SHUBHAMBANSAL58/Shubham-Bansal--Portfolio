@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234338ca'/%3E%3Cstop offset='100%25' stop-color='%230e7490'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='28'%3ESB%3C/text%3E%3C/svg%3E" />
     <title>Shubham Bansal | Full Stack Developer Portfolio</title>
     <meta name="description" content="Portfolio of Shubham Bansal, an aspiring Full Stack Developer and AI Enthusiast specializing in modern web applications, AI-powered tools, and responsive digital experiences." />
     
@@ -48,8 +49,23 @@
       }
     }
     </script>
+    <!-- Pre-paint theme bootstrap to prevent dark-flash in Light mode -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('sb_portfolio_theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(theme);
+          root.style.colorScheme = theme;
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-[#05070f] text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200 min-h-screen">
+  <body class="antialiased selection:bg-indigo-500/30 selection:text-indigo-700 dark:selection:text-indigo-200 min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

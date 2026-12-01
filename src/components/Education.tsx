@@ -43,7 +43,7 @@ export const Education: React.FC = () => {
 
                 <div className="flex items-center gap-4 text-xs font-mono text-slate-600 dark:text-slate-400 sm:text-right pl-11 sm:pl-0">
                   <div className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500" />
+                    <Calendar className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
                     <span>{item.period}</span>
                   </div>
                   {item.score && (

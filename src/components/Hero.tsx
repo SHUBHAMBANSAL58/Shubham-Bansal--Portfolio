@@ -55,7 +55,7 @@ export const Hero: React.FC<HeroProps> = ({
             {/* Main Heading */}
             <div className="space-y-3">
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-                Hi, I'm <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 dark:from-indigo-400 dark:via-violet-300 dark:to-cyan-400 bg-clip-text text-transparent">Shubham Bansal</span>.
+                Hi, I'm <span className="bg-gradient-to-r from-indigo-700 via-purple-700 to-cyan-700 dark:from-indigo-400 dark:via-violet-300 dark:to-cyan-400 bg-clip-text text-transparent">Shubham Bansal</span>.
               </h1>
 
               {/* Dynamic Animated Role */}

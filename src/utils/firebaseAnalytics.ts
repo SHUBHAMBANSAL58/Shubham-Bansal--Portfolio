@@ -51,6 +51,8 @@ export const AnalyticsEvents = {
     trackEvent('ask_ai_assistant_clicked', { source: 'floating_button' }),
   trackProjectViewDetails: (projectId: string, projectTitle: string) =>
     trackEvent('project_view_details', { project_id: projectId, project_title: projectTitle }),
+  trackProjectLivePreviewOpened: (projectId: string, projectTitle: string) =>
+    trackEvent('project_live_preview_opened', { project_id: projectId, project_title: projectTitle }),
   trackProjectArchitectureOpened: (projectId?: string) =>
     trackEvent('project_architecture_opened', { project_id: projectId || 'all' }),
   trackThemeToggle: (newTheme: string) =>

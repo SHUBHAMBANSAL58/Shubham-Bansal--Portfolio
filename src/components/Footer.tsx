@@ -26,7 +26,7 @@ export const Footer: React.FC = () => {
             <a href="#home" className="text-lg font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
               {PERSONAL_INFO.name}
             </a>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               {PERSONAL_INFO.role} · Ghaziabad, UP, India
             </p>
           </div>
@@ -88,7 +88,7 @@ export const Footer: React.FC = () => {
           <button
             type="button"
             onClick={scrollToTop}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors py-1 px-2.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs cursor-pointer"
+            className="theme-btn-secondary gap-1.5 text-xs font-medium py-1 px-2.5 rounded cursor-pointer"
           >
             <span>Back to top</span>
             <ArrowUp className="w-3.5 h-3.5" />
@@ -96,7 +96,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Copyright notice */}
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
+        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-400">
           <p>© {new Date().getFullYear()} Shubham Bansal. All rights reserved.</p>
           <p>Engineered with React, TypeScript & Tailwind CSS</p>
         </div>
