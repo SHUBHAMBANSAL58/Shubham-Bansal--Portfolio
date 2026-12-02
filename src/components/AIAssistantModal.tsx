@@ -21,6 +21,7 @@ import { AnalyticsEvents } from '../utils/firebaseAnalytics';
 import { doc, setDoc } from 'firebase/firestore';
 import { db as firestore } from '../lib/firebase';
 import { PROJECTS } from '../data/portfolioData';
+import { sanitizeHttpUrl } from '../utils/urlSanitizer';
 
 interface GroundingSource {
   title: string;
@@ -92,7 +93,17 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter(
+              (m): m is ChatMessage =>
+                Boolean(m) &&
+                typeof m.id === 'string' &&
+                (m.role === 'assistant' || m.role === 'user') &&
+                typeof m.content === 'string' &&
+                typeof m.timestamp === 'string'
+            );
+            if (valid.length > 0) return valid;
+          }
         }
       } catch {
         // Fallback to default
@@ -112,12 +123,16 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Initialize or restore session ID
+  // Initialize or restore high-entropy session ID
   useEffect(() => {
     if (typeof window !== 'undefined') {
       let currentSessionId = localStorage.getItem(SESSION_ID_KEY);
-      if (!currentSessionId) {
-        currentSessionId = 'session_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now();
+      if (!currentSessionId || !/^[a-zA-Z0-9_-]{8,128}$/.test(currentSessionId)) {
+        const randomSuffix =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+        currentSessionId = `session_${randomSuffix}`;
         localStorage.setItem(SESSION_ID_KEY, currentSessionId);
       }
       setSessionId(currentSessionId);
@@ -468,18 +483,22 @@ Here is Shubham's verified information:
                       <span>Google Search Grounding Sources:</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {msg.groundingSources.slice(0, 4).map((source, sIdx) => (
-                        <a
-                          key={sIdx}
-                          href={source.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-cyan-300 transition-colors shadow-2xs"
-                        >
-                          <span className="truncate max-w-[180px]">{source.title}</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
-                        </a>
-                      ))}
+                      {msg.groundingSources.slice(0, 4).map((source, sIdx) => {
+                        const safeHref = sanitizeHttpUrl(source.url);
+                        if (!safeHref) return null;
+                        return (
+                          <a
+                            key={sIdx}
+                            href={safeHref}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-cyan-300 transition-colors shadow-2xs"
+                          >
+                            <span className="truncate max-w-[180px]">{source.title}</span>
+                            <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                          </a>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

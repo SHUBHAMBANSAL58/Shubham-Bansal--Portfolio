@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowRight, FileDown, Mail, Github, Linkedin, Award, ExternalLink, Code2, Sparkles, MapPin, Search, UserCheck } from 'lucide-react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { ArrowRight, FileDown, Mail, Github, Linkedin, Award, Code2, MapPin, UserCheck } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
-import { ThreeCanvas } from './ThreeCanvas';
+
+const ThreeCanvas = lazy(() =>
+  import('./ThreeCanvas').then((m) => ({ default: m.ThreeCanvas }))
+);
 
 interface HeroProps {
   onOpenResume: () => void;
@@ -33,7 +36,9 @@ export const Hero: React.FC<HeroProps> = ({
   return (
     <section id="home" className="relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden min-h-[90vh] flex flex-col justify-center">
       {/* Interactive 3D Three.js particle constellation canvas in background */}
-      <ThreeCanvas />
+      <Suspense fallback={null}>
+        <ThreeCanvas />
+      </Suspense>
 
       <div className="max-w-7xl mx-auto px-6 relative z-10 w-full">
         {/* Split Grid: Left = Typographic hierarchy, Right = Visual showcase */}

@@ -4,5 +4,9 @@ dist/
 coverage/
 .DS_Store
 *.log
+*.sqlite
+*.db
+server.js
+.firebase/
 .env*
 !.env.example

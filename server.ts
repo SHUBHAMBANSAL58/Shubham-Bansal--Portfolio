@@ -1,12 +1,12 @@
 import express, { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import * as dotenv from 'dotenv';
 import { optionalAuth, AuthRequest } from './src/middleware/auth.ts';
-import { db } from './src/db/index.ts';
+import { db, createPool } from './src/db/index.ts';
 import { contactMessages, users } from './src/db/schema.ts';
-import { eq } from 'drizzle-orm';
 import { executeGeminiChat, ChatRole, GeminiModelId } from './src/lib/gemini.ts';
 import { SlidingWindowRateLimiter } from './src/utils/rateLimiter.ts';
 
@@ -15,10 +15,19 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isProduction = process.env.NODE_ENV === 'production';
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 const chatLimiter = new SlidingWindowRateLimiter(30, 60_000);
 const contactLimiter = new SlidingWindowRateLimiter(15, 60_000);
+
+function validateRuntimeConfig() {
+  if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.trim() === '') {
+    console.info('[startup] GEMINI_API_KEY not set — /api/chat will serve grounded portfolio fallback responses.');
+  }
+  if (process.env.SQL_HOST && (!process.env.SQL_USER || !process.env.SQL_DB_NAME)) {
+    console.warn('[startup] SQL_HOST is set without SQL_USER or SQL_DB_NAME; Cloud SQL persistence may fail.');
+  }
+}
 
 function getClientKey(req: Request): string {
   const forwarded = req.headers['x-forwarded-for'];
@@ -29,13 +38,22 @@ function getClientKey(req: Request): string {
 }
 
 async function startServer() {
+  validateRuntimeConfig();
   const app = express();
   app.disable('x-powered-by');
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const reqId = randomUUID();
+    res.setHeader('X-Request-Id', reqId);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
     next();
   });
+
   app.use(express.json({ limit: '64kb' }));
 
   // API Health Check
@@ -45,6 +63,8 @@ async function startServer() {
       service: 'Shubham Bansal Portfolio API',
       cloudSql: Boolean(process.env.SQL_HOST),
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      rateLimiting: true,
+      securityHeaders: true,
       timestamp: new Date().toISOString()
     });
   });
@@ -103,11 +123,9 @@ async function startServer() {
 
       return res.json(result);
     } catch (err: unknown) {
-      console.error('Error handling /api/chat request:', err);
-      const errMsg = err instanceof Error ? err.message : 'Unknown Gemini API error';
+      console.error('Error handling /api/chat request:', err instanceof Error ? err.message : 'Unknown error');
       return res.status(500).json({
-        error: 'Failed to process chat query with Gemini.',
-        details: errMsg,
+        error: 'Failed to process chat query right now. Please try again shortly.',
       });
     }
   });
@@ -206,6 +224,21 @@ async function startServer() {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
+  // Safe JSON error handler (catches malformed JSON payloads or oversized bodies cleanly)
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+    if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.too.large') {
+      return res.status(413).json({ error: 'Request payload exceeds 64KB limit.' });
+    }
+    if (req.path.startsWith('/api/')) {
+      console.error('Unhandled API middleware error:', err instanceof Error ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Internal server error.' });
+    }
+    next(err);
+  });
+
   // Vite middleware in dev or static files in production
   if (!isProduction) {
     const vite = await createViteServer({
@@ -220,9 +253,26 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Server listening on port ${PORT} (${isProduction ? 'production' : 'development'})`);
   });
+
+  const gracefulShutdown = async (signal: string) => {
+    console.info(`[shutdown] Received ${signal}, closing HTTP server cleanly.`);
+    server.close(async () => {
+      try {
+        if (process.env.SQL_HOST && global._postgresPool) {
+          await createPool().end();
+        }
+      } catch {
+        // Ignore pool close errors during shutdown
+      }
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => { void gracefulShutdown('SIGTERM'); });
+  process.on('SIGINT', () => { void gracefulShutdown('SIGINT'); });
 }
 
 startServer().catch((err) => {
