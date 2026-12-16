@@ -15,7 +15,7 @@ export const PERSONAL_INFO = {
   github: 'https://github.com/SHUBHAMBANSAL58',
   linkedin: 'https://www.linkedin.com/in/shubham-bansal-600099424',
   googleSkills: 'https://www.skills.google/public_profiles/ce4bcd61-6585-4179-bb76-dc4781eb64fc',
-  heroImage: '/src/assets/images/hero_developer_visual_1793725439038.jpg',
+  heroImage: '/assets/images/hero_developer_visual_1793725439038.jpg',
   stats: [
     { label: 'Featured Projects', value: '4+' },
     { label: 'Internships & Roles', value: '4' },
@@ -30,7 +30,7 @@ export const PROJECTS: Project[] = [
     title: 'SkillSync AI',
     tagline: 'AI-Powered Career & Skill Development Intelligence Platform',
     description: 'An AI-focused career and skill development platform designed to help users explore career opportunities, analyze personal skill readiness, and chart structured learning paths with intelligent recommendations.',
-    image: '/src/assets/images/project_skillsync_ai_1793725440448.jpg',
+    image: '/assets/images/project_skillsync_ai_1793725440448.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/SkillSync-AI',
     technologies: ['React.js', 'Node.js', 'Express.js', 'AI Integration', 'Firebase', 'Tailwind CSS', 'REST API'],
     primaryTechnologies: ['AI / ML', 'React', 'Firebase'],
@@ -91,7 +91,7 @@ export const PROJECTS: Project[] = [
         subtitle: 'Responsive AI Career Dashboard with Dark Mode',
         type: 'ui_screenshot',
         badge: 'UI View',
-        image: '/src/assets/images/project_skillsync_ai_1793725440448.jpg'
+        image: '/assets/images/project_skillsync_ai_1793725440448.jpg'
       },
       {
         id: 'roadmap-engine',
@@ -143,7 +143,7 @@ export async function evaluateSkillReadiness(req: EvaluationRequest) {
     title: 'Project Management Tool',
     tagline: 'Collaborative Agile Task & Sprint Orchestration Platform',
     description: 'A full-stack project management web application developed during my CodeAlpha internship, empowering development teams to organize tasks, assign priorities, manage deadlines, and track sprint progression.',
-    image: '/src/assets/images/project_management_tool_1793725440680.jpg',
+    image: '/assets/images/project_management_tool_1793725440680.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/CodeAlpha__-Project-Management-Tool',
     technologies: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'REST APIs'],
     primaryTechnologies: ['React', 'Node.js', 'MongoDB'],
@@ -201,7 +201,7 @@ export async function evaluateSkillReadiness(req: EvaluationRequest) {
         subtitle: 'Interactive Multi-Column Task Board with Priority Flags',
         type: 'ui_screenshot',
         badge: 'UI View',
-        image: '/src/assets/images/project_management_tool_1793725440680.jpg'
+        image: '/assets/images/project_management_tool_1793725440680.jpg'
       },
       {
         id: 'mongoose-schema',
@@ -242,7 +242,7 @@ const TaskSchema = new mongoose.Schema({
     title: 'Simple E-commerce Store',
     tagline: 'Full-Featured Digital Storefront with Authentication & Cart',
     description: 'A responsive full-stack e-commerce web platform created during my CodeAlpha internship, delivering a smooth shopping journey with fast search, category filtering, cart management, and order handling.',
-    image: '/src/assets/images/project_ecommerce_store_1793725441370.jpg',
+    image: '/assets/images/project_ecommerce_store_1793725441370.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/CodeAlpha__Simple-E-commerce-Store',
     technologies: ['JavaScript', 'Node.js', 'Express.js', 'SQLite', 'HTML5', 'CSS3'],
     primaryTechnologies: ['Node.js', 'SQLite', 'JavaScript'],
@@ -300,7 +300,7 @@ const TaskSchema = new mongoose.Schema({
         subtitle: 'Dynamic catalogue with real-time category filters and cart drawer',
         type: 'ui_screenshot',
         badge: 'UI View',
-        image: '/src/assets/images/project_ecommerce_store_1793725441370.jpg'
+        image: '/assets/images/project_ecommerce_store_1793725441370.jpg'
       },
       {
         id: 'cart-controller',
@@ -350,7 +350,7 @@ app.post('/api/checkout', (req, res) => {
     title: 'Human Resource Management System',
     tagline: 'Enterprise Employee Directory, Attendance & Hierarchy System',
     description: 'A collaborative enterprise system built as Co-Leader of a five-member engineering team. Designed to streamline staff records, automate attendance tracking, and provide clear departmental visibility.',
-    image: '/src/assets/images/project_hrms_system_1793725442160.jpg',
+    image: '/assets/images/project_hrms_system_1793725442160.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58',
     technologies: ['Node.js', 'Express.js', 'React.js', 'MongoDB / SQL', 'REST APIs'],
     primaryTechnologies: ['React', 'Node.js', 'MongoDB / SQL'],
@@ -408,7 +408,7 @@ app.post('/api/checkout', (req, res) => {
         subtitle: 'Departmental grouping, attendance analytics, and role visualizer',
         type: 'ui_screenshot',
         badge: 'UI View',
-        image: '/src/assets/images/project_hrms_system_1793725442160.jpg'
+        image: '/assets/images/project_hrms_system_1793725442160.jpg'
       },
       {
         id: 'rbac-middleware',

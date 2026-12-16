@@ -21,11 +21,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'architecture' | 'challenges' | 'roadmap'>('overview');
   const [cachedProject, setCachedProject] = useState<Project | null>(project);
+  const [modalImgError, setModalImgError] = useState(false);
 
   useEffect(() => {
     if (project) {
       setCachedProject(project);
       setActiveTab('overview');
+      setModalImgError(false);
     }
   }, [project]);
 
@@ -201,12 +203,21 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <div className="space-y-6">
                   {/* Image Preview */}
                   <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950">
-                    <img
-                      src={displayProject.image}
-                      alt={displayProject.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
+                    {!modalImgError ? (
+                      <img
+                        src={displayProject.image}
+                        alt={displayProject.title}
+                        decoding="async"
+                        onError={() => setModalImgError(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 flex flex-col items-center justify-center p-6 text-center">
+                        <Layers className="w-10 h-10 text-indigo-400 mb-2" />
+                        <p className="text-sm font-bold text-white">{displayProject.title}</p>
+                        <p className="text-xs text-slate-300 mt-1">{displayProject.tagline}</p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Problem & Role Grid */}

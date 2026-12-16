@@ -1,12 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECTS, JOURNEY_MILESTONES, EXPERIENCES, EDUCATION, CERTIFICATIONS } from '../data/portfolioData';
+import fs from 'node:fs';
+import path from 'node:path';
+import { PERSONAL_INFO, PROJECTS, JOURNEY_MILESTONES, EXPERIENCES, EDUCATION, CERTIFICATIONS } from '../data/portfolioData';
 import { PROJECT_ARCHITECTURES } from '../data/projectArchitectures';
 import { validateContactForm, filterProjects } from './validation';
 import { getScrollRevealConfig } from '../hooks/useScrollReveal';
 import { computeScrollLinkedCardTransform } from './scrollProgress';
 import { INITIAL_PROJECT_VIEWS } from './projectViewCounter';
 import { generateGroundedPortfolioReply } from '../lib/gemini';
+
+test('All referenced portfolio and project images resolve to real files in public/', () => {
+  const publicDir = path.resolve(process.cwd(), 'public');
+  const assertPublicAsset = (assetUrl: string, label: string) => {
+    assert.ok(assetUrl.startsWith('/assets/images/'), `${label} must be served from /assets/images/, got: ${assetUrl}`);
+    const filePath = path.join(publicDir, assetUrl.replace(/^\//, ''));
+    assert.ok(fs.existsSync(filePath), `${label} missing on disk at ${filePath}`);
+    assert.ok(fs.statSync(filePath).size > 1000, `${label} appears empty at ${filePath}`);
+  };
+
+  assertPublicAsset(PERSONAL_INFO.heroImage, 'PERSONAL_INFO.heroImage');
+  PROJECTS.forEach((project) => {
+    assertPublicAsset(project.image, `project(${project.id}).image`);
+    project.previewSnippets?.forEach((snippet) => {
+      if (snippet.type === 'ui_screenshot' && snippet.image) {
+        assertPublicAsset(snippet.image, `project(${project.id}).snippet(${snippet.id}).image`);
+      }
+    });
+  });
+});
 
 test('Each featured project includes a comprehensive case study and architecture layers', () => {
   assert.equal(PROJECTS.length, 4);

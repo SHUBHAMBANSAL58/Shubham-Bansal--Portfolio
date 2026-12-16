@@ -48,9 +48,14 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
 
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isCopied, setIsCopied] = useState<boolean>(false);
-  const [isAutoPlay, setIsAutoPlay] = useState<boolean>(false);
+  const [imgError, setImgError] = useState<boolean>(false);
 
   const activeSnippet = snippets[currentIndex] || snippets[0];
+  const activeImgSrc = activeSnippet.image || project.image;
+
+  useEffect(() => {
+    setImgError(false);
+  }, [activeImgSrc]);
 
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -127,12 +132,21 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
             className="cursor-pointer w-full h-full relative"
             title={`Click to inspect case study of ${project.title}`}
           >
-            <img
-              src={activeSnippet.image || project.image}
-              alt={`Preview of ${project.title}`}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover group-hover/carousel:scale-[1.03] transition-transform duration-700 ease-out"
-            />
+            {!imgError ? (
+              <img
+                src={activeImgSrc}
+                alt={`Preview of ${project.title}`}
+                decoding="async"
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover group-hover/carousel:scale-[1.03] transition-transform duration-700 ease-out"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 flex flex-col items-center justify-center p-6 text-center">
+                <Layout className="w-10 h-10 text-indigo-400 mb-2" />
+                <p className="text-sm font-bold text-white">{project.title}</p>
+                <p className="text-xs text-slate-300 mt-1">{project.tagline}</p>
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent opacity-60 group-hover/carousel:opacity-30 transition-opacity" />
 
             {/* Hover Overlay Prompt */}

@@ -25,6 +25,7 @@ export const Hero: React.FC<HeroProps> = ({
   ];
 
   const [currentRoleIndex, setCurrentRoleIndex] = useState(0);
+  const [heroImgError, setHeroImgError] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -169,12 +170,20 @@ export const Hero: React.FC<HeroProps> = ({
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
             <div className="relative w-full max-w-[460px] aspect-square rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/40 shadow-xl shadow-slate-200/50 dark:shadow-indigo-950/30 group">
               {/* Image Frame with Fallback Container */}
-              <img
-                src={PERSONAL_INFO.heroImage}
-                alt="Shubham Bansal developer workspace with neural visualization and code"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
-              />
+              {!heroImgError ? (
+                <img
+                  src={PERSONAL_INFO.heroImage}
+                  alt="Shubham Bansal developer workspace with neural visualization and code"
+                  decoding="async"
+                  onError={() => setHeroImgError(true)}
+                  className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 flex flex-col items-center justify-center p-8 text-center">
+                  <Code2 className="w-12 h-12 text-indigo-400 mb-3" />
+                  <p className="text-sm font-mono font-semibold text-slate-200">Full Stack &amp; AI Engineering</p>
+                </div>
+              )}
 
               {/* Measured contrast scrim */}
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent pointer-events-none" />
