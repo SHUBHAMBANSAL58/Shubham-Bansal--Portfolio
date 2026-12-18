@@ -22,7 +22,7 @@ export const ThreeCanvas: React.FC = () => {
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointerQuery = window.matchMedia('(pointer: fine)');
     const smallScreenQuery = window.matchMedia('(max-width: 640px)');
-    const prefersReducedMotion = reducedMotionQuery.matches;
+    let prefersReducedMotion = reducedMotionQuery.matches;
     const lowPowerDevice = smallScreenQuery.matches || (navigator.hardwareConcurrency || 8) <= 4;
 
     const scene = new THREE.Scene();
@@ -300,8 +300,8 @@ export const ThreeCanvas: React.FC = () => {
       if (!finePointerQuery.matches) return;
       const rect = container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+      const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+      const y = Math.max(-1, Math.min(1, -(((event.clientY - rect.top) / rect.height) * 2 - 1)));
       targetX = x * 12;
       targetY = y * 9;
     };
@@ -309,6 +309,16 @@ export const ThreeCanvas: React.FC = () => {
     const handlePointerLeave = () => {
       targetX = 0;
       targetY = 0;
+    };
+
+    const handleMotionPreferenceChange = (event: MediaQueryListEvent) => {
+      prefersReducedMotion = event.matches;
+      if (prefersReducedMotion) {
+        stopLoop();
+        renderOnce();
+      } else {
+        startLoop();
+      }
     };
 
     const handleVisibilityChange = () => {
@@ -355,8 +365,10 @@ export const ThreeCanvas: React.FC = () => {
       : null;
     intersectionObserver?.observe(container);
 
-    container.addEventListener('pointermove', handlePointerMove, { passive: true });
-    container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    // The canvas is intentionally pointer-transparent; listen at window level.
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('blur', handlePointerLeave);
+    reducedMotionQuery.addEventListener('change', handleMotionPreferenceChange);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
@@ -372,8 +384,9 @@ export const ThreeCanvas: React.FC = () => {
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       if (!resizeObserver) window.removeEventListener('resize', resizeScene);
-      container.removeEventListener('pointermove', handlePointerMove);
-      container.removeEventListener('pointerleave', handlePointerLeave);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('blur', handlePointerLeave);
+      reducedMotionQuery.removeEventListener('change', handleMotionPreferenceChange);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
