@@ -1,5 +1,14 @@
 # Shubham Bansal — Full Stack Developer Portfolio
 
+<p align="center">
+  <a href="https://shubham-bansal-full-stack-developer-portfolio.ai.studio/"><strong>🌐 OPEN LIVE PORTFOLIO</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/SHUBHAMBANSAL58"><strong>GITHUB PROFILE</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://www.linkedin.com/in/shubham-bansal-600099424"><strong>LINKEDIN</strong></a>
+</p>
+
+
 An interactive, full-stack developer portfolio built for **Shubham Bansal** (B.Tech CSE, IMS Engineering College, AKTU), featuring a Three.js hero constellation, dual WCAG 2.2 AA Dark/Light design system, server-side Gemini AI portfolio assistant, 4-tier architecture explorer, simulated responsive project previews, and dual-layer Firestore + Cloud SQL persistence.
 
 ---
