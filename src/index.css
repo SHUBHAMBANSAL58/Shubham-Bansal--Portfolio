@@ -557,3 +557,56 @@ html.dark .hero-visual-card {
     animation: none !important;
   }
 }
+
+/* Refined interaction language shared by portfolio cards and controls. */
+.theme-card-surface {
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  transition:
+    background-color 220ms cubic-bezier(.2,.7,.2,1),
+    border-color 220ms cubic-bezier(.2,.7,.2,1),
+    box-shadow 260ms cubic-bezier(.2,.7,.2,1),
+    transform 260ms cubic-bezier(.2,.7,.2,1);
+}
+
+.theme-card-surface:hover {
+  transform: translateY(-2px);
+}
+
+.theme-btn-primary,
+.theme-btn-secondary,
+.theme-btn-ghost,
+.theme-btn-cyan {
+  transform: translateY(0);
+  transition:
+    transform 180ms cubic-bezier(.2,.7,.2,1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+
+.theme-btn-primary:hover,
+.theme-btn-secondary:hover,
+.theme-btn-ghost:hover,
+.theme-btn-cyan:hover {
+  transform: translateY(-1px);
+}
+
+.theme-btn-primary:active,
+.theme-btn-secondary:active,
+.theme-btn-ghost:active,
+.theme-btn-cyan:active {
+  transform: translateY(0) scale(.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-card-surface,
+  .theme-btn-primary,
+  .theme-btn-secondary,
+  .theme-btn-ghost,
+  .theme-btn-cyan {
+    transition: none !important;
+    transform: none !important;
+  }
+}
