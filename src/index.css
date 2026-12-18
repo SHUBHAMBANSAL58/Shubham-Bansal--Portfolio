@@ -318,6 +318,31 @@ html.light ::-webkit-scrollbar-thumb:hover {
     var(--bg-canvas);
 }
 
+.ambient-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: .34;
+  background: radial-gradient(
+    480px circle at var(--pointer-x, 50%) var(--pointer-y, 18%),
+    rgba(99, 102, 241, .105),
+    rgba(34, 211, 238, .035) 34%,
+    transparent 72%
+  );
+}
+
+html.dark .ambient-scene::before {
+  opacity: .48;
+  background: radial-gradient(
+    520px circle at var(--pointer-x, 50%) var(--pointer-y, 18%),
+    rgba(99, 102, 241, .18),
+    rgba(34, 211, 238, .055) 38%,
+    transparent 74%
+  );
+}
+
 .ambient-grid {
   position: absolute;
   inset: 0;
