@@ -35,7 +35,7 @@ export const Hero: React.FC<HeroProps> = ({
   }, [roles.length]);
 
   return (
-    <section id="home" className="relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden min-h-[90vh] flex flex-col justify-center">
+    <section id="home" className="hero-section relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden min-h-[90vh] flex flex-col justify-center">
       {/* Interactive 3D Three.js particle constellation canvas in background */}
       <Suspense fallback={null}>
         <ThreeCanvas />
@@ -68,7 +68,7 @@ export const Hero: React.FC<HeroProps> = ({
               <div className="h-8 sm:h-9 flex items-center">
                 <p className="text-xl sm:text-2xl font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <span className="text-indigo-600 dark:text-indigo-400 font-mono text-lg">{'>'}</span>
-                  <span className="text-slate-800 dark:text-slate-100 transition-opacity duration-300">
+                  <span key={currentRoleIndex} className="hero-role-text text-slate-800 dark:text-slate-100">
                     {roles[currentRoleIndex]}
                   </span>
                 </p>
@@ -168,8 +168,13 @@ export const Hero: React.FC<HeroProps> = ({
 
           {/* Right Column: Visual Showcase (col-span-5) */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[460px] aspect-square rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/40 shadow-xl shadow-slate-200/50 dark:shadow-indigo-950/30 group">
-              {/* Image Frame with Fallback Container */}
+            <div className="hero-visual-shell w-full max-w-[460px]">
+              <div className="hero-floating-chip absolute -top-5 left-3 z-20 flex items-center gap-2 rounded-full border border-indigo-200/80 dark:border-indigo-400/20 bg-white/90 dark:bg-slate-950/85 backdrop-blur-xl px-3.5 py-2 text-[10px] font-mono font-bold tracking-[0.16em] text-indigo-700 dark:text-indigo-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,.9)]" />
+                BUILDING IN PUBLIC
+              </div>
+              <div className="hero-visual-card relative aspect-square rounded-2xl overflow-hidden border border-slate-200/80 dark:border-indigo-300/20 bg-white dark:bg-slate-900/40 group">
+                {/* Image Frame with Fallback Container */}
               {!heroImgError ? (
                 <img
                   src={PERSONAL_INFO.heroImage}
@@ -206,6 +211,11 @@ export const Hero: React.FC<HeroProps> = ({
                   <span aria-hidden="true">·</span>
                   <span>Python</span>
                 </div>
+              </div>
+              </div>
+              <div className="hero-floating-chip hero-floating-chip--delay absolute -bottom-5 right-3 z-20 flex items-center gap-2 rounded-xl border border-cyan-200/80 dark:border-cyan-300/20 bg-white/92 dark:bg-slate-950/88 backdrop-blur-xl px-3.5 py-2.5 text-[10px] font-mono font-semibold tracking-wide text-slate-700 dark:text-slate-200">
+                <Code2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-300" aria-hidden="true" />
+                <span>DESIGN <span className="text-cyan-500">/</span> BUILD <span className="text-cyan-500">/</span> LEARN</span>
               </div>
             </div>
           </div>
