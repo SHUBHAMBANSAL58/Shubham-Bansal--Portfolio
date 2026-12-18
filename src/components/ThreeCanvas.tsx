@@ -2,232 +2,403 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useTheme } from '../context/ThemeContext';
 
+type ParticleVelocity = { x: number; y: number; z: number };
+
 export const ThreeCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const renderOnceRef = useRef<(() => void) | null>(null);
   const { isDark } = useTheme();
-  const isDarkRef = useRef<boolean>(isDark);
+  const isDarkRef = useRef(isDark);
 
   useEffect(() => {
     isDarkRef.current = isDark;
+    renderOnceRef.current?.();
   }, [isDark]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    // Check if user prefers reduced motion
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointerQuery = window.matchMedia('(pointer: fine)');
+    const smallScreenQuery = window.matchMedia('(max-width: 640px)');
+    const prefersReducedMotion = reducedMotionQuery.matches;
+    const lowPowerDevice = smallScreenQuery.matches || (navigator.hardwareConcurrency || 8) <= 4;
 
-    // Scene, Camera, Renderer
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      60,
-      container.clientWidth / container.clientHeight,
+      56,
+      Math.max(container.clientWidth, 1) / Math.max(container.clientHeight, 1),
       0.1,
-      1000
+      500
     );
-    camera.position.z = 80;
+    camera.position.set(0, 0, 82);
 
-    let renderer: THREE.WebGLRenderer | null = null;
+    let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true,
-        powerPreference: 'low-power'
+        antialias: !lowPowerDevice,
+        powerPreference: 'low-power',
+        failIfMajorPerformanceCaveat: false
       });
+      renderer.setClearColor(0x000000, 0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1 : 1.35));
       renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.domElement.setAttribute('aria-hidden', 'true');
+      renderer.domElement.style.display = 'block';
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
       container.appendChild(renderer.domElement);
     } catch {
-      // Fallback gracefully if WebGL is unsupported
+      // The CSS ambient scene remains as a graceful fallback when WebGL is unavailable.
       return;
     }
 
-    // Geometry & Constellation Nodes
-    const particleCount = 65;
-    const geometry = new THREE.BufferGeometry();
+    // A restrained particle field keeps the scene atmospheric instead of visually noisy.
+    const particleCount = lowPowerDevice ? 34 : 72;
     const positions = new Float32Array(particleCount * 3);
-    const velocities: { x: number; y: number; z: number }[] = [];
+    const velocities: ParticleVelocity[] = [];
 
-    for (let i = 0; i < particleCount; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 120;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 80;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 60;
-
+    for (let i = 0; i < particleCount; i += 1) {
+      positions[i * 3] = (Math.random() - 0.5) * 124;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 86;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 58;
       velocities.push({
-        x: (Math.random() - 0.5) * 0.12,
-        y: (Math.random() - 0.5) * 0.12,
-        z: (Math.random() - 0.5) * 0.08
+        x: (Math.random() - 0.5) * 0.075,
+        y: (Math.random() - 0.5) * 0.075,
+        z: (Math.random() - 0.5) * 0.04
       });
     }
 
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-    // Particle Material - adaptive to active theme
-    const pMaterial = new THREE.PointsMaterial({
-      color: isDarkRef.current ? 0x818cf8 : 0x4f46e5,
-      size: 2.2,
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMaterial = new THREE.PointsMaterial({
+      color: isDarkRef.current ? 0xa5b4fc : 0x6366f1,
+      size: lowPowerDevice ? 1.35 : 1.75,
       transparent: true,
-      opacity: isDarkRef.current ? 0.85 : 0.75
+      opacity: isDarkRef.current ? 0.72 : 0.48,
+      depthWrite: false,
+      sizeAttenuation: true
     });
-
-    const particles = new THREE.Points(geometry, pMaterial);
+    const particles = new THREE.Points(particleGeometry, particleMaterial);
     scene.add(particles);
 
-    // Dynamic Interconnecting Line Segments - NormalBlending in light mode to avoid washed-out white
-    const lineMaterial = new THREE.LineBasicMaterial({
-      color: isDarkRef.current ? 0x6366f1 : 0x4338ca,
-      transparent: true,
-      opacity: isDarkRef.current ? 0.22 : 0.20,
-      blending: isDarkRef.current ? THREE.AdditiveBlending : THREE.NormalBlending
-    });
-
-    const maxConnections = 120;
+    // Nearby nodes form a living constellation network.
+    const maxConnections = lowPowerDevice ? 58 : 132;
     const linePositions = new Float32Array(maxConnections * 6);
     const lineGeometry = new THREE.BufferGeometry();
     lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
-
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color: isDarkRef.current ? 0x818cf8 : 0x6366f1,
+      transparent: true,
+      opacity: isDarkRef.current ? 0.19 : 0.13,
+      depthWrite: false
+    });
     const lineMesh = new THREE.LineSegments(lineGeometry, lineMaterial);
     scene.add(lineMesh);
 
-    // Mouse Interaction
+    // Signature orbital geometry: low-contrast 3D rings and a wireframe core.
+    // Positioned to the visual side so it complements, rather than competes with, the copy.
+    const orbitalGroup = new THREE.Group();
+    orbitalGroup.position.set(29, -1, -13);
+    scene.add(orbitalGroup);
+
+    const ringMaterial = new THREE.MeshBasicMaterial({
+      color: isDarkRef.current ? 0x818cf8 : 0x4f46e5,
+      transparent: true,
+      opacity: isDarkRef.current ? 0.19 : 0.11,
+      wireframe: true,
+      depthWrite: false
+    });
+    const ringAccentMaterial = new THREE.MeshBasicMaterial({
+      color: isDarkRef.current ? 0x22d3ee : 0x0891b2,
+      transparent: true,
+      opacity: isDarkRef.current ? 0.17 : 0.10,
+      wireframe: true,
+      depthWrite: false
+    });
+
+    const outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(20, 0.12, 6, 112),
+      ringMaterial
+    );
+    outerRing.rotation.set(0.75, 0.2, -0.35);
+    orbitalGroup.add(outerRing);
+
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(14.5, 0.075, 6, 96),
+      ringAccentMaterial
+    );
+    innerRing.rotation.set(1.05, -0.42, 0.28);
+    orbitalGroup.add(innerRing);
+
+    const coreGeometry = new THREE.IcosahedronGeometry(5.2, 1);
+    const coreMaterial = new THREE.MeshBasicMaterial({
+      color: isDarkRef.current ? 0xc4b5fd : 0x6366f1,
+      wireframe: true,
+      transparent: true,
+      opacity: isDarkRef.current ? 0.28 : 0.18,
+      depthWrite: false
+    });
+    const core = new THREE.Mesh(coreGeometry, coreMaterial);
+    orbitalGroup.add(core);
+
+    // A few orbiting points add scale and make the geometry feel spatial.
+    const satellites = new THREE.Group();
+    const satelliteGeometry = new THREE.SphereGeometry(0.42, 10, 10);
+    const satelliteMaterial = new THREE.MeshBasicMaterial({
+      color: isDarkRef.current ? 0x67e8f9 : 0x0891b2,
+      transparent: true,
+      opacity: 0.72
+    });
+    const satelliteAngles = [0.35, 2.45, 4.55];
+    satelliteAngles.forEach((angle) => {
+      const satellite = new THREE.Mesh(satelliteGeometry, satelliteMaterial);
+      satellite.position.set(Math.cos(angle) * 20, Math.sin(angle) * 9, Math.sin(angle * 1.7) * 5);
+      satellites.add(satellite);
+    });
+    orbitalGroup.add(satellites);
+
     let mouseX = 0;
     let mouseY = 0;
     let targetX = 0;
     let targetY = 0;
-
-    const handlePointerMove = (e: MouseEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-      targetX = x * 15;
-      targetY = y * 10;
-    };
-
-    window.addEventListener('mousemove', handlePointerMove, { passive: true });
-
-    // Handle Resize
-    const handleResize = () => {
-      if (!container || !renderer) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    };
-
-    window.addEventListener('resize', handleResize, { passive: true });
-
-    // Animation Loop & Material Theme Sync
-    let animationFrameId: number;
-    let lastDarkState: boolean = isDarkRef.current;
+    let animationFrameId: number | null = null;
+    let isInViewport = true;
+    let isPageVisible = !document.hidden;
+    let isContextLost = false;
+    let disposed = false;
+    let lastDarkState = isDarkRef.current;
+    let lastTime = 0;
 
     const applyThemeToMaterials = (dark: boolean) => {
-      pMaterial.color.setHex(dark ? 0x818cf8 : 0x4f46e5);
-      pMaterial.opacity = dark ? 0.85 : 0.75;
-      lineMaterial.color.setHex(dark ? 0x6366f1 : 0x4338ca);
-      lineMaterial.opacity = dark ? 0.22 : 0.20;
-      lineMaterial.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-      lineMaterial.needsUpdate = true;
+      particleMaterial.color.setHex(dark ? 0xa5b4fc : 0x6366f1);
+      particleMaterial.opacity = dark ? 0.72 : 0.48;
+      lineMaterial.color.setHex(dark ? 0x818cf8 : 0x6366f1);
+      lineMaterial.opacity = dark ? 0.19 : 0.13;
+      ringMaterial.color.setHex(dark ? 0x818cf8 : 0x4f46e5);
+      ringMaterial.opacity = dark ? 0.19 : 0.11;
+      ringAccentMaterial.color.setHex(dark ? 0x22d3ee : 0x0891b2);
+      ringAccentMaterial.opacity = dark ? 0.17 : 0.10;
+      coreMaterial.color.setHex(dark ? 0xc4b5fd : 0x6366f1);
+      coreMaterial.opacity = dark ? 0.28 : 0.18;
+      satelliteMaterial.color.setHex(dark ? 0x67e8f9 : 0x0891b2);
     };
 
-    applyThemeToMaterials(lastDarkState);
-
-    const handleContextLost = (event: Event) => {
-      event.preventDefault();
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-    };
-
-    if (renderer) {
-      renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
-    }
-
-    const animate = () => {
-      // Dynamic theme sync ONLY when theme state changes
-      const darkActive = isDarkRef.current;
-      if (darkActive !== lastDarkState) {
-        lastDarkState = darkActive;
-        applyThemeToMaterials(darkActive);
-      }
-
-      if (prefersReducedMotion) {
-        renderer?.render(scene, camera);
-        return;
-      }
-
-      animationFrameId = requestAnimationFrame(animate);
-
-      // Smooth mouse follow
-      mouseX += (targetX - mouseX) * 0.05;
-      mouseY += (targetY - mouseY) * 0.05;
-
-      particles.rotation.y += 0.0015;
-      particles.rotation.x = mouseY * 0.02;
-      particles.rotation.z = mouseX * 0.01;
-
-      lineMesh.rotation.y = particles.rotation.y;
-      lineMesh.rotation.x = particles.rotation.x;
-      lineMesh.rotation.z = particles.rotation.z;
-
-      // Update particle positions
-      const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
-      const posArr = posAttr.array as Float32Array;
-
-      for (let i = 0; i < particleCount; i++) {
-        posArr[i * 3] += velocities[i].x;
-        posArr[i * 3 + 1] += velocities[i].y;
-        posArr[i * 3 + 2] += velocities[i].z;
-
-        // Bounce boundaries
-        if (Math.abs(posArr[i * 3]) > 60) velocities[i].x *= -1;
-        if (Math.abs(posArr[i * 3 + 1]) > 40) velocities[i].y *= -1;
-        if (Math.abs(posArr[i * 3 + 2]) > 30) velocities[i].z *= -1;
-      }
-      posAttr.needsUpdate = true;
-
-      // Calculate connections between nearby nodes
+    const updateConnections = () => {
+      const pointArray = particleGeometry.getAttribute('position').array as Float32Array;
+      const lineArray = lineGeometry.getAttribute('position').array as Float32Array;
       let lineIndex = 0;
-      const lineArr = lineGeometry.getAttribute('position').array as Float32Array;
+      const connectionDistanceSq = lowPowerDevice ? 235 : 285;
 
-      for (let i = 0; i < particleCount && lineIndex < maxConnections; i++) {
-        for (let j = i + 1; j < particleCount && lineIndex < maxConnections; j++) {
-          const dx = posArr[i * 3] - posArr[j * 3];
-          const dy = posArr[i * 3 + 1] - posArr[j * 3 + 1];
-          const dz = posArr[i * 3 + 2] - posArr[j * 3 + 2];
-          const distSq = dx * dx + dy * dy + dz * dz;
+      for (let i = 0; i < particleCount && lineIndex < maxConnections; i += 1) {
+        for (let j = i + 1; j < particleCount && lineIndex < maxConnections; j += 1) {
+          const dx = pointArray[i * 3] - pointArray[j * 3];
+          const dy = pointArray[i * 3 + 1] - pointArray[j * 3 + 1];
+          const dz = pointArray[i * 3 + 2] - pointArray[j * 3 + 2];
 
-          if (distSq < 320) {
-            lineArr[lineIndex * 6] = posArr[i * 3];
-            lineArr[lineIndex * 6 + 1] = posArr[i * 3 + 1];
-            lineArr[lineIndex * 6 + 2] = posArr[i * 3 + 2];
-            lineArr[lineIndex * 6 + 3] = posArr[j * 3];
-            lineArr[lineIndex * 6 + 4] = posArr[j * 3 + 1];
-            lineArr[lineIndex * 6 + 5] = posArr[j * 3 + 2];
-            lineIndex++;
+          if (dx * dx + dy * dy + dz * dz < connectionDistanceSq) {
+            const offset = lineIndex * 6;
+            lineArray[offset] = pointArray[i * 3];
+            lineArray[offset + 1] = pointArray[i * 3 + 1];
+            lineArray[offset + 2] = pointArray[i * 3 + 2];
+            lineArray[offset + 3] = pointArray[j * 3];
+            lineArray[offset + 4] = pointArray[j * 3 + 1];
+            lineArray[offset + 5] = pointArray[j * 3 + 2];
+            lineIndex += 1;
           }
         }
       }
 
       lineGeometry.setDrawRange(0, lineIndex * 2);
-      lineGeometry.getAttribute('position').needsUpdate = true;
-
-      renderer?.render(scene, camera);
+      lineGeometry.attributes.position.needsUpdate = true;
     };
 
-    animate();
+    const renderOnce = () => {
+      if (!disposed && !isContextLost) {
+        renderer.render(scene, camera);
+      }
+    };
+    renderOnceRef.current = renderOnce;
+
+    const shouldAnimate = () =>
+      !disposed &&
+      !prefersReducedMotion &&
+      isInViewport &&
+      isPageVisible &&
+      !isContextLost;
+
+    const stopLoop = () => {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
+
+    const animate = (time: number) => {
+      animationFrameId = null;
+      if (!shouldAnimate()) {
+        renderOnce();
+        return;
+      }
+
+      const delta = lastTime === 0 ? 1 : Math.min((time - lastTime) / 16.67, 2);
+      lastTime = time;
+
+      const dark = isDarkRef.current;
+      if (dark !== lastDarkState) {
+        lastDarkState = dark;
+        applyThemeToMaterials(dark);
+      }
+
+      mouseX += (targetX - mouseX) * 0.035;
+      mouseY += (targetY - mouseY) * 0.035;
+
+      particles.rotation.y += 0.0009 * delta;
+      particles.rotation.x = mouseY * 0.006;
+      particles.rotation.z = mouseX * 0.003;
+
+      lineMesh.rotation.copy(particles.rotation);
+
+      const pointArray = particleGeometry.attributes.position.array as Float32Array;
+      for (let i = 0; i < particleCount; i += 1) {
+        const offset = i * 3;
+        pointArray[offset] += velocities[i].x * delta;
+        pointArray[offset + 1] += velocities[i].y * delta;
+        pointArray[offset + 2] += velocities[i].z * delta;
+
+        if (Math.abs(pointArray[offset]) > 62) velocities[i].x *= -1;
+        if (Math.abs(pointArray[offset + 1]) > 43) velocities[i].y *= -1;
+        if (Math.abs(pointArray[offset + 2]) > 29) velocities[i].z *= -1;
+      }
+      particleGeometry.attributes.position.needsUpdate = true;
+      updateConnections();
+
+      orbitalGroup.rotation.y += 0.0014 * delta;
+      orbitalGroup.rotation.x = 0.08 + mouseY * 0.002;
+      orbitalGroup.rotation.z = mouseX * 0.0015;
+      core.rotation.x += 0.002 * delta;
+      core.rotation.y -= 0.0015 * delta;
+      satellites.rotation.y -= 0.003 * delta;
+
+      renderer.render(scene, camera);
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    const startLoop = () => {
+      if (shouldAnimate() && animationFrameId === null) {
+        lastTime = 0;
+        animationFrameId = requestAnimationFrame(animate);
+      } else if (prefersReducedMotion) {
+        renderOnce();
+      }
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (!finePointerQuery.matches) return;
+      const rect = container.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+      targetX = x * 12;
+      targetY = y * 9;
+    };
+
+    const handlePointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+    };
+
+    const handleVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      if (isPageVisible) startLoop();
+      else stopLoop();
+    };
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      isContextLost = true;
+      stopLoop();
+    };
+
+    const handleContextRestored = () => {
+      isContextLost = false;
+      renderOnce();
+      startLoop();
+    };
+
+    const resizeScene = () => {
+      const width = Math.max(container.clientWidth, 1);
+      const height = Math.max(container.clientHeight, 1);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      renderOnce();
+    };
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(resizeScene)
+      : null;
+    resizeObserver?.observe(container);
+    if (!resizeObserver) {
+      window.addEventListener('resize', resizeScene, { passive: true });
+    }
+
+    const intersectionObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          isInViewport = entries[0]?.isIntersecting ?? true;
+          if (isInViewport) startLoop();
+          else stopLoop();
+        }, { threshold: 0.01 })
+      : null;
+    intersectionObserver?.observe(container);
+
+    container.addEventListener('pointermove', handlePointerMove, { passive: true });
+    container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
+
+    applyThemeToMaterials(lastDarkState);
+    updateConnections();
+    renderOnce();
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('mousemove', handlePointerMove);
-      window.removeEventListener('resize', handleResize);
-      geometry.dispose();
-      pMaterial.dispose();
+      disposed = true;
+      stopLoop();
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener('resize', resizeScene);
+      container.removeEventListener('pointermove', handlePointerMove);
+      container.removeEventListener('pointerleave', handlePointerLeave);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+
+      if (renderOnceRef.current === renderOnce) {
+        renderOnceRef.current = null;
+      }
+
+      particleGeometry.dispose();
+      particleMaterial.dispose();
       lineGeometry.dispose();
       lineMaterial.dispose();
-      if (renderer) {
-        renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
-        renderer.dispose();
-        if (container.contains(renderer.domElement)) {
-          container.removeChild(renderer.domElement);
-        }
+      outerRing.geometry.dispose();
+      innerRing.geometry.dispose();
+      ringMaterial.dispose();
+      ringAccentMaterial.dispose();
+      coreGeometry.dispose();
+      coreMaterial.dispose();
+      satelliteGeometry.dispose();
+      satelliteMaterial.dispose();
+
+      scene.clear();
+      renderer.dispose();
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
       }
     };
   }, []);
@@ -235,7 +406,7 @@ export const ThreeCanvas: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-70"
+      className="absolute inset-0 z-0 overflow-hidden opacity-80 pointer-events-none"
       aria-hidden="true"
     />
   );
