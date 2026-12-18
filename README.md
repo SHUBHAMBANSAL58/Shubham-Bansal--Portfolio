@@ -12,6 +12,8 @@ Static developer portfolios rarely demonstrate real engineering depth—recruite
 
 ## Core Features
 
+- **Cinematic Ambient & 3D Hero System**: A theme-aware CSS atmosphere with animated gradient orbs, technical grid, orbital rings, and light sweeps, paired with a Three.js particle constellation, wireframe orbital geometry, pointer-responsive motion, reduced-motion support, viewport-aware rendering, WebGL recovery, and resource cleanup.
+- **Signature Hero Micro-Interactions**: Animated role transitions, floating identity chips, layered visual-frame accents, and shared card/button interaction polish without adding runtime dependencies.
 - **Adaptive Dual-Theme System (Dark & Light Mode)**: CSS custom property token architecture (`src/index.css`) with pre-paint `localStorage` bootstrap (`index.html`), dynamic Three.js material switching (`ThreeCanvas.tsx`), and automated WCAG 2.2 AA contrast verification (`src/utils/wcag-contrast.test.ts`).
 - **Command Center (`⌘K` / `Ctrl+K`)**: Keyboard-accessible quick launcher for navigating sections, opening projects, downloading the resume, launching the 4-tier Architecture Explorer, or generating project READMEs.
 - **Featured Projects Showcase**:
