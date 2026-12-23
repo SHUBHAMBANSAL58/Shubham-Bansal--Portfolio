@@ -60,6 +60,7 @@ import { AdminGovernancePanel } from './AdminGovernancePanel';
 import { AdminAiCopilotPanel, type AuditTargetTab } from './AdminAiCopilotPanel';
 import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminIntegrationsPage } from './AdminIntegrationsPage';
+import { formatAdminSyncError } from '../../utils/syncEngine';
 
 type AdminTab =
   | 'overview'
@@ -116,7 +117,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [cmdQuery, setCmdQuery] = useState('');
 
   const notify = useCallback((kind: 'success' | 'error', text: string) => {
-    setNotification({ kind, text });
+    setNotification({
+      kind,
+      text: kind === 'error' ? formatAdminSyncError(text, 'Operation failed.') : text,
+    });
   }, []);
 
   useEffect(() => {
@@ -189,7 +193,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google Sign-In failed.');
+      setAuthError(formatAdminSyncError(err, 'Google Sign-In failed.'));
     }
   };
 
@@ -518,7 +522,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <main className="p-6 max-w-6xl w-full mx-auto space-y-6">
           {notification && (
             <div
-              role="status"
+              role={notification.kind === 'error' ? 'alert' : 'status'}
               className={`p-3.5 rounded-xl border text-xs font-medium flex items-start justify-between gap-3 ${
                 notification.kind === 'success'
                   ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'

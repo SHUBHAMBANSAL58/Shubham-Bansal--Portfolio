@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getSystemInstructionForRole, generateGroundedPortfolioReply, executeGeminiChat } from './gemini.ts';
+import {
+  getSystemInstructionForRole,
+  generateGroundedPortfolioReply,
+  executeGeminiChat,
+  getLiveModelCandidates,
+} from './gemini.ts';
 
 test('getSystemInstructionForRole returns role-tailored instructions', () => {
   const guideInstruction = getSystemInstructionForRole('portfolio_guide');
@@ -15,6 +20,23 @@ test('getSystemInstructionForRole returns role-tailored instructions', () => {
   const fastInstruction = getSystemInstructionForRole('fast_qa');
   assert.ok(fastInstruction.includes('Rapid Q&A Assistant'));
   assert.ok(fastInstruction.includes('1-3 sentences'));
+});
+
+test('getLiveModelCandidates orders failover candidates cleanly', () => {
+  assert.deepEqual(getLiveModelCandidates('gemini-4-hydrogen'), [
+    'gemini-4-hydrogen',
+    'gemini-3.5-flash-lite',
+    'gemini-helium',
+  ]);
+  assert.deepEqual(getLiveModelCandidates('gemini-3.5-flash-lite'), [
+    'gemini-3.5-flash-lite',
+    'gemini-helium',
+  ]);
+  assert.deepEqual(getLiveModelCandidates('gemini-3.8-flash'), [
+    'gemini-helium',
+    'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+  ]);
 });
 
 test('generateGroundedPortfolioReply handles technical architect role', () => {
@@ -34,10 +56,15 @@ test('executeGeminiChat succeeds without throwing', async () => {
   const result = await executeGeminiChat({
     messages: [{ role: 'user', content: 'What internships has Shubham completed?' }],
     role: 'portfolio_guide',
-    model: 'gemini-3.8-flash'
+    model: 'gemini-3.8-flash',
+    enableSearch: false,
   });
   assert.ok(result.reply.length > 20);
   assert.ok(result.reply.includes('CodSoft'));
-  assert.ok(result.modelUsed.includes('gemini-3.8-flash'));
+  assert.ok(
+    ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'].includes(result.modelUsed) ||
+      result.modelUsed.includes('gemini-3.8-flash'),
+    `Unexpected modelUsed: ${result.modelUsed}`
+  );
 });
 

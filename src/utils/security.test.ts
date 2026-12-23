@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeHttpUrl } from './urlSanitizer';
+import { extractLinkedInEmbedUrl, sanitizeHttpUrl } from './urlSanitizer';
 import { executeGeminiChat, generateGroundedPortfolioReply } from '../lib/gemini';
 
 test('sanitizeHttpUrl permits http/https URLs and blocks unsafe schemes', () => {
@@ -11,6 +11,21 @@ test('sanitizeHttpUrl permits http/https URLs and blocks unsafe schemes', () => 
   assert.equal(sanitizeHttpUrl('vbscript:msgbox(1)'), null);
   assert.equal(sanitizeHttpUrl('not-a-valid-url'), null);
   assert.equal(sanitizeHttpUrl(''), null);
+});
+
+test('extractLinkedInEmbedUrl allows only genuine linkedin.com hosts and blocks spoofed domains', () => {
+  assert.equal(
+    extractLinkedInEmbedUrl('https://www.linkedin.com/posts/shubham_activity-7123456789012345678-abcd'),
+    'https://www.linkedin.com/embed/feed/update/urn:li:activity:7123456789012345678'
+  );
+  assert.equal(
+    extractLinkedInEmbedUrl('https://evil-linkedin.com/posts/x_activity-7123456789012345678-abcd'),
+    null
+  );
+  assert.equal(
+    extractLinkedInEmbedUrl('javascript:urn:li:activity:7123456789012345678'),
+    null
+  );
 });
 
 test('generateGroundedPortfolioReply resists prompt injection strings and emits only safe URLs', () => {
@@ -41,5 +56,20 @@ test('executeGeminiChat returns grounded response cleanly without exposing secre
     assert.ok(res.modelUsed.includes('gemini-3.8-flash'));
   } finally {
     process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test('generateGroundedPortfolioReply answers direct project queries in portfolio_guide mode', () => {
+  for (const [query, expected] of [
+    ['What is AETHERGRID?', 'AETHERGRID'],
+    ['Tell me about NEXORA V3', 'NEXORA'],
+    ['What does TraceNest do?', 'TraceNest'],
+    ['Explain QuizVerse Nexus', 'QuizVerse'],
+  ] as const) {
+    const res = generateGroundedPortfolioReply(query, 'portfolio_guide', 'gemini-4-hydrogen');
+    assert.ok(
+      res.reply.toLowerCase().includes(expected.toLowerCase()),
+      `Expected ${expected} in reply for "${query}"`
+    );
   }
 });

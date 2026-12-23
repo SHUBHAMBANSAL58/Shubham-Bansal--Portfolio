@@ -766,12 +766,12 @@ jobs:
           : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300/70 dark:border-amber-800/70'
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="font-semibold text-slate-900 dark:text-white leading-snug min-w-0">
+      <div className="flex flex-col gap-1.5">
+        <span className="font-semibold text-slate-900 dark:text-white leading-snug">
           {perm.label}
         </span>
         <span
-          className={`inline-flex items-center gap-1 font-mono text-[10px] font-semibold whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1 font-mono text-[10px] font-semibold whitespace-nowrap w-fit ${
             perm.granted ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300'
           }`}
         >
@@ -779,7 +779,7 @@ jobs:
           {perm.granted ? 'Granted' : 'Not Granted'}
         </span>
       </div>
-      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">{perm.note}</p>
+      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">{perm.note}</p>
     </div>
   );
 

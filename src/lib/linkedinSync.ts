@@ -191,9 +191,12 @@ export async function exchangeLinkedinCode(code: string): Promise<{
 
   let profile: LinkedinSessionEntry['profile'];
   try {
+    const infoController = new AbortController();
+    const infoTimeout = setTimeout(() => infoController.abort(), 10000);
     const infoRes = await fetch(LINKEDIN_USERINFO_URL, {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
+      signal: infoController.signal,
+    }).finally(() => clearTimeout(infoTimeout));
     if (infoRes.ok) {
       const info = (await infoRes.json()) as {
         sub?: string;
@@ -395,9 +398,12 @@ export async function runPermittedLinkedinSync(sessionId: string | undefined) {
   let freshProfile = session?.profile || null;
   if (token && status.permissions.basicProfile.granted) {
     try {
+      const syncController = new AbortController();
+      const syncTimeout = setTimeout(() => syncController.abort(), 10000);
       const res = await fetch(LINKEDIN_USERINFO_URL, {
         headers: { Authorization: `Bearer ${token}` },
-      });
+        signal: syncController.signal,
+      }).finally(() => clearTimeout(syncTimeout));
       if (res.status === 401 || res.status === 403) {
         return {
           ok: false,

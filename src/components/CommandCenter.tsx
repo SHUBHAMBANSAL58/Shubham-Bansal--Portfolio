@@ -26,6 +26,7 @@ import {
   Sun,
   Moon,
   Link2,
+  Shield,
 } from 'lucide-react';
 import { useCmsPortfolio } from '../context/CmsContext';
 import { useTheme } from '../context/ThemeContext';
@@ -47,6 +48,7 @@ interface CommandCenterProps {
   onOpenProjectCompare?: () => void;
   onOpenPresentation?: () => void;
   onOpenPortfolioMap?: () => void;
+  onNavigate?: (path: string) => void;
   onSelectProject: (projectId: string) => void;
 }
 
@@ -67,6 +69,15 @@ const CATEGORY_ORDER: readonly CommandCategory[] = [
   'Skills',
   'Experience',
   'Credentials',
+];
+
+const QUICK_FILTER_CHIPS: readonly { id: string; label: string; query: string; category?: CommandCategory }[] = [
+  { id: 'ai', label: 'AI Builds', query: 'AI', category: 'Projects' },
+  { id: 'react', label: 'React / TS', query: 'React', category: 'All' },
+  { id: 'arch', label: 'Architecture', query: 'architecture', category: 'All' },
+  { id: 'shortlist', label: 'Shortlist', query: 'shortlist', category: 'Actions' },
+  { id: 'themes', label: 'Themes', query: 'Theme:', category: 'Actions' },
+  { id: 'privacy', label: 'Privacy', query: 'privacy', category: 'Navigation' },
 ];
 
 interface CommandItem {
@@ -91,6 +102,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   onOpenProjectCompare,
   onOpenPresentation,
   onOpenPortfolioMap,
+  onNavigate,
   onSelectProject
 }) => {
   const { portfolio, updateVisitorPreferences } = useCmsPortfolio();
@@ -440,7 +452,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       id: 'nav-projects',
       category: 'Navigation',
       title: 'Featured Projects',
-      subtitle: 'SkillSync AI, Kanban PM Tool, E-commerce Store, HRMS',
+      subtitle: 'All 8 builds: SkillSync AI, AETHERGRID, NEXORA V3, TraceNest, QuizVerse Nexus & more',
       icon: ArrowRight,
       action: () => {
         document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
@@ -500,6 +512,23 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       action: () => {
         document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
         onClose();
+      }
+    },
+    {
+      id: 'nav-privacy-policy',
+      category: 'Navigation',
+      title: 'Privacy Policy',
+      subtitle: 'Data collection, contact handling, storage & owner-only LinkedIn OAuth',
+      icon: Shield,
+      action: () => {
+        onClose();
+        if (onNavigate) {
+          onNavigate('/privacy-policy');
+        } else if (typeof window !== 'undefined') {
+          window.history.pushState({}, '', '/privacy-policy');
+          window.dispatchEvent(new PopStateEvent('popstate'));
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
       }
     },
 
@@ -570,6 +599,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
     onOpenProjectCompare,
     onOpenPresentation,
     onOpenPortfolioMap,
+    onNavigate,
     onSelectProject,
     profile.email,
     profile.github,
@@ -818,6 +848,46 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 >
                   {count}
                 </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* One-Click Quick Filter Chips */}
+        <div
+          data-testid="command-quick-chips"
+          className="flex items-center gap-1.5 px-4 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas-subtle)] overflow-x-auto"
+        >
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] shrink-0 mr-1">
+            Quick:
+          </span>
+          {QUICK_FILTER_CHIPS.map((chip) => {
+            const targetCategory = chip.category ?? 'All';
+            const isChipActive =
+              query.trim().toLowerCase() === chip.query.toLowerCase() &&
+              activeCategory === targetCategory;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                data-testid={`command-quick-chip-${chip.id}`}
+                onClick={() => {
+                  if (isChipActive) {
+                    setQuery('');
+                    setActiveCategory('All');
+                  } else {
+                    setQuery(chip.query);
+                    setActiveCategory(targetCategory);
+                  }
+                  inputRef.current?.focus();
+                }}
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono shrink-0 transition-colors cursor-pointer border ${
+                  isChipActive
+                    ? 'theme-accent-soft font-semibold'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-accent)]'
+                }`}
+              >
+                {chip.label}
               </button>
             );
           })}

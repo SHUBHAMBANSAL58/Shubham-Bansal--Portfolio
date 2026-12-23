@@ -148,6 +148,22 @@ export function buildDefaultHomeSections(vis: SectionVisibilityConfig): CmsSecti
   ];
 }
 
+function removeUndefinedDeep(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.filter((item) => item !== undefined).map(removeUndefinedDeep);
+  }
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) {
+        out[k] = removeUndefinedDeep(v);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
 export function buildRecycleBinEntry(
   originalCollection: string,
   collectionKey: string,
@@ -166,6 +182,6 @@ export function buildRecycleBinEntry(
     summary: summary.slice(0, 600),
     deletedAt: new Date().toISOString(),
     deletedBy: actorEmail,
-    payload: { ...payload, id: originalId },
+    payload: removeUndefinedDeep({ ...payload, id: originalId }) as Record<string, unknown>,
   };
 }

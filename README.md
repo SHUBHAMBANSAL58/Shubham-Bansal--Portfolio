@@ -25,7 +25,7 @@ An interactive, CMS-backed developer portfolio platform built for **Shubham Bans
 
 ### Private Owner-Only Admin CMS (`/admin`)
 - **Strictly Gated Access**: Only Google Sign-In with verified `bansalshubham182@gmail.com` is permitted at UI, server middleware (`requireAdmin`), and Firestore rules (`isAdmin()`). Unauthorized accounts are signed out and rejected.
-- **22-Module Owner Control Center (`src/components/admin/*`)**:
+- **11-Module Owner Control Center (`src/components/admin/*`)**:
   - **Overview KPIs, Quick Command Palette (`Alt+K`) & AI Copilot / Technical Auditor (`AdminAiCopilotPanel.tsx`)**: Run deterministic portfolio readiness audits with one-click tab navigation, consult an advisory Gemini copilot on live CMS snapshots, monitor KPIs, and create backup snapshots.
   - **Pages & Visual Section Builder (`AdminPagesBuilderPanel.tsx`)**: Create `/p/:slug` custom pages and drag-and-drop (`draggable`) or arrow-reorder homepage & custom page sections across 19 safe block types, with wireframe preview and batch ordering.
   - **Design & Theme Tokens (`AdminDesignPanel.tsx`)**: One-click curated theme presets, natural-language AI design token suggestions (`/api/admin/ai/design-suggest`), 4-level animation intensity controls, live color/font pickers, and one-click Default Theme restore.
@@ -48,7 +48,11 @@ Browser (React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Three.js)
         ├── GET  /api/github/repos              -> Cached GitHub REST API (ETag, 15m TTL)
         ├── POST /api/admin/github/sync         -> Owner-only sync trigger & diff diagnostics
         ├── POST /api/admin/github/commit-asset -> Owner-only GitHub Contents API PDF/media commit
+        ├── GET  /api/admin/github/diagnostics  -> Owner-only GitHub sync diagnostics
+        ├── GET  /api/admin/integrations/env-defaults -> Owner-only sync policy env defaults
         ├── GET  /api/admin/linkedin/status     -> Honest LinkedIn capability report
+        ├── GET  /api/admin/linkedin/oauth/url  -> Official LinkedIn OAuth popup URL (when env keys set)
+        ├── POST /api/admin/linkedin/import/preview -> Official CSV/JSON export validation & preview
         ├── POST /api/admin/resume/upload       -> Magic-byte verified PDF upload (disk)
         ├── POST /api/admin/media/upload        -> Magic-byte verified image upload (disk)
         ├── POST /api/admin/ai/polish           -> Owner-only Gemini text improvement
@@ -57,7 +61,7 @@ Browser (React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Three.js)
         ├── POST /api/admin/ai/project-draft    -> Owner-only AI case study & SEO draft generator
         ├── POST /api/chat                      -> Grounded AI Portfolio Assistant
         ├── POST /api/contact                   -> Dual contact logging (+ optional Cloud SQL)
-        ├── GET  /sitemap.xml                   -> Dynamic XML sitemap
+        ├── GET  /sitemap.xml                   -> Dynamic XML sitemap (includes /privacy-policy, excludes /admin)
         └── GET  /robots.txt                    -> Crawler allowlist (/admin disallowed)
 ```
 
@@ -67,13 +71,15 @@ Browser (React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Three.js)
 
 Configure via `.env.example` (never commit real `.env` files or secrets):
 
-| Variable            | Required | Purpose                                                                 |
-| ------------------- | -------- | ----------------------------------------------------------------------- |
-| `GEMINI_API_KEY`    | Optional | Enables live server-side Gemini AI chat & CMS AI Polish                 |
-| `GITHUB_TOKEN`      | Optional | Increases GitHub REST API quota from 60 req/hr to 5,000 req/hr          |
-| `ADMIN_OWNER_EMAIL` | Optional | Overrides owner email allowlist (default: `bansalshubham182@gmail.com`) |
-| `APP_URL`           | Optional | Canonical public base URL used in `sitemap.xml`                         |
-| `SQL_HOST/USER/...` | Optional | Enables secondary PostgreSQL persistence via Drizzle ORM                |
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Optional | Enables live server-side Gemini AI chat & CMS AI Polish |
+| `GITHUB_TOKEN` | Optional | Increases GitHub REST API quota from 60 req/hr to 5,000 req/hr and enables GitHub asset commits |
+| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | Optional | Enables official LinkedIn OAuth 2.0 popup connection & scope inspection |
+| `APP_URL` | Optional | Canonical public base URL used in `sitemap.xml` and OAuth redirect URIs |
+| `SQL_HOST/USER/...` | Optional | Enables secondary PostgreSQL persistence via Drizzle ORM |
+
+Owner access is enforced via verified Google Sign-In email (`bansalshubham182@gmail.com`) in `src/lib/adminConfig.ts` and `firestore.rules`. Public legal information is served at `/privacy-policy` without login.
 
 ---
 
@@ -86,8 +92,8 @@ npm install
 # Run full-stack development server (http://localhost:3000)
 npm run dev
 
-# Run all unit tests (CMS rules, GitHub diff/sync, activity feed, upload security, WCAG contrast, etc.)
-npx tsx --test src/utils/*.test.ts src/components/*.test.ts
+# Run all unit tests (CMS rules, GitHub diff/sync, activity feed, upload security, WCAG contrast, hooks, Gemini fallback, etc.)
+npx tsx --test src/utils/*.test.ts src/components/*.test.ts src/hooks/*.test.ts src/lib/*.test.ts
 
 # Validate Firestore security rules
 npx eslint firestore.rules

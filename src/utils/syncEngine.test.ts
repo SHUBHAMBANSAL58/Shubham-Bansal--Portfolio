@@ -16,6 +16,7 @@ import {
   sanitizeSiteConfigForFirestore,
   sanitizeSyncLogForFirestore,
   shouldRunScheduledSync,
+  stripUndefinedDeep,
   type SourceFetchMetadata,
 } from './syncEngine.ts';
 import type { CmsProject, NormalizedGithubRepo, PortfolioSiteConfig } from '../types/cms.ts';
@@ -461,5 +462,82 @@ describe('Autonomous Sync Engine — Firestore Payload Sanitizers & Error Format
     assert.equal(formatted.includes('userId'), false);
     assert.equal(formatAdminSyncError(new Error('Network offline')), 'Network offline');
   });
+
+  it('strips undefined deeply while preserving null, Date, and primitives', () => {
+    const dt = new Date('2026-12-23T00:00:00Z');
+    const cleaned = stripUndefinedDeep({
+      id: 'p1',
+      githubRepoName: undefined,
+      nullableField: null,
+      createdAt: dt,
+      count: 0,
+      nested: { keep: 'yes', drop: undefined, arr: [1, undefined, { a: 2, b: undefined }] },
+    });
+    assert.equal('githubRepoName' in cleaned, false);
+    assert.equal(cleaned.nullableField, null);
+    assert.equal(cleaned.createdAt, dt);
+    assert.equal(cleaned.count, 0);
+    assert.equal('drop' in cleaned.nested, false);
+    assert.deepEqual(cleaned.nested.arr, [1, { a: 2 }]);
+  });
+
+  it('drops null and invalid optional fields in repo, project, and siteConfig sanitizers', () => {
+    const dirtyRepo = {
+      ...makeRepo(),
+      homepageUrl: null,
+      pushedAt: null,
+      createdAt: null,
+      updatedAt: null,
+      license: null,
+      readmeSummary: null,
+      archived: 'yes',
+      fork: 0,
+    } as unknown as NormalizedGithubRepo;
+    const cleanRepo = sanitizeGithubRepoForFirestore(dirtyRepo, '2026-12-23T00:00:00Z');
+    for (const k of ['homepageUrl', 'pushedAt', 'createdAt', 'updatedAt', 'license', 'readmeSummary']) {
+      assert.equal(k in cleanRepo, false, `${k} should be stripped when null`);
+    }
+    assert.equal(cleanRepo.archived, true);
+    assert.equal(cleanRepo.fork, false);
+
+    const dirtyProj = {
+      ...makeProject(),
+      githubRepoName: undefined,
+      githubStars: null,
+      githubForks: Number.NaN,
+      timeline: 'z'.repeat(180),
+      dateCompleted: '2'.repeat(90),
+      caseStudy: 'not-an-object',
+      stackMetrics: null,
+      previewSnippets: 'bad-list',
+      githubUnavailable: 'false',
+    } as unknown as CmsProject;
+    const cleanProj = sanitizeProjectForFirestore(dirtyProj, 'proj_1', '2026-12-23T00:00:00Z');
+    for (const k of ['githubRepoName', 'githubStars', 'githubForks', 'caseStudy', 'stackMetrics', 'previewSnippets', 'githubUnavailable']) {
+      assert.equal(k in cleanProj, false, `${k} should be stripped`);
+    }
+    assert.equal((cleanProj.timeline as string).length, 100);
+    assert.equal((cleanProj.dateCompleted as string).length, 60);
+
+    const cleanCfg = sanitizeSiteConfigForFirestore(
+      {
+        name: 'Shubham',
+        tagline: 'Dev',
+        role: 'Engineer',
+        bio: 'Bio',
+        location: 'IN',
+        email: 'a@b.com',
+        github: 'https://github.com/SHUBHAMBANSAL58',
+        linkedin: 'https://linkedin.com',
+        visibleSections: {},
+        resumeSizeBytes: null,
+        seoTitle: null,
+      } as unknown as PortfolioSiteConfig,
+      '2026-12-23T00:00:00Z'
+    );
+    assert.equal('resumeSizeBytes' in cleanCfg, false);
+    assert.equal('seoTitle' in cleanCfg, false);
+  });
 });
+
 

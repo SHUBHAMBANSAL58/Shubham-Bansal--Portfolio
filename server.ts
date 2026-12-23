@@ -311,6 +311,7 @@ async function startServer() {
             content: Buffer.from(bytes).toString('base64'),
             branch,
           }),
+          signal: AbortSignal.timeout(10000),
         });
 
         const ghData = (await ghRes.json().catch(() => ({}))) as {
@@ -324,8 +325,22 @@ async function startServer() {
         }
 
         const rawUrl = ghData.content.download_url;
-        const verifyRes = await fetch(rawUrl, { method: 'HEAD' }).catch(() => null);
-        const verifiedAccessible = Boolean(verifyRes && verifyRes.ok);
+        let verifiedAccessible = false;
+        try {
+          const parsedRaw = new URL(rawUrl);
+          if (
+            parsedRaw.protocol === 'https:' &&
+            (parsedRaw.hostname === 'raw.githubusercontent.com' || parsedRaw.hostname === 'github.com')
+          ) {
+            const verifyRes = await fetch(parsedRaw.toString(), {
+              method: 'HEAD',
+              signal: AbortSignal.timeout(8000),
+            }).catch(() => null);
+            verifiedAccessible = Boolean(verifyRes && verifyRes.ok);
+          }
+        } catch {
+          verifiedAccessible = false;
+        }
 
         return res.status(201).json({
           success: true,
@@ -399,12 +414,14 @@ async function startServer() {
     httpOnly: true,
     secure: true,
     sameSite: 'none' as const,
+    partitioned: true,
     path: '/auth/linkedin/callback',
   };
   const LI_SESSION_COOKIE_OPTS = {
     httpOnly: true,
     secure: true,
     sameSite: 'none' as const,
+    partitioned: true,
     path: '/',
   };
 
@@ -631,6 +648,7 @@ async function startServer() {
         : 'portfolio_guide';
 
       const allowedModels: GeminiModelId[] = [
+        'gemini-helium',
         'gemini-4-hydrogen',
         'gemini-3.5-flash-lite',
         'gemini-3.8-flash',
@@ -638,7 +656,7 @@ async function startServer() {
       ];
       const safeModel: GeminiModelId = allowedModels.includes(model as GeminiModelId)
         ? (model as GeminiModelId)
-        : 'gemini-4-hydrogen';
+        : 'gemini-3.5-flash-lite';
 
       const result = await executeGeminiChat({
         messages: sanitizedMessages,
@@ -746,9 +764,11 @@ async function startServer() {
 
   // Dynamic XML Sitemap (excludes private /admin route)
   app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const safeProto = req.protocol === 'https' ? 'https' : 'http';
+    const rawHost = (req.get('host') || 'localhost:3000').replace(/[^a-zA-Z0-9.:-]/g, '');
     const rawBaseUrl =
       (process.env.APP_URL && process.env.APP_URL.trim().replace(/\/$/, '')) ||
-      `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      `${safeProto}://${rawHost || 'localhost:3000'}`;
     const baseUrl = rawBaseUrl
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -768,7 +788,7 @@ async function startServer() {
       '#github',
       '#contact',
     ];
-    const urls = anchors
+    const anchorUrls = anchors
       .map(
         (anchor) => `  <url>
     <loc>${baseUrl}/${anchor}</loc>
@@ -776,8 +796,14 @@ async function startServer() {
     <changefreq>weekly</changefreq>
     <priority>${anchor === '' ? '1.0' : '0.8'}</priority>
   </url>`
-      )
-      .join('\n');
+      );
+    const privacyUrl = `  <url>
+    <loc>${baseUrl}/privacy-policy</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>`;
+    const urls = [...anchorUrls, privacyUrl].join('\n');
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`);

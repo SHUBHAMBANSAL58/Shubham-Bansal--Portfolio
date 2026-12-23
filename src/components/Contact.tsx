@@ -589,24 +589,43 @@ export const Contact: React.FC = () => {
                 )}
               </div>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="theme-btn-primary w-full sm:w-auto gap-2 px-6 py-3 text-xs sm:text-sm font-semibold rounded-lg disabled:opacity-50 cursor-pointer"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Transmitting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Send Message</span>
-                  </>
-                )}
-              </button>
+              {/* Submit Button & Privacy Notice */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="theme-btn-primary w-full sm:w-auto gap-2 px-6 py-3 text-xs sm:text-sm font-semibold rounded-lg disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Transmitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Send Message</span>
+                    </>
+                  )}
+                </button>
+
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                  Submitted details are stored solely to respond to your inquiry.{' '}
+                  <a
+                    href="/privacy-policy"
+                    data-testid="contact-privacy-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      window.history.pushState({}, '', '/privacy-policy');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      window.scrollTo({ top: 0, behavior: 'auto' });
+                    }}
+                    className="theme-text-accent font-medium underline underline-offset-2 hover:opacity-85 transition-opacity"
+                  >
+                    Read Privacy Policy
+                  </a>
+                </p>
+              </div>
             </form>
           </div>
         </div>

@@ -28,7 +28,8 @@ export function extractLinkedInEmbedUrl(rawPostUrl: unknown): string | null {
 
   try {
     const parsed = new URL(safeUrl);
-    if (!parsed.hostname.toLowerCase().endsWith('linkedin.com')) {
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'linkedin.com' && !host.endsWith('.linkedin.com')) {
       return null;
     }
 

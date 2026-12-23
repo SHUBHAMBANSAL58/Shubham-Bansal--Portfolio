@@ -88,13 +88,35 @@ test('cmsOwnerHelpers handles slug normalization, reordering, duplication, navig
   const bin = buildRecycleBinEntry('cmsProjects', 'projects', 'p1', 'Test Proj', 'Summary', 'owner@test.com', {
     id: 'p1',
     title: 'Test Proj',
+    githubRepoName: undefined,
+    nested: { keep: 'ok', drop: undefined, items: [1, undefined, 'x'] },
   });
   assert.equal(bin.originalCollection, 'cmsProjects');
   assert.equal(bin.payload.id, 'p1');
+  assert.equal('githubRepoName' in bin.payload, false);
+  assert.deepEqual(bin.payload.nested, { keep: 'ok', items: [1, 'x'] });
 
   const sections = buildDefaultHomeSections(DEFAULT_VISIBLE_SECTIONS);
   assert.equal(sections.length, 12);
   assert.equal(DEFAULT_CMS_PAGES[0].slug, 'home');
+});
+
+test('getBaselinePortfolioData projects never emit undefined githubRepoName keys', () => {
+  const baseline = getBaselinePortfolioData();
+  const hasUndefined = (val: unknown): boolean => {
+    if (val === undefined) return true;
+    if (Array.isArray(val)) return val.some(hasUndefined);
+    if (val && typeof val === 'object') {
+      return Object.values(val as Record<string, unknown>).some(hasUndefined);
+    }
+    return false;
+  };
+  for (const p of baseline.projects) {
+    assert.equal(hasUndefined(p), false, `Project ${p.id} contains undefined values`);
+  }
+  const manualProj = baseline.projects.find((p) => p.id === 'simple-ecommerce-store');
+  assert.ok(manualProj);
+  assert.equal('githubRepoName' in manualProj, false);
 });
 
 test('cmsImportExport builds JSON/CSV exports and runs strict schema preview validation', () => {

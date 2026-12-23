@@ -380,6 +380,7 @@ export function PortfolioContent({
             }}
             onOpenPresentation={() => setIsPresentationOpen(true)}
             onOpenPortfolioMap={() => setIsMapOpen(true)}
+            onNavigate={onNavigate}
             onSelectProject={handleSelectProjectFromCommand}
           />
         )}

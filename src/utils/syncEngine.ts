@@ -956,6 +956,36 @@ const ALLOWED_SITE_CONFIG_KEYS = new Set([
   'resumeSizeBytes', 'resumeVisible', 'resumeAssetId', 'resumeVersions', 'updatedAt',
 ]);
 
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  if (!val || typeof val !== 'object') return false;
+  const proto = Object.getPrototypeOf(val);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Recursively removes object properties whose value is `undefined` (and filters
+ * `undefined` elements from arrays) so Firestore setDoc/batch.set never fail with
+ * "Unsupported field value: undefined". Leaves null, primitives, Dates, and
+ * Firestore FieldValue sentinels untouched.
+ */
+export function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
 function stripToAllowedKeys(
   raw: Record<string, unknown>,
   allowed: Set<string>
@@ -987,14 +1017,38 @@ export function sanitizeGithubRepoForFirestore(
   nowIso: string = new Date().toISOString()
 ): Record<string, unknown> {
   const base = stripToAllowedKeys(repo as unknown as Record<string, unknown>, ALLOWED_REPO_KEYS);
-  return {
+  const optionalStrings: Array<[string, number]> = [
+    ['homepageUrl', 500],
+    ['pushedAt', 64],
+    ['updatedAt', 64],
+    ['createdAt', 64],
+    ['linkedProjectId', 128],
+    ['visibility', 30],
+    ['license', 60],
+    ['readmeSummary', 600],
+    ['sourceRecordId', 160],
+    ['sourceState', 40],
+  ];
+  for (const [key, maxLen] of optionalStrings) {
+    if (base[key] === null || typeof base[key] !== 'string') {
+      delete base[key];
+    } else {
+      base[key] = (base[key] as string).slice(0, maxLen);
+    }
+  }
+  if (base.archived !== undefined) base.archived = Boolean(base.archived);
+  if (base.fork !== undefined) base.fork = Boolean(base.fork);
+
+  return stripUndefinedDeep({
     ...base,
     id: Number(repo.id) || 0,
     repoName: (clampStr(repo.repoName, 150) || 'repository').slice(0, 150),
     fullName: (clampStr(repo.fullName, 220) || clampStr(repo.repoName, 150) || 'repository').slice(0, 220),
     description: clampStr(repo.description, 1000) ?? '',
     htmlUrl: (clampStr(repo.htmlUrl, 500) || 'https://github.com/SHUBHAMBANSAL58').slice(0, 500),
-    ...(repo.homepageUrl ? { homepageUrl: repo.homepageUrl.slice(0, 500) } : {}),
+    ...(typeof repo.homepageUrl === 'string' && repo.homepageUrl
+      ? { homepageUrl: repo.homepageUrl.slice(0, 500) }
+      : {}),
     language: clampStr(repo.language, 80) ?? '',
     topics: clampStrList(repo.topics, 25, 100),
     stars: Number(repo.stars) || 0,
@@ -1003,14 +1057,26 @@ export function sanitizeGithubRepoForFirestore(
     hidden: Boolean(repo.hidden),
     unavailable: Boolean(repo.unavailable),
     isLinkedToProject: Boolean(repo.isLinkedToProject),
-    ...(repo.linkedProjectId ? { linkedProjectId: repo.linkedProjectId.slice(0, 128) } : {}),
-    ...(repo.visibility ? { visibility: repo.visibility.slice(0, 30) } : {}),
-    ...(repo.license ? { license: repo.license.slice(0, 60) } : {}),
-    ...(repo.readmeSummary ? { readmeSummary: repo.readmeSummary.slice(0, 600) } : {}),
-    ...(repo.sourceRecordId ? { sourceRecordId: repo.sourceRecordId.slice(0, 160) } : {}),
-    ...(repo.sourceState ? { sourceState: repo.sourceState.slice(0, 40) } : {}),
+    ...(typeof repo.linkedProjectId === 'string' && repo.linkedProjectId
+      ? { linkedProjectId: repo.linkedProjectId.slice(0, 128) }
+      : {}),
+    ...(typeof repo.visibility === 'string' && repo.visibility
+      ? { visibility: repo.visibility.slice(0, 30) }
+      : {}),
+    ...(typeof repo.license === 'string' && repo.license
+      ? { license: repo.license.slice(0, 60) }
+      : {}),
+    ...(typeof repo.readmeSummary === 'string' && repo.readmeSummary
+      ? { readmeSummary: repo.readmeSummary.slice(0, 600) }
+      : {}),
+    ...(typeof repo.sourceRecordId === 'string' && repo.sourceRecordId
+      ? { sourceRecordId: repo.sourceRecordId.slice(0, 160) }
+      : {}),
+    ...(typeof repo.sourceState === 'string' && repo.sourceState
+      ? { sourceState: repo.sourceState.slice(0, 40) }
+      : {}),
     lastSyncedAt: (clampStr(repo.lastSyncedAt, 64) || nowIso).slice(0, 64),
-  };
+  });
 }
 
 export function sanitizeProjectForFirestore(
@@ -1044,24 +1110,53 @@ export function sanitizeProjectForFirestore(
     updatedAt: nowIso.slice(0, 64),
   };
 
-  if (result.image !== undefined) result.image = clampStr(result.image, 1000) ?? '';
-  if (result.logoUrl !== undefined) result.logoUrl = clampStr(result.logoUrl, 1000) ?? '';
-  if (result.liveUrl !== undefined) result.liveUrl = clampStr(result.liveUrl, 500) ?? '';
-  if (result.solution !== undefined) result.solution = clampStr(result.solution, 2500) ?? '';
-  if (result.myContribution !== undefined) result.myContribution = clampStr(result.myContribution, 2500) ?? '';
-  if (result.seoTitle !== undefined) result.seoTitle = clampStr(result.seoTitle, 200) ?? '';
-  if (result.seoDescription !== undefined) result.seoDescription = clampStr(result.seoDescription, 500) ?? '';
-  if (result.githubRepoName !== undefined) result.githubRepoName = clampStr(result.githubRepoName, 150) ?? '';
-  if (result.githubLanguage !== undefined) result.githubLanguage = clampStr(result.githubLanguage, 60) ?? '';
-  if (result.githubPushedAt !== undefined) result.githubPushedAt = clampStr(result.githubPushedAt, 64) ?? '';
-  if (result.sourceRecordId !== undefined) result.sourceRecordId = clampStr(result.sourceRecordId, 160) ?? '';
-  if (result.sourceState !== undefined) result.sourceState = clampStr(result.sourceState, 40) ?? '';
-  if (result.lastVerifiedAt !== undefined) result.lastVerifiedAt = clampStr(result.lastVerifiedAt, 64) ?? '';
-  if (result.firstMissingAt !== undefined) result.firstMissingAt = clampStr(result.firstMissingAt, 64) ?? '';
-  if (result.archivedAt !== undefined) result.archivedAt = clampStr(result.archivedAt, 64) ?? '';
-  if (result.removalReason !== undefined) result.removalReason = clampStr(result.removalReason, 500) ?? '';
-  if (result.license !== undefined) result.license = clampStr(result.license, 60) ?? '';
-  if (result.readmeSummary !== undefined) result.readmeSummary = clampStr(result.readmeSummary, 600) ?? '';
+  const optionalStrings: Array<[string, number]> = [
+    ['image', 1000],
+    ['logoUrl', 1000],
+    ['liveUrl', 500],
+    ['solution', 2500],
+    ['myContribution', 2500],
+    ['seoTitle', 200],
+    ['seoDescription', 500],
+    ['dateCompleted', 60],
+    ['timeline', 100],
+    ['githubRepoName', 150],
+    ['githubLanguage', 60],
+    ['githubPushedAt', 64],
+    ['sourceRecordId', 160],
+    ['sourceState', 40],
+    ['lastVerifiedAt', 64],
+    ['firstMissingAt', 64],
+    ['archivedAt', 64],
+    ['removalReason', 500],
+    ['license', 60],
+    ['readmeSummary', 600],
+  ];
+  for (const [key, maxLen] of optionalStrings) {
+    if (key in result) {
+      const val = clampStr(result[key], maxLen);
+      if (val === undefined) delete result[key];
+      else result[key] = val;
+    }
+  }
+
+  for (const numKey of ['githubStars', 'githubForks', 'missingCheckCount']) {
+    if (numKey in result) {
+      const n = Number(result[numKey]);
+      if (result[numKey] === null || !Number.isFinite(n)) delete result[numKey];
+      else result[numKey] = n;
+    }
+  }
+
+  for (const boolKey of ['githubUnavailable', 'isBaseline']) {
+    if (boolKey in result) {
+      if (typeof result[boolKey] !== 'boolean') delete result[boolKey];
+    }
+  }
+
+  if ('caseStudy' in result && !isPlainObject(result.caseStudy)) delete result.caseStudy;
+  if ('stackMetrics' in result && !isPlainObject(result.stackMetrics)) delete result.stackMetrics;
+
   if (result.galleryImages !== undefined) result.galleryImages = clampStrList(result.galleryImages, 15);
   if (result.technologies !== undefined) result.technologies = clampStrList(result.technologies, 30, 80);
   if (result.primaryTechnologies !== undefined) result.primaryTechnologies = clampStrList(result.primaryTechnologies, 10, 80);
@@ -1071,13 +1166,15 @@ export function sanitizeProjectForFirestore(
   if (result.ownerManagedFields !== undefined) result.ownerManagedFields = clampStrList(result.ownerManagedFields, 30, 80);
   if (result.githubSyncedFields !== undefined) result.githubSyncedFields = clampStrList(result.githubSyncedFields, 30, 80);
   if (Array.isArray(result.previewSnippets)) result.previewSnippets = result.previewSnippets.slice(0, 10);
+  else if ('previewSnippets' in result) delete result.previewSnippets;
+
   if (
     result.syncSource !== undefined &&
     !['github', 'linkedin_oauth', 'linkedin_export', 'manual'].includes(String(result.syncSource))
   ) {
     result.syncSource = 'github';
   }
-  return result;
+  return stripUndefinedDeep(result);
 }
 
 export function sanitizeSyncLogForFirestore(
@@ -1096,7 +1193,7 @@ export function sanitizeSyncLogForFirestore(
     ? (log.source || 'github')
     : 'github';
 
-  return {
+  return stripUndefinedDeep({
     ...base,
     id: safeId.slice(0, 128),
     source,
@@ -1117,7 +1214,7 @@ export function sanitizeSyncLogForFirestore(
       : {}),
     message: (clampStr(log.message, 500) || 'Synchronization completed.').slice(0, 500),
     syncedAt: (clampStr(log.syncedAt, 64) || nowIso).slice(0, 64),
-  };
+  });
 }
 
 export function sanitizeSiteConfigForFirestore(
@@ -1128,12 +1225,42 @@ export function sanitizeSiteConfigForFirestore(
     { ...config, updatedAt: nowIso } as unknown as Record<string, unknown>,
     ALLOWED_SITE_CONFIG_KEYS
   );
+  const optionalStrings: Array<[string, number]> = [
+    ['heroHeadlinePrefix', 80],
+    ['heroFocusLabel', 100],
+    ['heroFocusBadge', 80],
+    ['googleSkills', 500],
+    ['contactIntro', 1000],
+    ['contactAvailabilityNote', 600],
+    ['footerDescription', 500],
+    ['footerCopyright', 200],
+    ['heroImage', 1000],
+    ['seoTitle', 200],
+    ['seoDescription', 500],
+    ['resumeUrl', 1000],
+    ['resumeFilename', 200],
+    ['resumeUpdatedAt', 64],
+    ['resumeAssetId', 128],
+    ['updatedAt', 64],
+  ];
+  for (const [key, maxLen] of optionalStrings) {
+    if (key in base) {
+      const val = clampStr(base[key], maxLen);
+      if (val === undefined) delete base[key];
+      else base[key] = val;
+    }
+  }
+  if ('resumeSizeBytes' in base) {
+    const n = Number(base.resumeSizeBytes);
+    if (base.resumeSizeBytes === null || !Number.isFinite(n)) delete base.resumeSizeBytes;
+    else base.resumeSizeBytes = n;
+  }
   if (Array.isArray(base.seededCollections)) {
     base.seededCollections = Array.from(
       new Set((base.seededCollections as unknown[]).filter((x): x is string => typeof x === 'string'))
     ).slice(0, 25);
   }
-  return base;
+  return stripUndefinedDeep(base);
 }
 
 /**

@@ -62,9 +62,9 @@ interface AIAssistantModalProps {
 const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome-0',
   role: 'assistant',
-  content: `Hello! I am Shubham Bansal's AI Assistant powered by Google Gemini. I am grounded in his verified portfolio data, project architectures, verified internships (CodSoft, CodeAlpha, Thiranex), and credentials.
+  content: `Hello! I am Shubham Bansal's AI Assistant powered by Google Gemini. I am grounded in his verified portfolio data, all 8 featured projects (SkillSync AI, AETHERGRID, NEXORA V3, TraceNest, QuizVerse Nexus, Agile Kanban PM Tool, Simple E-commerce Store, and HRMS), verified internships (CodSoft, CodeAlpha, Thiranex), and credentials.
 
-You can ask me about his technical stack, case studies, or switch roles for deeper architecture reviews or rapid Q&A. How can I assist you today?`,
+You can ask me about any project's stack, case study, or 4-tier architecture, or switch roles for recruiter briefs or rapid Q&A. How can I assist you today?`,
   timestamp: 'Just now',
   modelUsed: 'gemini-4-hydrogen',
 };
@@ -72,34 +72,34 @@ You can ask me about his technical stack, case studies, or switch roles for deep
 const PROMPT_SUGGESTIONS: Record<AssistantRole, string[]> = {
   portfolio_guide: [
     'Who is Shubham Bansal?',
+    'Overview of all 8 featured projects',
+    'Tell me about AETHERGRID & NEXORA V3',
     'What internships has he completed?',
-    'Tell me about SkillSync AI',
-    'What verified credentials does he hold?',
     'How do I contact him?'
   ],
   recruiter_assistant: [
     'Summarize his software engineering readiness',
-    'Which verified internships has he done?',
-    'Highlight his strongest full-stack projects',
-    'What are his degree & graduation timeline?'
+    'Highlight his strongest full-stack & AI builds',
+    'What do TraceNest and QuizVerse Nexus show?',
+    'Which verified internships has he done?'
   ],
   technical_architect: [
     'Explain the 4-tier architecture of SkillSync AI',
-    'How does his Agile Kanban tool manage task state?',
-    'What database schema does the E-commerce Store use?',
-    'Compare MongoDB vs SQLite in his projects'
+    'How does AETHERGRID combine 3D & AI risk views?',
+    'Break down NEXORA V3 orchestration & TraceNest',
+    'Compare MongoDB vs SQLite across his builds'
   ],
   project_specialist: [
-    'Compare SkillSync AI and Kanban PM Tool',
-    'What core problem does SkillSync AI solve?',
-    'List the databases used across all projects',
-    'Show GitHub repositories and tech stacks'
+    'Compare SkillSync AI, NEXORA V3, and AETHERGRID',
+    'Walk through QuizVerse Nexus & TraceNest features',
+    'Compare Kanban PM Tool, E-commerce Store, and HRMS',
+    'List GitHub repos and stacks for all 8 projects'
   ],
   fast_qa: [
     'Is Shubham open to internships right now?',
     'What is his email address?',
-    'Which college is he attending?',
-    'List his top 3 frontend skills'
+    'List all 8 projects in one line',
+    'Which college is he attending?'
   ],
 };
 
