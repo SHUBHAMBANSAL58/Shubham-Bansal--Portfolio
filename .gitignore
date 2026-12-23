@@ -10,3 +10,7 @@ server.js
 .firebase/
 .env*
 !.env.example
+
+storage/
+*.tsbuildinfo
+.vercel/

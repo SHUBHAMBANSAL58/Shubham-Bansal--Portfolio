@@ -18,7 +18,7 @@ import {
   ChatRole,
   GeminiModelId,
 } from './src/lib/gemini.ts';
-import { SlidingWindowRateLimiter } from './src/utils/rateLimiter.ts';
+import { getTrustedClientKey, SlidingWindowRateLimiter } from './src/utils/rateLimiter.ts';
 import {
   syncGithubRepositories,
   getGithubSyncDiagnostics,
@@ -76,14 +76,6 @@ function validateRuntimeConfig() {
   }
 }
 
-function getClientKey(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.ip || req.socket.remoteAddress || 'unknown';
-}
-
 async function ensureStorageDir() {
   await fs.mkdir(STORAGE_DIR, { recursive: true });
 }
@@ -99,7 +91,7 @@ async function startServer() {
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     // req.ip uses Express's configured trusted-proxy chain; do not trust a
     // client-supplied X-Forwarded-For value directly.
-    const decision = apiLimiter.check(req.ip || req.socket.remoteAddress || 'anonymous');
+    const decision = apiLimiter.check(getTrustedClientKey(req));
     res.setHeader('RateLimit-Policy', '100;w=60');
     res.setHeader('RateLimit-Limit', '100');
     res.setHeader('RateLimit-Remaining', String(decision.remaining));
@@ -135,7 +127,7 @@ async function startServer() {
     requireAdmin,
     async (req: AuthRequest, res: Response) => {
       try {
-        const rate = adminActionLimiter.check(getClientKey(req));
+        const rate = adminActionLimiter.check(getTrustedClientKey(req));
         if (!rate.allowed) {
           return res.status(429).json({ error: 'Too many admin upload requests.' });
         }
@@ -178,7 +170,7 @@ async function startServer() {
     requireAdmin,
     async (req: AuthRequest, res: Response) => {
       try {
-        const rate = adminActionLimiter.check(getClientKey(req));
+        const rate = adminActionLimiter.check(getTrustedClientKey(req));
         if (!rate.allowed) {
           return res.status(429).json({ error: 'Too many admin media uploads.' });
         }
@@ -262,7 +254,7 @@ async function startServer() {
     requireAdmin,
     async (req: AuthRequest, res: Response) => {
       try {
-        const rate = adminActionLimiter.check(getClientKey(req));
+        const rate = adminActionLimiter.check(getTrustedClientKey(req));
         if (!rate.allowed) {
           return res.status(429).json({ error: 'Too many asset upload requests.' });
         }
@@ -404,7 +396,7 @@ async function startServer() {
 
   // Owner-Only Manual GitHub Synchronization Trigger (Full pagination + completeness metadata)
   app.post('/api/admin/github/sync', requireAdmin, async (req: AuthRequest, res: Response) => {
-    const rate = adminActionLimiter.check(getClientKey(req));
+    const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many manual sync requests. Wait a moment before retrying.' });
     }
@@ -515,7 +507,7 @@ async function startServer() {
   });
 
   app.post('/api/admin/linkedin/sync', requireAdmin, async (req: AuthRequest, res: Response) => {
-    const rate = adminActionLimiter.check(getClientKey(req));
+    const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many LinkedIn sync requests.' });
     }
@@ -546,7 +538,7 @@ async function startServer() {
 
   // Owner-Only AI Copy Polish Helper (Server-side Gemini + Free-Tier Fallback)
   app.post('/api/admin/ai/polish', requireAdmin, async (req: AuthRequest, res: Response) => {
-    const rate = adminActionLimiter.check(getClientKey(req));
+    const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many AI polish requests.' });
     }
@@ -567,7 +559,7 @@ async function startServer() {
 
   // Owner-Only AI Portfolio Copilot (Read-Only Advisory Drafts)
   app.post('/api/admin/ai/copilot', requireAdmin, async (req: AuthRequest, res: Response) => {
-    const rate = adminActionLimiter.check(getClientKey(req));
+    const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many AI copilot requests.' });
     }
@@ -585,7 +577,7 @@ async function startServer() {
 
   // Owner-Only AI Design Token Assistant (Natural Language -> Safe Theme Patch)
   app.post('/api/admin/ai/design-suggest', requireAdmin, async (req: AuthRequest, res: Response) => {
-    const rate = adminActionLimiter.check(getClientKey(req));
+    const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many AI design requests.' });
     }
@@ -602,7 +594,7 @@ async function startServer() {
 
   // Owner-Only AI Case Study & SEO Draft Generator for Projects
   app.post('/api/admin/ai/project-draft', requireAdmin, async (req: AuthRequest, res: Response) => {
-    const rate = adminActionLimiter.check(getClientKey(req));
+    const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many AI project draft requests.' });
     }
@@ -622,7 +614,7 @@ async function startServer() {
   // Multi-Turn Gemini AI Chatbot with Role Selection & Google Search Grounding
   app.post('/api/chat', async (req: Request, res: Response) => {
     try {
-      const rateDecision = chatLimiter.check(getClientKey(req));
+      const rateDecision = chatLimiter.check(getTrustedClientKey(req));
       if (!rateDecision.allowed) {
         res.setHeader('Retry-After', String(rateDecision.retryAfterSeconds));
         return res.status(429).json({
@@ -696,7 +688,7 @@ async function startServer() {
   // Contact Message Submission Endpoint (Backed by Cloud SQL PostgreSQL when configured)
   app.post('/api/contact', optionalAuth, async (req: AuthRequest, res: Response) => {
     try {
-      const rateDecision = contactLimiter.check(getClientKey(req));
+      const rateDecision = contactLimiter.check(getTrustedClientKey(req));
       if (!rateDecision.allowed) {
         res.setHeader('Retry-After', String(rateDecision.retryAfterSeconds));
         return res.status(429).json({

@@ -132,9 +132,12 @@ export function consumeLinkedinOAuthState(
 
 export function buildLinkedinAuthorizeUrl(state: string): string | null {
   const clientId = process.env['LINKEDIN_CLIENT_ID']?.trim();
-  if (!clientId) return null;
+  const clientSecret = process.env['LINKEDIN_CLIENT_SECRET']?.trim();
 
-  const requestedScopes = (process.env['LINKEDIN_SCOPES']?.trim() || DEFAULT_LINKEDIN_SCOPES);
+  // Do not start an OAuth flow that cannot complete its server-side code exchange.
+  if (!clientId || !clientSecret) return null;
+
+  const requestedScopes = process.env['LINKEDIN_SCOPES']?.trim() || DEFAULT_LINKEDIN_SCOPES;
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: clientId,

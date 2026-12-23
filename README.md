@@ -1,6 +1,8 @@
 # Shubham Bansal — Autonomous Developer Portfolio & Owner CMS
 
-An interactive, CMS-backed developer portfolio platform built for **Shubham Bansal** (B.Tech CSE, IMS Engineering College, AKTU). It combines a Three.js constellation hero, WCAG 2.2 AA Dark/Light design tokens, simulated responsive project sandboxes, a 4-tier architecture explorer, a live Unified Engineering Activity feed, an Honors & Achievements showcase, server-cached official GitHub repository syncing, and an owner-only `/admin` CMS gated by Firebase Google Authentication and deployed Firestore security rules—all engineered for a **₹0/month** free-tier footprint.
+[![CI](https://github.com/SHUBHAMBANSAL58/Shubham-Bansal--Portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/SHUBHAMBANSAL58/Shubham-Bansal--Portfolio/actions/workflows/ci.yml)
+
+An interactive, CMS-backed developer portfolio platform built for **Shubham Bansal** (B.Tech CSE, IMS Engineering College, AKTU). It combines a Three.js constellation hero, WCAG 2.2 AA Dark/Light design tokens, simulated responsive project sandboxes, a 4-tier architecture explorer, a live Unified Engineering Activity feed, an Honors & Achievements showcase, server-cached official GitHub repository syncing, and an owner-only `/admin` CMS gated by Firebase Google Authentication and deployed Firestore security rules—designed to operate within provider free tiers for a low-traffic default setup; optional services and usage beyond provider allowances may incur charges.
 
 ---
 
@@ -75,7 +77,9 @@ Configure via `.env.example` (never commit real `.env` files or secrets):
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Optional | Enables live server-side Gemini AI chat & CMS AI Polish |
 | `GITHUB_TOKEN` | Optional | Increases GitHub REST API quota from 60 req/hr to 5,000 req/hr and enables GitHub asset commits |
-| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | Optional | Enables official LinkedIn OAuth 2.0 popup connection & scope inspection |
+| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | Optional | Both are required to start the official LinkedIn OAuth 2.0 popup flow |
+| `LINKEDIN_SCOPES` | Optional | OAuth scopes requested; LinkedIn grants only permissions approved for the app |
+| `LINKEDIN_ACCESS_TOKEN` | Optional | Server-side token mode for an explicitly configured integration; never expose it to the browser |
 | `APP_URL` | Optional | Canonical public base URL used in `sitemap.xml` and OAuth redirect URIs |
 | `SQL_HOST/USER/...` | Optional | Enables secondary PostgreSQL persistence via Drizzle ORM |
 
@@ -86,21 +90,23 @@ Owner access is enforced via verified Google Sign-In email (`bansalshubham182@gm
 ## Getting Started & Verification
 
 ```bash
-# Install dependencies
-npm install
+# Install the exact dependency versions recorded in bun.lock
+bun install --frozen-lockfile
 
-# Run full-stack development server (http://localhost:3000)
-npm run dev
+# Run the full-stack development server (http://localhost:3000)
+bun run dev
 
-# Run all unit tests (CMS rules, GitHub diff/sync, activity feed, upload security, WCAG contrast, hooks, Gemini fallback, etc.)
-npx tsx --test src/utils/*.test.ts src/components/*.test.ts src/hooks/*.test.ts src/lib/*.test.ts
+# Run the complete unit-test suite
+bun run test
 
-# Validate Firestore security rules
-npx eslint firestore.rules
+# Typecheck the client and server TypeScript
+bun run typecheck
 
-# Typecheck & production build
-npm run lint
-npm run build
+# Lint Firestore security rules
+bun run lint:rules
+
+# Create the production client bundle
+bun run build
 ```
 
 ---
