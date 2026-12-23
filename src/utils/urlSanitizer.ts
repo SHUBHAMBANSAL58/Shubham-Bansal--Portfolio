@@ -17,3 +17,34 @@ export function sanitizeHttpUrl(rawUrl: unknown): string | null {
     return null;
   }
 }
+
+/**
+ * Extracts a safe official LinkedIn embed iframe URL ONLY from recognized LinkedIn post URLs
+ * containing an activity, ugcPost, or share URN/ID. Returns null otherwise.
+ */
+export function extractLinkedInEmbedUrl(rawPostUrl: unknown): string | null {
+  const safeUrl = sanitizeHttpUrl(rawPostUrl);
+  if (!safeUrl) return null;
+
+  try {
+    const parsed = new URL(safeUrl);
+    if (!parsed.hostname.toLowerCase().endsWith('linkedin.com')) {
+      return null;
+    }
+
+    const urnMatch = safeUrl.match(/urn:li:(activity|ugcPost|share):([0-9]{10,25})/);
+    if (urnMatch) {
+      return `https://www.linkedin.com/embed/feed/update/urn:li:${urnMatch[1]}:${urnMatch[2]}`;
+    }
+
+    const activityMatch = parsed.pathname.match(/activity-([0-9]{10,25})/);
+    if (activityMatch) {
+      return `https://www.linkedin.com/embed/feed/update/urn:li:activity:${activityMatch[1]}`;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+

@@ -208,3 +208,48 @@ test('WCAG 2.2 AA Contrast Compliance: Dark Mode CSS Tokens & Button Utilities',
   assert.ok(navDefault >= 4.5, `Dark --nav-text failed AA (${navDefault}:1)`);
   assert.ok(navActive >= 4.5, `Dark --nav-text-active failed AA (${navActive}:1)`);
 });
+
+for (const themeName of ['midnight', 'aurora', 'cosmic-blue', 'monochrome'] as const) {
+  test(`WCAG 2.2 AA Contrast Compliance: ${themeName} Theme Palette & Button Utilities`, () => {
+    const match = cssContent.match(
+      new RegExp(`html\\.dark\\[data-theme="${themeName}"\\]\\s*\\{([\\s\\S]*?)\\n\\s*\\}`)
+    );
+    assert.ok(match, `CSS block for data-theme="${themeName}" must exist`);
+    const tokens = { ...darkTokens, ...extractCssTokens(match[1]) };
+    const canvas = tokens['--bg-canvas'];
+    const card = tokens['--bg-card'];
+    const surface = tokens['--bg-surface'];
+
+    for (const tokenName of ['--text-primary', '--text-secondary', '--text-body', '--text-muted', '--text-subtle', '--text-accent', '--text-cyan-accent', '--text-cyan-deep']) {
+      const fg = tokens[tokenName];
+      assert.ok(fg, `${themeName} token ${tokenName} must exist`);
+      const onCard = calculateContrastAny(fg, card, canvas);
+      const onCanvas = calculateContrastAny(fg, canvas, canvas);
+      const onSurface = calculateContrastAny(fg, surface, canvas);
+      assert.ok(onCard >= 4.5, `${themeName} ${tokenName} on --bg-card failed AA (${onCard}:1 < 4.5:1)`);
+      assert.ok(onCanvas >= 4.5, `${themeName} ${tokenName} on --bg-canvas failed AA (${onCanvas}:1 < 4.5:1)`);
+      assert.ok(onSurface >= 4.5, `${themeName} ${tokenName} on --bg-surface failed AA (${onSurface}:1 < 4.5:1)`);
+    }
+
+    const btnPrimaryDefault = calculateContrastAny(tokens['--btn-primary-text'], tokens['--btn-primary-bg'], canvas);
+    const btnPrimaryHover = calculateContrastAny(tokens['--btn-primary-text'], tokens['--btn-primary-hover-bg'], canvas);
+    assert.ok(btnPrimaryDefault >= 4.5, `${themeName} .theme-btn-primary default failed AA (${btnPrimaryDefault}:1)`);
+    assert.ok(btnPrimaryHover >= 4.5, `${themeName} .theme-btn-primary hover failed AA (${btnPrimaryHover}:1)`);
+
+    const btnSecDefault = calculateContrastAny(tokens['--btn-secondary-text'], tokens['--btn-secondary-bg'], canvas);
+    const btnSecHover = calculateContrastAny(tokens['--btn-secondary-text'], tokens['--btn-secondary-hover-bg'], canvas);
+    assert.ok(btnSecDefault >= 4.5, `${themeName} .theme-btn-secondary default failed AA (${btnSecDefault}:1)`);
+    assert.ok(btnSecHover >= 4.5, `${themeName} .theme-btn-secondary hover failed AA (${btnSecHover}:1)`);
+
+    const btnCyanDefault = calculateContrastAny(tokens['--btn-cyan-text'], tokens['--btn-cyan-bg'], canvas);
+    const btnCyanHover = calculateContrastAny(tokens['--btn-cyan-text'], tokens['--btn-cyan-hover-bg'], canvas);
+    assert.ok(btnCyanDefault >= 4.5, `${themeName} .theme-btn-cyan default failed AA (${btnCyanDefault}:1)`);
+    assert.ok(btnCyanHover >= 4.5, `${themeName} .theme-btn-cyan hover failed AA (${btnCyanHover}:1)`);
+
+    const navDefault = calculateContrastAny(tokens['--nav-text'], tokens['--nav-bg'], canvas);
+    const navActive = calculateContrastAny(tokens['--nav-text-active'], tokens['--nav-bg'], canvas);
+    assert.ok(navDefault >= 4.5, `${themeName} --nav-text failed AA (${navDefault}:1)`);
+    assert.ok(navActive >= 4.5, `${themeName} --nav-text-active failed AA (${navActive}:1)`);
+  });
+}
+

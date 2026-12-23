@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Sparkles,
@@ -15,13 +16,19 @@ import {
   CheckCircle2,
   AlertCircle,
   Globe,
-  ArrowUpRight
+  ArrowUpRight,
+  Briefcase,
+  Code2,
+  Copy,
+  Check,
+  BookmarkCheck
 } from 'lucide-react';
 import { AnalyticsEvents } from '../utils/firebaseAnalytics';
 import { doc, setDoc } from 'firebase/firestore';
 import { db as firestore } from '../lib/firebase';
-import { PROJECTS } from '../data/portfolioData';
+import { useCmsPortfolio } from '../context/CmsContext';
 import { sanitizeHttpUrl } from '../utils/urlSanitizer';
+import { useSavedProjects, resolveSavedProjects } from '../utils/savedProjects';
 
 interface GroundingSource {
   title: string;
@@ -38,8 +45,13 @@ export interface ChatMessage {
   modelUsed?: string;
 }
 
-export type AssistantRole = 'portfolio_guide' | 'technical_architect' | 'fast_qa';
-export type GeminiModel = 'gemini-3.8-flash' | 'gemini-3.1-flash-lite' | 'gemini-4-argon';
+export type AssistantRole =
+  | 'portfolio_guide'
+  | 'recruiter_assistant'
+  | 'technical_architect'
+  | 'project_specialist'
+  | 'fast_qa';
+export type GeminiModel = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
 
 interface AIAssistantModalProps {
   isOpen: boolean;
@@ -54,7 +66,7 @@ const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
 
 You can ask me about his technical stack, case studies, or switch roles for deeper architecture reviews or rapid Q&A. How can I assist you today?`,
   timestamp: 'Just now',
-  modelUsed: 'gemini-3.8-flash',
+  modelUsed: 'gemini-4-hydrogen',
 };
 
 const PROMPT_SUGGESTIONS: Record<AssistantRole, string[]> = {
@@ -65,11 +77,23 @@ const PROMPT_SUGGESTIONS: Record<AssistantRole, string[]> = {
     'What verified credentials does he hold?',
     'How do I contact him?'
   ],
+  recruiter_assistant: [
+    'Summarize his software engineering readiness',
+    'Which verified internships has he done?',
+    'Highlight his strongest full-stack projects',
+    'What are his degree & graduation timeline?'
+  ],
   technical_architect: [
     'Explain the 4-tier architecture of SkillSync AI',
     'How does his Agile Kanban tool manage task state?',
     'What database schema does the E-commerce Store use?',
     'Compare MongoDB vs SQLite in his projects'
+  ],
+  project_specialist: [
+    'Compare SkillSync AI and Kanban PM Tool',
+    'What core problem does SkillSync AI solve?',
+    'List the databases used across all projects',
+    'Show GitHub repositories and tech stacks'
   ],
   fast_qa: [
     'Is Shubham open to internships right now?',
@@ -87,6 +111,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   onClose,
   onSelectProject,
 }) => {
+  const { portfolio } = useCmsPortfolio();
+  const projects = portfolio.projects;
+  const { savedIds } = useSavedProjects();
+  const savedProjects = resolveSavedProjects(projects, savedIds);
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -115,10 +143,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [role, setRole] = useState<AssistantRole>('portfolio_guide');
-  const [model, setModel] = useState<GeminiModel>('gemini-3.8-flash');
+  const [model, setModel] = useState<GeminiModel>('gemini-4-hydrogen');
   const [enableSearchGrounding, setEnableSearchGrounding] = useState(true);
   const [sessionId, setSessionId] = useState<string>('');
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -171,15 +200,13 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     };
   }, [isOpen, onClose, messages, isTyping]);
 
-  // Adjust model automatically when role switches (fast_qa defaults to gemini-3.1-flash-lite)
+  // Adjust model automatically when role switches (fast_qa defaults to gemini-3.5-flash-lite)
   const handleRoleChange = (newRole: AssistantRole) => {
     setRole(newRole);
     if (newRole === 'fast_qa') {
-      setModel('gemini-3.1-flash-lite');
-    } else if (newRole === 'technical_architect') {
-      setModel('gemini-4-argon');
+      setModel('gemini-3.5-flash-lite');
     } else {
-      setModel('gemini-3.8-flash');
+      setModel('gemini-4-hydrogen');
     }
   };
 
@@ -191,6 +218,37 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       // Ignore
     }
     setErrorBanner(null);
+  };
+
+  const handleCopyMessage = async (msgId: string, text: string) => {
+    let copied = false;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      // Fallback below
+    }
+    if (!copied) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setCopiedMsgId(msgId);
+      setTimeout(() => setCopiedMsgId((prev) => (prev === msgId ? null : prev)), 2000);
+    }
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -219,6 +277,19 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         content: m.content,
       }));
 
+      const liveSummary = [
+        `Role: ${portfolio.profile.role} (${portfolio.profile.location})`,
+        `Published Projects: ${projects.map((p) => `${p.title} [${p.technologies.slice(0, 5).join(', ')}]`).join(' | ')}`,
+        portfolio.achievements.length > 0
+          ? `Achievements: ${portfolio.achievements.map((a) => `${a.title} (${a.issuerOrEvent})`).join(' | ')}`
+          : '',
+        portfolio.linkedinUpdates.length > 0
+          ? `Recent LinkedIn Updates: ${portfolio.linkedinUpdates.slice(0, 4).map((l) => `${l.title} (${l.publishedDate})`).join(' | ')}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -227,6 +298,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
           role,
           model,
           enableSearch: enableSearchGrounding,
+          portfolioSummary: liveSummary,
         }),
       });
 
@@ -298,9 +370,9 @@ Here is Shubham's verified information:
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -309,25 +381,25 @@ Here is Shubham's verified information:
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl h-[680px] max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-[#090d1c] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden transition-colors duration-200"
+        className="relative w-full max-w-3xl h-[680px] max-h-[92vh] flex flex-col rounded-2xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden transition-colors duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:px-6 bg-[var(--bg-canvas-subtle)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+            <div className="w-9 h-9 rounded-xl theme-brand-mark flex items-center justify-center shadow-md">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="gemini-chat-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <h2 id="gemini-chat-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                   Gemini Portfolio Chatbot
                 </h2>
-                <span className="text-[10px] font-mono font-medium text-indigo-700 dark:text-cyan-300 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-cyan-950/80 border border-indigo-200 dark:border-cyan-800/50">
+                <span className="text-[10px] font-mono font-medium theme-accent-soft px-2 py-0.5 rounded border">
                   Multi-Turn
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="text-[11px] text-[var(--text-muted)]">
                 Grounded in Shubham Bansal's verified resume, repositories & web data
               </p>
             </div>
@@ -338,7 +410,7 @@ Here is Shubham's verified information:
               type="button"
               onClick={handleClearChat}
               title="Clear conversation history"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
               aria-label="Clear chat"
             >
               <RotateCcw className="w-4 h-4" />
@@ -346,7 +418,7 @@ Here is Shubham's verified information:
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
               aria-label="Close Gemini chat"
             >
               <X className="w-5 h-5" />
@@ -355,19 +427,19 @@ Here is Shubham's verified information:
         </div>
 
         {/* Persona Role & Model Controls Strip */}
-        <div className="px-4 py-2.5 bg-slate-100/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="px-4 py-2.5 bg-[var(--bg-canvas-subtle)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2.5 text-xs">
           {/* Persona Roles */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0 font-medium mr-1">
+            <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0 font-medium mr-1">
               Role:
             </span>
             <button
               type="button"
               onClick={() => handleRoleChange('portfolio_guide')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer shrink-0 ${
                 role === 'portfolio_guide'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'theme-accent-active font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card-elevated)] text-[var(--text-body)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
               }`}
             >
               <Bot className="w-3.5 h-3.5" />
@@ -376,24 +448,50 @@ Here is Shubham's verified information:
 
             <button
               type="button"
+              onClick={() => handleRoleChange('recruiter_assistant')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer shrink-0 ${
+                role === 'recruiter_assistant'
+                  ? 'theme-accent-active font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card-elevated)] text-[var(--text-body)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
+              }`}
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>Recruiter</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleRoleChange('technical_architect')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer shrink-0 ${
                 role === 'technical_architect'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'theme-accent-active font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card-elevated)] text-[var(--text-body)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Technical Architect</span>
+              <span>Architect</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleRoleChange('project_specialist')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer shrink-0 ${
+                role === 'project_specialist'
+                  ? 'theme-accent-active font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card-elevated)] text-[var(--text-body)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span>Project Specialist</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleRoleChange('fast_qa')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer shrink-0 ${
                 role === 'fast_qa'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'theme-accent-active font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card-elevated)] text-[var(--text-body)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
@@ -404,17 +502,16 @@ Here is Shubham's verified information:
           {/* Model Selector & Google Search Grounding Toggle */}
           <div className="flex items-center gap-2.5 shrink-0">
             {/* Model Badge / Dropdown */}
-            <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-0.5">
-              <Cpu className="w-3 h-3 text-indigo-500" />
+            <div className="flex items-center gap-1 bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] rounded-md px-2 py-0.5">
+              <Cpu className="w-3 h-3 theme-text-accent" />
               <select
                 value={model}
                 onChange={(e) => setModel(e.target.value as GeminiModel)}
-                className="bg-transparent text-[11px] font-mono text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
+                className="bg-transparent text-[11px] font-mono text-[var(--text-body)] focus:outline-none cursor-pointer"
                 aria-label="Select Gemini model"
               >
-                <option value="gemini-3.8-flash">gemini-3.8-flash (General + Search)</option>
-                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Fast)</option>
-                <option value="gemini-4-argon">gemini-4-argon (Complex Tasks)</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (General + Search)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
               </select>
             </div>
 
@@ -425,7 +522,7 @@ Here is Shubham's verified information:
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium transition-colors border cursor-pointer ${
                 enableSearchGrounding
                   ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                  : 'bg-[var(--bg-card-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)]'
               }`}
               title={enableSearchGrounding ? 'Google Search Grounding active' : 'Click to enable Google Search Grounding'}
             >
@@ -460,7 +557,7 @@ Here is Shubham's verified information:
               className={`flex items-start gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               {msg.role === 'assistant' && (
-                <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 shadow-xs">
+                <div className="w-7 h-7 rounded-lg theme-accent-soft border flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                   <Bot className="w-4 h-4" />
                 </div>
               )}
@@ -468,8 +565,8 @@ Here is Shubham's verified information:
               <div
                 className={`p-3.5 sm:p-4 rounded-2xl max-w-[85%] leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-indigo-600 text-white rounded-tr-sm shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 rounded-tl-sm whitespace-pre-wrap'
+                    ? 'theme-accent-active border rounded-tr-sm shadow-sm'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-tl-sm whitespace-pre-wrap'
                 }`}
               >
                 {/* Content */}
@@ -492,7 +589,7 @@ Here is Shubham's verified information:
                             href={safeHref}
                             target="_blank"
                             rel="noreferrer noopener"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-cyan-300 transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] text-[var(--text-body)] hover:text-[var(--text-accent)] hover:border-[var(--border-accent)] transition-colors shadow-2xs"
                           >
                             <span className="truncate max-w-[180px]">{source.title}</span>
                             <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
@@ -506,7 +603,7 @@ Here is Shubham's verified information:
                 {/* Project Dossier Quick Jump when assistant message references featured projects */}
                 {msg.role === 'assistant' && onSelectProject && (() => {
                   const lowerContent = msg.content.toLowerCase();
-                  const mentionedProjects = PROJECTS.filter((p) => {
+                  const mentionedProjects = projects.filter((p) => {
                     const lowerTitle = p.title.toLowerCase();
                     if (lowerContent.includes(lowerTitle)) return true;
                     if (p.id === 'hrms-system' && lowerContent.includes('hrms')) return true;
@@ -525,7 +622,7 @@ Here is Shubham's verified information:
                             onClose();
                             onSelectProject(proj.id);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/70 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium theme-accent-soft border hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           <span>Inspect {proj.title}</span>
                           <ArrowUpRight className="w-3 h-3" />
@@ -535,9 +632,32 @@ Here is Shubham's verified information:
                   );
                 })()}
 
-                {/* Footer Timestamp and Model Used */}
-                <div className="flex items-center justify-between gap-2 mt-2 pt-1 text-[10px] opacity-70 font-mono">
-                  <span>{msg.timestamp}</span>
+                {/* Footer Timestamp, Copy Action, and Model Used */}
+                <div className="flex items-center justify-between gap-2 mt-2 pt-1 text-[10px] opacity-75 font-mono">
+                  <div className="flex items-center gap-2.5">
+                    <span>{msg.timestamp}</span>
+                    {msg.role === 'assistant' && (
+                      <button
+                        type="button"
+                        data-testid="ai-copy-response"
+                        onClick={() => handleCopyMessage(msg.id, msg.content)}
+                        aria-label={copiedMsgId === msg.id ? 'Response copied' : 'Copy assistant response'}
+                        className="inline-flex items-center gap-1 hover:text-[var(--text-accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring-color)] rounded px-0.5"
+                      >
+                        {copiedMsgId === msg.id ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                   {msg.modelUsed && (
                     <span className="px-1 py-0.2 rounded bg-black/10 dark:bg-white/10">
                       {msg.modelUsed}
@@ -555,12 +675,12 @@ Here is Shubham's verified information:
           ))}
 
           {isTyping && (
-            <div className="flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400 font-mono pl-10 animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" />
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce [animation-delay:0.2s]" />
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce [animation-delay:0.4s]" />
+            <div className="flex items-center gap-2 text-xs theme-text-accent font-mono pl-10 animate-pulse">
+              <span className="w-2 h-2 rounded-full bg-[var(--text-accent)] animate-bounce" />
+              <span className="w-2 h-2 rounded-full bg-[var(--text-accent)] animate-bounce [animation-delay:0.2s]" />
+              <span className="w-2 h-2 rounded-full bg-[var(--text-accent)] animate-bounce [animation-delay:0.4s]" />
               <span>
-                Gemini {model} {enableSearchGrounding && model === 'gemini-3.8-flash' ? 'grounding with Google Search...' : 'generating reasoning response...'}
+                Gemini {model} {enableSearchGrounding && model === 'gemini-4-hydrogen' ? 'grounding with Google Search...' : 'generating reasoning response...'}
               </span>
             </div>
           )}
@@ -568,17 +688,34 @@ Here is Shubham's verified information:
         </div>
 
         {/* Dynamic Prompt Suggestions */}
-        <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800/60 bg-slate-50 dark:bg-slate-950/40 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
-          <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+        <div className="px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas-subtle)] flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
+          <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-wider shrink-0 mr-1">
             Suggested:
           </span>
+          {savedProjects.length > 0 && (
+            <button
+              type="button"
+              data-testid="ai-ask-shortlist-chip"
+              onClick={() => {
+                const names = savedProjects.map((p) => p.title).join(', ');
+                handleSend(
+                  `Summarize and compare my shortlisted projects (${names}), highlighting their tech stacks and key engineering strengths.`
+                );
+              }}
+              disabled={isTyping}
+              className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold whitespace-nowrap px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/50 shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <BookmarkCheck className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+              <span>Ask About Shortlist ({savedProjects.length})</span>
+            </button>
+          )}
           {PROMPT_SUGGESTIONS[role].map((suggestion, sIdx) => (
             <button
               key={sIdx}
               type="button"
               onClick={() => handleSend(suggestion)}
               disabled={isTyping}
-              className="text-[11px] font-mono whitespace-nowrap px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white border border-slate-200 dark:border-slate-800 shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+              className="text-[11px] font-mono whitespace-nowrap px-2.5 py-1 rounded-md bg-[var(--bg-card-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-body)] hover:text-[var(--text-accent)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] shrink-0 transition-colors cursor-pointer disabled:opacity-50"
             >
               {suggestion}
             </button>
@@ -586,7 +723,7 @@ Here is Shubham's verified information:
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 sm:p-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="p-3 sm:p-4 bg-[var(--bg-canvas-subtle)] border-t border-[var(--border-subtle)] shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -602,11 +739,15 @@ Here is Shubham's verified information:
               placeholder={
                 role === 'technical_architect'
                   ? 'Ask for architecture breakdown, data flow, or system comparisons...'
+                  : role === 'recruiter_assistant'
+                  ? 'Ask about internship readiness, degree timeline, or candidate fit...'
+                  : role === 'project_specialist'
+                  ? 'Compare projects, case study challenges, or repositories...'
                   : role === 'fast_qa'
                   ? 'Ask a quick question about Shubham...'
                   : 'Ask about Shubham\'s skills, projects, or live web info...'
               }
-              className="flex-1 px-4 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-2xs"
+              className="flex-1 px-4 py-2 text-xs sm:text-sm bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-color)] transition-all shadow-2xs"
             />
             <button
               type="submit"
@@ -619,7 +760,7 @@ Here is Shubham's verified information:
           </form>
 
           {/* Strict Disclosure */}
-          <div className="flex flex-wrap items-center justify-between gap-2 mt-2 font-mono text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-2 font-mono text-[10px] text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 text-emerald-500" />
               <span>Multi-turn Gemini AI Chatbot · Grounded in verified portfolio & Google Search data</span>
@@ -628,6 +769,7 @@ Here is Shubham's verified information:
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

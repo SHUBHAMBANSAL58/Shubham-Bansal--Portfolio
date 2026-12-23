@@ -6,7 +6,7 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
     projectTitle: 'SkillSync AI',
     tagline: 'AI-Powered Career & Skill Development Intelligence Platform',
     category: 'AI & Web',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/SkillSync-AI',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/SKILLSYNC-AI',
     architecturePattern: 'Decoupled Client-Server with AI Intelligence Engine',
     databaseEngine: 'Structured Document & Benchmark Store',
     communicationStyle: 'RESTful API / JSON Over HTTP',
@@ -15,7 +15,7 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
         id: 'tier-frontend',
         name: 'Frontend',
         title: 'Reactive Client Interface & Visual Roadmap Canvas',
-        technologies: ['React 19', 'Tailwind CSS', 'Lucide Icons', 'Vite Client'],
+        technologies: ['React 19', 'TypeScript', 'Recharts', 'Three.js', 'Tailwind CSS', 'Vite Client'],
         keyComponents: [
           'Interactive Career Roadmap Graph visualizer',
           'Skill Gap Radar & Proficiency comparison widgets',
@@ -128,7 +128,7 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
     projectTitle: 'Project Management Tool',
     tagline: 'Collaborative Agile Task & Sprint Orchestration Platform',
     category: 'Full Stack',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/CodeAlpha__-Project-Management-Tool',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
     architecturePattern: 'Classic MERN (MongoDB, Express, React, Node.js) 3-Tier Architecture',
     databaseEngine: 'MongoDB (NoSQL Document Database)',
     communicationStyle: 'RESTful API / JSON Over HTTP',
@@ -251,7 +251,7 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
     projectTitle: 'Simple E-commerce Store',
     tagline: 'Full-Featured Digital Storefront with Authentication & Cart',
     category: 'E-commerce',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/CodeAlpha__Simple-E-commerce-Store',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
     architecturePattern: 'Lightweight Client-Server Architecture with Embedded Relational Storage',
     databaseEngine: 'SQLite3 (Embedded Relational Database)',
     communicationStyle: 'RESTful API / JSON Over HTTP',
@@ -487,6 +487,462 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
         action: 'Transmits HTTP 200 OK; portal displays green "Checked In" status badge, running shift counter, and updated calendar',
         payloadType: 'HTTP 200 OK Response ({ status: "Present", checkInTime, monthlyPercentage })',
         description: 'The employee portal reflects the verified attendance state with visual confirmation.'
+      }
+    ]
+  },
+  {
+    projectId: 'aethergrid',
+    projectTitle: 'AETHERGRID',
+    tagline: 'AI-Powered Planetary & Urban Environmental Intelligence Platform',
+    category: 'AI & Web',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/AETHERGRID',
+    architecturePattern: 'Spatial 3D Visualization + Grounded AI Analytics',
+    databaseEngine: 'Live Telemetry State & Environmental Feeds',
+    communicationStyle: 'HTTPS JSON Feeds & Grounded AI Workflows',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: '3D Earth Globe & Environmental Intelligence UI',
+        technologies: ['TypeScript', 'React', '3D Visualization', 'Vercel Edge'],
+        keyComponents: [
+          'Interactive 3D Earth globe for inspecting planetary and urban zones',
+          'Live weather and air quality telemetry summary cards',
+          'Explainable risk analytics breakdown panels',
+          'Grounded AI decision support view for rapid environmental review'
+        ],
+        description: 'Browser-first environmental command interface pairing interactive 3D spatial context with scannable telemetry.',
+        protocolsOrFormats: ['React State', 'WebGL / 3D Canvas', 'JSON'],
+        securityOrOptimization: 'Decouples 3D visual rendering from structured telemetry panels so metrics remain legible and responsive.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Weather, Air Quality & AI Request Layer',
+        technologies: ['Live Weather API', 'Air Quality Feeds', 'HTTPS Fetch'],
+        keyComponents: [
+          'Atmospheric weather signal retrieval by region',
+          'Urban air quality index (AQI) feed parsing',
+          'Grounded AI context assembly for decision support',
+          'Graceful fallback handling when external feeds fluctuate'
+        ],
+        description: 'Coordinates live external environmental signals and passes normalized context to analytics and AI support.',
+        protocolsOrFormats: ['HTTPS REST', 'JSON Payloads'],
+        securityOrOptimization: 'Sanitizes incoming telemetry values and separates display formatting from raw environmental signals.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'Explainable Risk Analytics & ML Modeling Layer',
+        technologies: ['ML Modeling', 'Risk Scoring Logic', 'Grounded AI'],
+        keyComponents: [
+          'Normalizes weather and air quality indicators for cross-metric review',
+          'Explainable risk factor framing accompanying modeled outputs',
+          'Grounded AI summary generation tied to observed inputs',
+          'Regional snapshot packaging for the presentation layer'
+        ],
+        description: 'Synthesizes live weather and air quality signals into structured risk explanations and actionable decision support.',
+        protocolsOrFormats: ['Typed Domain Objects', 'Structured AI Prompts'],
+        securityOrOptimization: 'Grounds decision support explanations in active environmental signals rather than opaque unverified labels.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Normalized Snapshot & Session Context Store',
+        technologies: ['Typed State Store', 'Regional Telemetry Snapshots'],
+        keyComponents: [
+          'Active region selection and tracked environmental metrics',
+          'Latest observed weather and air quality readings',
+          'Derived risk assessments and explainability factors',
+          'Cached summary state for fast view switching'
+        ],
+        description: 'Holds normalized regional snapshots so 3D Earth views, charts, and AI decision summaries stay synchronized.',
+        protocolsOrFormats: ['JSON Snapshots', 'In-Memory Typed Models'],
+        securityOrOptimization: 'Read-safe structured state updates prevent inconsistent risk indicators across panels.'
+      }
+    },
+    dataFlowSteps: [
+      {
+        step: 1,
+        source: 'Frontend (3D Earth UI)',
+        target: 'API Gateway',
+        action: 'Visitor selects a planetary or urban region to inspect live weather and air quality conditions',
+        payloadType: 'Region Query (HTTPS Request)',
+        description: 'Captures region selection and initiates live environmental signal retrieval.'
+      },
+      {
+        step: 2,
+        source: 'API Gateway',
+        target: 'Backend (Risk & ML Layer)',
+        action: 'Returns live weather and AQI telemetry normalized into typed environmental records',
+        payloadType: 'Normalized Environmental Signals (JSON)',
+        description: 'Feeds live observations into risk modeling and explainability routines.'
+      },
+      {
+        step: 3,
+        source: 'Backend (Risk & ML Layer)',
+        target: 'Database (Snapshot Store)',
+        action: 'Stores the derived regional risk snapshot alongside observed weather and AQI inputs',
+        payloadType: 'RegionRiskSnapshot Record',
+        description: 'Synchronizes the active snapshot across spatial globe overlays and analytics cards.'
+      },
+      {
+        step: 4,
+        source: 'Backend (Grounded AI)',
+        target: 'API Gateway',
+        action: 'Produces grounded AI decision support summarizing observed signals and risk context',
+        payloadType: 'Structured Advisory Summary',
+        description: 'Pairs ML-assisted insights with plain-language explanations grounded in live data.'
+      },
+      {
+        step: 5,
+        source: 'API Gateway',
+        target: 'Frontend (3D Earth UI)',
+        action: 'Updates the 3D Earth visualization, risk analytics panels, and decision support view together',
+        payloadType: 'Synchronized UI Render State',
+        description: 'Delivers one cohesive environmental assessment inside the browser.'
+      }
+    ]
+  },
+  {
+    projectId: 'nexora-v3',
+    projectTitle: 'NEXORA V3',
+    tagline: 'AI-Powered Indian Multi-Vendor E-Commerce Marketplace',
+    category: 'E-commerce',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/NEXORA-V3-AI-Multi-Vendor-Marketplace',
+    architecturePattern: 'Multi-Portal Commerce SPA + AI Concierge',
+    databaseEngine: 'Structured Marketplace Order & Portal State',
+    communicationStyle: 'Portal Workflows, Checkout Simulation & PDF Export',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: 'Customer, Seller & Admin Marketplace Portals',
+        technologies: ['TypeScript', 'React', 'Vercel Deployment'],
+        keyComponents: [
+          'Customer storefront paired with the NOVA AI shopping concierge',
+          'Seller portal for vendor catalog and order management',
+          'Admin portal overseeing marketplace operations',
+          'Interactive BlueDart Express GPS order tracking interface'
+        ],
+        description: 'Organizes three distinct role-based workspaces inside a single responsive TypeScript marketplace.',
+        protocolsOrFormats: ['Role-Scoped Views', 'SPA Routing', 'JSON'],
+        securityOrOptimization: 'Role separation keeps shopper browsing clean while isolating vendor and admin controls.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Commerce Action & Concierge Coordination Layer',
+        technologies: ['TypeScript Handlers', 'Razorpay Simulation', 'AI Concierge'],
+        keyComponents: [
+          'NOVA AI shopping concierge query routing',
+          'Interactive Razorpay checkout simulation flow',
+          'Order status progression updates for GPS tracking views',
+          'Role context switching across Customer, Seller, and Admin portals'
+        ],
+        description: 'Validates cart, checkout, and portal operations before persisting order and tracking state.',
+        protocolsOrFormats: ['Typed Action Payloads', 'INR Currency Models'],
+        securityOrOptimization: 'Clear checkout simulation boundaries ensure safe interactive demos with no real charges.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'INR GST Invoicing, PDF Export & Fulfillment Logic',
+        technologies: ['GST Calculation Engine', 'PDF Export', 'Tracking Simulator'],
+        keyComponents: [
+          'Calculates itemized INR totals and GST tax breakdowns',
+          'Generates downloadable PDF tax invoices for orders',
+          'Updates simulated BlueDart Express GPS transit stages',
+          'Coordinates order visibility across customer and seller portals'
+        ],
+        description: 'Handles India-specific billing calculations, invoice document generation, and post-purchase tracking.',
+        protocolsOrFormats: ['INR Invoice Schema', 'PDF Blob Output'],
+        securityOrOptimization: 'Deterministic GST rounding ensures invoice PDFs match checkout summaries consistently.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Marketplace Catalog, Orders & Tracking Store',
+        technologies: ['Typed Marketplace Store', 'Order History Records'],
+        keyComponents: [
+          'Multi-vendor product catalog entries and pricing in INR',
+          'Orders linking buyer, vendor, and GST invoice metadata',
+          'Razorpay simulation transaction confirmation records',
+          'Order transit checkpoints for live-style GPS tracking'
+        ],
+        description: 'Keeps product listings, generated invoices, and transit status synchronized across all three portals.',
+        protocolsOrFormats: ['Structured JSON Documents', 'Order ID References'],
+        securityOrOptimization: 'Consistent order identifiers connect invoice downloads directly to GPS tracking milestones.'
+      }
+    },
+    dataFlowSteps: [
+      {
+        step: 1,
+        source: 'Customer Portal',
+        target: 'NOVA AI Concierge',
+        action: 'Shopper browses or asks the NOVA AI shopping concierge for product guidance',
+        payloadType: 'Shopping Query & Catalog Context',
+        description: 'Assists buyers with discovery inside the multi-vendor storefront.'
+      },
+      {
+        step: 2,
+        source: 'Customer Portal',
+        target: 'Checkout Simulation',
+        action: 'Buyer proceeds through the interactive Razorpay checkout simulation in INR',
+        payloadType: 'Simulated Payment Request (INR)',
+        description: 'Demonstrates realistic Indian checkout steps safely in the browser.'
+      },
+      {
+        step: 3,
+        source: 'Backend (GST & PDF)',
+        target: 'Database (Order Store)',
+        action: 'Calculates GST amounts and persists the confirmed order across buyer and seller views',
+        payloadType: 'MarketplaceOrder Record (INR + GST)',
+        description: 'Makes the order immediately visible in Customer, Seller, and Admin portals.'
+      },
+      {
+        step: 4,
+        source: 'Backend (PDF Export)',
+        target: 'Customer Portal',
+        action: 'Produces a downloadable INR GST PDF invoice tied to the order ID',
+        payloadType: 'Generated PDF Document',
+        description: 'Provides itemized billing documentation directly after checkout.'
+      },
+      {
+        step: 5,
+        source: 'Tracking Layer',
+        target: 'Customer Portal',
+        action: 'Streams simulated BlueDart Express GPS order tracking milestones',
+        payloadType: 'Transit Checkpoint State',
+        description: 'Completes the end-to-end post-purchase tracking experience.'
+      }
+    ]
+  },
+  {
+    projectId: 'tracenest',
+    projectTitle: 'TRACENEST',
+    tagline: 'AI-Powered Product Safety, Recall Intelligence & Inventory Platform',
+    category: 'AI & Web',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/TRACENEST',
+    architecturePattern: 'Inventory Vault + AI Safety Intelligence',
+    databaseEngine: 'Personal Inventory & Safety Record Store',
+    communicationStyle: 'Typed Inventory Actions & Recall Intelligence Checks',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: 'Personal Inventory Vault & Safety Alert UI',
+        technologies: ['TypeScript', 'React', 'AI Studio Hosted'],
+        keyComponents: [
+          'Personal inventory catalog for organizing owned products',
+          'Prominent product safety and recall status indicators',
+          'Guided AI safety review cards highlighting action items',
+          'Responsive layout focused on clear verification status'
+        ],
+        description: 'Surfaces product ownership records alongside safety and recall context so risks stand out quickly.',
+        protocolsOrFormats: ['React Components', 'Typed State'],
+        securityOrOptimization: 'Clear visual status separation prevents critical recall context from blending into routine entries.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Safety Check & Inventory Dispatch Layer',
+        technologies: ['Typed Action Dispatch', 'Safety Intelligence Queries'],
+        keyComponents: [
+          'Inventory item creation and update handling',
+          'Recall intelligence lookup requests per tracked item',
+          'AI safety analysis request orchestration',
+          'Input validation for product names and safety metadata'
+        ],
+        description: 'Coordinates cataloged product entries with recall awareness and AI safety evaluation workflows.',
+        protocolsOrFormats: ['Structured Request Objects', 'JSON'],
+        securityOrOptimization: 'Validates item metadata before passing product context to safety review routines.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'Recall Intelligence & AI Safety Evaluation Layer',
+        technologies: ['Recall Intelligence', 'AI-Assisted Analysis'],
+        keyComponents: [
+          'Cross-checks tracked inventory items against recall context',
+          'Categorizes entries into clear, review, or recalled states',
+          'Produces concise AI-assisted safety notes for owners',
+          'Prioritizes items needing owner attention first'
+        ],
+        description: 'Transforms raw catalog entries into actionable product safety and recall guidance.',
+        protocolsOrFormats: ['InventorySafetyItem Schema'],
+        securityOrOptimization: 'Keeps safety notes concise and traceable back to the specific owned item record.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Personal Inventory & Recall Status Store',
+        technologies: ['Item Records', 'Safety Status Logs'],
+        keyComponents: [
+          'Owned product records with unique item identifiers',
+          'Current recall evaluation status per item',
+          'Attached safety notes and review summaries',
+          'Structured list state for fast scanning and filtering'
+        ],
+        description: 'Stores personal inventory records together with their latest product safety and recall status.',
+        protocolsOrFormats: ['JSON Item Records'],
+        securityOrOptimization: 'Single source of truth ensures inventory cards and safety views always match.'
+      }
+    },
+    dataFlowSteps: [
+      {
+        step: 1,
+        source: 'Frontend (Inventory UI)',
+        target: 'API Gateway',
+        action: 'Owner adds or selects a product inside the personal inventory workspace',
+        payloadType: 'Item Metadata Payload',
+        description: 'Captures product details for tracking and safety evaluation.'
+      },
+      {
+        step: 2,
+        source: 'API Gateway',
+        target: 'Backend (Recall Layer)',
+        action: 'Dispatches validated product information into recall intelligence evaluation',
+        payloadType: 'Recall Check Request',
+        description: 'Initiates safety awareness checking for the cataloged item.'
+      },
+      {
+        step: 3,
+        source: 'Backend (AI Layer)',
+        target: 'Database (Record Store)',
+        action: 'Persists safety status (clear, review, or recalled) with concise AI review notes',
+        payloadType: 'InventorySafetyItem Record',
+        description: 'Updates the stored inventory record with its safety context.'
+      },
+      {
+        step: 4,
+        source: 'Database (Record Store)',
+        target: 'Frontend (Inventory UI)',
+        action: 'Returns updated catalog list prioritizing items flagged for safety review',
+        payloadType: 'Prioritized Inventory List',
+        description: 'Highlights any affected products at the top of the owner dashboard.'
+      },
+      {
+        step: 5,
+        source: 'Frontend (Inventory UI)',
+        target: 'Owner',
+        action: 'Displays clear verification status and actionable safety summary per product',
+        payloadType: 'Rendered Safety Status Card',
+        description: 'Enables fast household safety checks without leaving the vault.'
+      }
+    ]
+  },
+  {
+    projectId: 'quizverse-nexus',
+    projectTitle: 'QuizVerse Nexus',
+    tagline: 'AI-Powered Quiz, Learning & Live Multiplayer Assessment Ecosystem',
+    category: 'AI & Web',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/QuizVerse-Nexus',
+    architecturePattern: 'Assessment Ecosystem + Live Multiplayer Arena',
+    databaseEngine: 'Session, Analytics & Certificate Store',
+    communicationStyle: 'Solo Practice, Live Arena State & Certificate Output',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: 'Quiz Workspace, Live Arena & Analytics UI',
+        technologies: ['TypeScript', 'React', 'Vercel Deployment'],
+        keyComponents: [
+          'Solo quiz and guided learning interface',
+          'Live multiplayer arena for competitive quiz sessions',
+          'Adaptive analytics panels highlighting topic progression',
+          'Verified certificate preview and completion view'
+        ],
+        description: 'Unites solo practice, live multiplayer competition, progress analytics, and credentials in one TypeScript interface.',
+        protocolsOrFormats: ['React State', 'Interactive Arena UI', 'JSON'],
+        securityOrOptimization: 'Separates arena round views from analytics computation to keep interactions snappy.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Assessment, Arena & Credential Routing Layer',
+        technologies: ['Quiz Workflows', 'Arena Session State', 'Certificate Flow'],
+        keyComponents: [
+          'Dispatches AI-powered quiz creation and assessment requests',
+          'Coordinates active multiplayer arena session state',
+          'Feeds completed attempt payloads to adaptive analytics',
+          'Triggers verified certificate issuance on completion'
+        ],
+        description: 'Connects learning modules, live sessions, analytics updates, and credential workflows cleanly.',
+        protocolsOrFormats: ['Typed Session Payloads', 'JSON'],
+        securityOrOptimization: 'Validates session completion before issuing verified certificate summaries.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'Adaptive Analytics & Certificate Generation Engine',
+        technologies: ['AI Quiz Workflows', 'Adaptive Analytics', 'Certificates'],
+        keyComponents: [
+          'Generates structured quiz and learning assessments',
+          'Evaluates learner performance and topic mastery patterns',
+          'Tracks competitive rankings inside multiplayer arena sessions',
+          'Compiles verified completion certificate records'
+        ],
+        description: 'Turns individual quiz attempts and live arena sessions into adaptive feedback and shareable certificates.',
+        protocolsOrFormats: ['AssessmentOutcome Schema'],
+        securityOrOptimization: 'Consistent scoring rules ensure solo and multiplayer analytics remain comparable.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Quiz Sessions, Performance Metrics & Credentials Store',
+        technologies: ['Attempt History', 'Certificate Records'],
+        keyComponents: [
+          'Session identifiers distinguishing solo vs. multiplayer arena modes',
+          'Topic-level accuracy and adaptive progression records',
+          'Completed assessment scores and arena standings',
+          'Verified certificate issuance records tied to sessions'
+        ],
+        description: 'Stores learner progress, competitive arena outcomes, and certificate completion metadata.',
+        protocolsOrFormats: ['Structured JSON Documents'],
+        securityOrOptimization: 'Links every issued certificate back to a recorded completed assessment session.'
+      }
+    },
+    dataFlowSteps: [
+      {
+        step: 1,
+        source: 'Frontend (Quiz UI)',
+        target: 'API Gateway',
+        action: 'Learner starts an AI-powered solo quiz or joins a live multiplayer arena session',
+        payloadType: 'Session Launch Request',
+        description: 'Initializes either self-paced practice or competitive room play.'
+      },
+      {
+        step: 2,
+        source: 'API Gateway',
+        target: 'Backend (Quiz Engine)',
+        action: 'Prepares structured questions and evaluates submitted responses during play',
+        payloadType: 'Assessment Payload',
+        description: 'Scores responses and tracks pacing across solo or arena rounds.'
+      },
+      {
+        step: 3,
+        source: 'Backend (Adaptive Analytics)',
+        target: 'Database (Metrics Store)',
+        action: 'Stores session outcome alongside topic mastery patterns and adaptive feedback',
+        payloadType: 'AssessmentOutcome Record',
+        description: 'Feeds progression history back into the learner analytics dashboard.'
+      },
+      {
+        step: 4,
+        source: 'Backend (Certificates)',
+        target: 'Database (Credentials Store)',
+        action: 'Issues a verified certificate record linked to the completed assessment',
+        payloadType: 'Certificate Record',
+        description: 'Confirms milestone completion with shareable credential output.'
+      },
+      {
+        step: 5,
+        source: 'Database & Analytics',
+        target: 'Frontend (Quiz UI)',
+        action: 'Renders adaptive analytics insights, arena standings, and verified certificate view',
+        payloadType: 'Synchronized Completion Summary',
+        description: 'Closes the loop from quiz practice to verified credential.'
       }
     ]
   }

@@ -12,26 +12,29 @@ const THROTTLE_MS = 75; // Prevent rapid audio stacking on quick cursor traversa
 const STORAGE_KEY = 'sb_portfolio_audio_enabled';
 
 /**
- * Returns true if sound effects are enabled by user preference.
- * Defaults to true.
+ * Returns true only if sound effects were explicitly enabled by the visitor.
+ * Defaults to false (strict opt-in; never autoplays).
  */
+export const AUDIO_PREF_CHANGED_EVENT = 'sb-audio-pref-changed';
+
 export const isSoundEnabled = (): boolean => {
   if (typeof window === 'undefined') return false;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === null ? true : stored === 'true';
+    return stored === 'true';
   } catch {
-    return true;
+    return false;
   }
 };
 
 /**
- * Sets user audio preference.
+ * Sets user audio preference and notifies active UI toggles.
  */
 export const setSoundEnabled = (enabled: boolean): void => {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false');
+    window.dispatchEvent(new CustomEvent(AUDIO_PREF_CHANGED_EVENT, { detail: enabled }));
   } catch {
     // Ignore storage errors in restricted iframe modes
   }
@@ -67,19 +70,7 @@ const getAudioContext = (): AudioContext | null => {
   }
 };
 
-// Automatically attach one-time window listeners to unlock audio upon first user gesture
-if (typeof window !== 'undefined') {
-  const unlock = () => {
-    const ctx = getAudioContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
-  };
-  window.addEventListener('pointerdown', unlock, { passive: true });
-  window.addEventListener('keydown', unlock, { passive: true });
-}
+// AudioContext is lazily created only after explicit user activation via isSoundEnabled().
 
 /**
  * Plays a subtle, low-volume tactile hover sound effect for project cards.

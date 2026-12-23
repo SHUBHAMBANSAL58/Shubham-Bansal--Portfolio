@@ -150,3 +150,73 @@ export function generateReadmeFromProject(project: Project): string {
     authorName: 'Shubham Bansal',
   });
 }
+
+/**
+ * Generates a single combined Markdown pack summarizing a visitor's shortlisted projects.
+ */
+export function generateShortlistPackReadme(
+  projects: Project[],
+  origin = '',
+  authorName = 'Shubham Bansal'
+): string {
+  if (projects.length === 0) {
+    return `# Shortlisted Projects Pack\n\nNo projects are currently bookmarked. Save projects from the portfolio to assemble a combined summary pack.`;
+  }
+
+  const base = origin.replace(/\/$/, '');
+  const shareUrl = base
+    ? `${base}/?saved=${projects.map((p) => encodeURIComponent(p.id)).join(',')}#projects`
+    : '';
+
+  const toc = projects
+    .map((p, idx) => {
+      const anchor = p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return `${idx + 1}. [${p.title}](#${anchor}) — ${p.category}`;
+    })
+    .join('\n');
+
+  const sections = projects
+    .map((p) => {
+      const links = [
+        `[GitHub Repository](${p.githubUrl})`,
+        ...(p.liveUrl ? [`[Live Demo](${p.liveUrl})`] : []),
+        ...(base ? [`[Direct Case Study](${base}/?project=${encodeURIComponent(p.id)}#projects)`] : []),
+        ...(base ? [`[Architecture View](${base}/?arch=${encodeURIComponent(p.id)}#projects)`] : []),
+      ].join(' · ');
+
+      const keyFeatures = p.features.slice(0, 4).map((f) => `- ${f}`).join('\n');
+      return [
+        `## ${p.title}`,
+        '',
+        `> ${p.tagline}`,
+        '',
+        p.description,
+        '',
+        `**Category:** ${p.category}  `,
+        `**Stack:** ${p.technologies.map((t) => `\`${t}\``).join(' · ')}  `,
+        `**Links:** ${links}`,
+        ...(keyFeatures ? ['', '### Highlights', '', keyFeatures] : []),
+      ].join('\n');
+    })
+    .join('\n\n---\n\n');
+
+  return [
+    `# Shortlisted Projects Pack (${projects.length})`,
+    '',
+    `> Curated selection from **${authorName}'s** Full Stack & AI Engineering Portfolio`,
+    ...(shareUrl ? ['', `**Interactive Portfolio Shortlist:** ${shareUrl}`] : []),
+    '',
+    '## Contents',
+    '',
+    toc,
+    '',
+    '---',
+    '',
+    sections,
+    '',
+    '---',
+    '',
+    `Compiled from [${authorName}'s Portfolio](${base || 'https://github.com/SHUBHAMBANSAL58'}) · Contact: [bansalshubham182@gmail.com](mailto:bansalshubham182@gmail.com)`,
+    '',
+  ].join('\n');
+}

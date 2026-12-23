@@ -6,9 +6,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Security Helpers
+    // Security & Identity Helpers
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'bansalshubham182@gmail.com' &&
+        request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -16,7 +22,7 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
@@ -27,74 +33,647 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // Validation Blueprint for Contact Messages
-    function isValidContactMessage(data) {
-      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt']) &&
-        data.keys().hasOnly(['name', 'email', 'subject', 'message', 'senderId', 'createdAt']) &&
-        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
-        data.email is string && data.email.size() > 3 && data.email.size() <= 255 &&
-        data.subject is string && data.subject.size() > 0 && data.subject.size() <= 200 &&
-        data.message is string && data.message.size() > 0 && data.message.size() <= 3000 &&
-        (!('senderId' in data) || (data.senderId is string && data.senderId.size() <= 128)) &&
-        data.createdAt == request.time;
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    // Validation Blueprint for User Profiles
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 600));
+    }
+
+    function isValidContentStatus(val) {
+      return val in ['draft', 'published', 'hidden', 'archived'];
+    }
+
+    // 1. Contact Messages Blueprint
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'email', 'subject', 'message', 'senderId', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+        isValidString(data.name, 1, 100) &&
+        isValidString(data.email, 4, 255) &&
+        isValidString(data.subject, 1, 200) &&
+        isValidString(data.message, 1, 3000) &&
+        (!('senderId' in data) || isValidString(data.senderId, 1, 128)) &&
+        (!('status' in data) || data.status in ['unread', 'read', 'replied', 'archived']) &&
+        (!('adminNote' in data) || isValidString(data.adminNote, 0, 1000)) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
+    }
+
+    // 2. User Profiles Blueprint
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
         data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt']) &&
-        data.uid is string && data.uid == request.auth.uid &&
-        data.email is string && data.email.size() <= 255 &&
-        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150)) &&
-        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        isValidString(data.uid, 1, 128) &&
+        data.uid == request.auth.uid &&
+        isValidString(data.email, 3, 255) &&
+        (!('displayName' in data) || isValidString(data.displayName, 0, 150)) &&
+        (!('photoURL' in data) || isValidString(data.photoURL, 0, 500)) &&
         data.createdAt == request.time;
     }
 
-    // Validation Blueprint for Project View Counters
+    // 3. Project View Counters Blueprint
     function isValidProjectView(data) {
       return data.keys().hasAll(['projectId', 'views', 'lastViewedAt']) &&
         data.keys().hasOnly(['projectId', 'views', 'lastViewedAt']) &&
-        data.projectId is string && data.projectId.size() <= 128 &&
+        isValidString(data.projectId, 1, 128) &&
         data.views is number && data.views >= 0 &&
         data.lastViewedAt == request.time;
     }
 
-    // Validation Blueprint for AI Chat Sessions
+    // 4. AI Chat Sessions Blueprint
     function isValidChatSession(data) {
       return data.keys().hasAll(['sessionId', 'role', 'model', 'messagesCount', 'updatedAt']) &&
         data.keys().hasOnly(['sessionId', 'role', 'model', 'messagesCount', 'lastMessageSnippet', 'updatedAt']) &&
-        data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 128 &&
-        data.role is string && data.role.size() > 0 && data.role.size() <= 50 &&
-        data.model is string && data.model.size() > 0 && data.model.size() <= 50 &&
+        isValidString(data.sessionId, 1, 128) &&
+        isValidString(data.role, 1, 50) &&
+        isValidString(data.model, 1, 50) &&
         data.messagesCount is number && data.messagesCount >= 0 && data.messagesCount <= 10000 &&
-        (!('lastMessageSnippet' in data) || (data.lastMessageSnippet is string && data.lastMessageSnippet.size() <= 500)) &&
-        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+        (!('lastMessageSnippet' in data) || isValidString(data.lastMessageSnippet, 0, 500)) &&
+        isValidString(data.updatedAt, 1, 64);
     }
 
-    // Contact Messages Collection
+    // 5. CMS Projects Blueprint
+    function isValidCmsProject(data) {
+      return data.keys().hasAll(['id', 'title', 'tagline', 'description', 'githubUrl', 'category', 'status', 'ownership', 'displayOrder', 'featured']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'tagline', 'description', 'image', 'logoUrl', 'galleryImages',
+          'solution', 'myContribution', 'seoTitle', 'seoDescription',
+          'githubUrl', 'liveUrl', 'technologies', 'primaryTechnologies', 'features', 'highlights', 'category',
+          'projectTypes', 'dateCompleted', 'timeline', 'caseStudy', 'stackMetrics', 'previewSnippets',
+          'status', 'ownership', 'displayOrder', 'featured',
+          'githubRepoName', 'githubStars', 'githubForks', 'githubLanguage', 'githubPushedAt', 'githubUnavailable',
+          'sourceRecordId', 'syncSource', 'sourceState', 'lastVerifiedAt', 'firstMissingAt',
+          'missingCheckCount', 'archivedAt', 'removalReason', 'ownerManagedFields', 'githubSyncedFields',
+          'license', 'readmeSummary',
+          'isBaseline', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.tagline, 1, 240) &&
+        isValidString(data.description, 1, 4000) &&
+        (!('image' in data) || isValidString(data.image, 0, 1000)) &&
+        (!('logoUrl' in data) || isValidString(data.logoUrl, 0, 1000)) &&
+        (!('galleryImages' in data) || isValidStringList(data.galleryImages, 15)) &&
+        (!('solution' in data) || isValidString(data.solution, 0, 2500)) &&
+        (!('myContribution' in data) || isValidString(data.myContribution, 0, 2500)) &&
+        (!('seoTitle' in data) || isValidString(data.seoTitle, 0, 200)) &&
+        (!('seoDescription' in data) || isValidString(data.seoDescription, 0, 500)) &&
+        isValidString(data.githubUrl, 1, 500) &&
+        (!('liveUrl' in data) || isValidString(data.liveUrl, 0, 500)) &&
+        (!('technologies' in data) || isValidStringList(data.technologies, 30)) &&
+        (!('primaryTechnologies' in data) || isValidStringList(data.primaryTechnologies, 10)) &&
+        (!('features' in data) || isValidStringList(data.features, 20)) &&
+        (!('highlights' in data) || isValidStringList(data.highlights, 15)) &&
+        isValidString(data.category, 1, 60) &&
+        (!('projectTypes' in data) || isValidStringList(data.projectTypes, 5)) &&
+        (!('dateCompleted' in data) || isValidString(data.dateCompleted, 0, 60)) &&
+        (!('timeline' in data) || isValidString(data.timeline, 0, 100)) &&
+        (!('caseStudy' in data) || data.caseStudy is map) &&
+        (!('stackMetrics' in data) || data.stackMetrics is map) &&
+        (!('previewSnippets' in data) || (data.previewSnippets is list && data.previewSnippets.size() <= 10)) &&
+        isValidContentStatus(data.status) &&
+        data.ownership in ['manual', 'github_synced', 'hybrid'] &&
+        data.displayOrder is number &&
+        data.featured is bool &&
+        (!('githubRepoName' in data) || isValidString(data.githubRepoName, 0, 150)) &&
+        (!('githubStars' in data) || data.githubStars is number) &&
+        (!('githubForks' in data) || data.githubForks is number) &&
+        (!('githubLanguage' in data) || isValidString(data.githubLanguage, 0, 60)) &&
+        (!('githubPushedAt' in data) || isValidString(data.githubPushedAt, 0, 64)) &&
+        (!('githubUnavailable' in data) || data.githubUnavailable is bool) &&
+        (!('sourceRecordId' in data) || isValidString(data.sourceRecordId, 0, 160)) &&
+        (!('syncSource' in data) || data.syncSource in ['github', 'linkedin_oauth', 'linkedin_export', 'manual']) &&
+        (!('sourceState' in data) || isValidString(data.sourceState, 0, 40)) &&
+        (!('lastVerifiedAt' in data) || isValidString(data.lastVerifiedAt, 0, 64)) &&
+        (!('firstMissingAt' in data) || isValidString(data.firstMissingAt, 0, 64)) &&
+        (!('missingCheckCount' in data) || data.missingCheckCount is number) &&
+        (!('archivedAt' in data) || isValidString(data.archivedAt, 0, 64)) &&
+        (!('removalReason' in data) || isValidString(data.removalReason, 0, 500)) &&
+        (!('ownerManagedFields' in data) || isValidStringList(data.ownerManagedFields, 30)) &&
+        (!('githubSyncedFields' in data) || isValidStringList(data.githubSyncedFields, 30)) &&
+        (!('license' in data) || isValidString(data.license, 0, 60)) &&
+        (!('readmeSummary' in data) || isValidString(data.readmeSummary, 0, 600)) &&
+        (!('isBaseline' in data) || data.isBaseline is bool) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 6. CMS Skills Blueprint
+    function isValidCmsSkill(data) {
+      return data.keys().hasAll(['id', 'categoryTitle', 'name', 'description', 'displayOrder', 'status']) &&
+        data.keys().hasOnly(['id', 'categoryTitle', 'name', 'description', 'level', 'displayOrder', 'status', 'updatedAt']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.categoryTitle, 1, 100) &&
+        isValidString(data.name, 1, 100) &&
+        isValidString(data.description, 1, 400) &&
+        (!('level' in data) || isValidString(data.level, 0, 80)) &&
+        data.displayOrder is number &&
+        isValidContentStatus(data.status) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 7. CMS Experiences Blueprint
+    function isValidCmsExperience(data) {
+      return data.keys().hasAll(['id', 'organization', 'role', 'period', 'type', 'description', 'displayOrder', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'organization', 'role', 'period', 'type', 'description', 'responsibilities',
+          'technologies', 'verifiedStatus', 'supportingUrls', 'displayOrder', 'status',
+          'sourceRecordId', 'syncSource', 'sourceState', 'lastVerifiedAt', 'firstMissingAt',
+          'missingCheckCount', 'archivedAt', 'removalReason', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.organization, 1, 160) &&
+        isValidString(data.role, 1, 160) &&
+        isValidString(data.period, 1, 100) &&
+        data.type in ['Internship', 'Ambassadorship', 'Full-Time', 'Contract', 'Leadership'] &&
+        isValidString(data.description, 1, 2000) &&
+        (!('responsibilities' in data) || isValidStringList(data.responsibilities, 15)) &&
+        (!('technologies' in data) || isValidStringList(data.technologies, 25)) &&
+        (!('verifiedStatus' in data) || isValidString(data.verifiedStatus, 0, 120)) &&
+        (!('supportingUrls' in data) || (data.supportingUrls is list && data.supportingUrls.size() <= 10)) &&
+        (!('sourceRecordId' in data) || isValidString(data.sourceRecordId, 0, 160)) &&
+        (!('syncSource' in data) || data.syncSource in ['github', 'linkedin_oauth', 'linkedin_export', 'manual']) &&
+        (!('sourceState' in data) || isValidString(data.sourceState, 0, 40)) &&
+        (!('lastVerifiedAt' in data) || isValidString(data.lastVerifiedAt, 0, 64)) &&
+        (!('firstMissingAt' in data) || isValidString(data.firstMissingAt, 0, 64)) &&
+        (!('missingCheckCount' in data) || data.missingCheckCount is number) &&
+        (!('archivedAt' in data) || isValidString(data.archivedAt, 0, 64)) &&
+        (!('removalReason' in data) || isValidString(data.removalReason, 0, 500)) &&
+        data.displayOrder is number &&
+        isValidContentStatus(data.status) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 8. CMS Education Blueprint
+    function isValidCmsEducation(data) {
+      return data.keys().hasAll(['id', 'degree', 'institution', 'period', 'statusLabel', 'displayOrder', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'degree', 'institution', 'affiliation', 'department', 'academicYear',
+          'startDate', 'endDate', 'description', 'links', 'period', 'statusLabel',
+          'score', 'highlights', 'displayOrder', 'status', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.degree, 1, 200) &&
+        isValidString(data.institution, 1, 200) &&
+        (!('affiliation' in data) || isValidString(data.affiliation, 0, 200)) &&
+        (!('department' in data) || isValidString(data.department, 0, 160)) &&
+        (!('academicYear' in data) || isValidString(data.academicYear, 0, 60)) &&
+        (!('startDate' in data) || isValidString(data.startDate, 0, 60)) &&
+        (!('endDate' in data) || isValidString(data.endDate, 0, 60)) &&
+        (!('description' in data) || isValidString(data.description, 0, 1500)) &&
+        (!('links' in data) || (data.links is list && data.links.size() <= 10)) &&
+        isValidString(data.period, 1, 80) &&
+        isValidString(data.statusLabel, 1, 120) &&
+        (!('score' in data) || isValidString(data.score, 0, 60)) &&
+        (!('highlights' in data) || isValidStringList(data.highlights, 15)) &&
+        data.displayOrder is number &&
+        isValidContentStatus(data.status) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 9. CMS Certifications Blueprint
+    function isValidCmsCertification(data) {
+      return data.keys().hasAll(['id', 'title', 'issuer', 'description', 'displayOrder', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'issuer', 'date', 'verificationUrl', 'badgeUrl',
+          'credentialId', 'certificateImageUrl', 'documentUrl',
+          'description', 'skillsGained', 'featured', 'displayOrder', 'status',
+          'sourceRecordId', 'syncSource', 'sourceState', 'lastVerifiedAt', 'firstMissingAt',
+          'missingCheckCount', 'archivedAt', 'removalReason', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.issuer, 1, 160) &&
+        (!('date' in data) || isValidString(data.date, 0, 60)) &&
+        (!('verificationUrl' in data) || isValidString(data.verificationUrl, 0, 500)) &&
+        (!('badgeUrl' in data) || isValidString(data.badgeUrl, 0, 500)) &&
+        (!('credentialId' in data) || isValidString(data.credentialId, 0, 160)) &&
+        (!('certificateImageUrl' in data) || isValidString(data.certificateImageUrl, 0, 1000)) &&
+        (!('documentUrl' in data) || isValidString(data.documentUrl, 0, 1000)) &&
+        isValidString(data.description, 1, 1200) &&
+        (!('skillsGained' in data) || isValidStringList(data.skillsGained, 20)) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('sourceRecordId' in data) || isValidString(data.sourceRecordId, 0, 160)) &&
+        (!('syncSource' in data) || data.syncSource in ['github', 'linkedin_oauth', 'linkedin_export', 'manual']) &&
+        (!('sourceState' in data) || isValidString(data.sourceState, 0, 40)) &&
+        (!('lastVerifiedAt' in data) || isValidString(data.lastVerifiedAt, 0, 64)) &&
+        (!('firstMissingAt' in data) || isValidString(data.firstMissingAt, 0, 64)) &&
+        (!('missingCheckCount' in data) || data.missingCheckCount is number) &&
+        (!('archivedAt' in data) || isValidString(data.archivedAt, 0, 64)) &&
+        (!('removalReason' in data) || isValidString(data.removalReason, 0, 500)) &&
+        data.displayOrder is number &&
+        isValidContentStatus(data.status) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 10. CMS Achievements Blueprint
+    function isValidCmsAchievement(data) {
+      return data.keys().hasAll(['id', 'title', 'issuerOrEvent', 'date', 'category', 'description', 'featured', 'displayOrder', 'status']) &&
+        data.keys().hasOnly(['id', 'title', 'issuerOrEvent', 'date', 'category', 'description', 'proofUrl', 'imageUrl', 'featured', 'displayOrder', 'status', 'updatedAt']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.issuerOrEvent, 1, 160) &&
+        isValidString(data.date, 1, 60) &&
+        isValidString(data.category, 1, 60) &&
+        isValidString(data.description, 1, 1500) &&
+        (!('proofUrl' in data) || isValidString(data.proofUrl, 0, 500)) &&
+        (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 1000)) &&
+        data.featured is bool &&
+        data.displayOrder is number &&
+        isValidContentStatus(data.status) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 11. CMS LinkedIn Updates Blueprint
+    function isValidCmsLinkedinUpdate(data) {
+      return data.keys().hasAll(['id', 'postUrl', 'title', 'summary', 'publishedDate', 'useOfficialEmbed', 'featured', 'displayOrder', 'status']) &&
+        data.keys().hasOnly(['id', 'postUrl', 'title', 'summary', 'publishedDate', 'imageUrl', 'relatedProjectId', 'useOfficialEmbed', 'featured', 'displayOrder', 'status', 'updatedAt']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.postUrl, 1, 500) &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.summary, 1, 2000) &&
+        isValidString(data.publishedDate, 1, 60) &&
+        (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 1000)) &&
+        (!('relatedProjectId' in data) || isValidString(data.relatedProjectId, 0, 128)) &&
+        data.useOfficialEmbed is bool &&
+        data.featured is bool &&
+        data.displayOrder is number &&
+        isValidContentStatus(data.status) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 12. CMS Unified Activity Feed Blueprint
+    function isValidCmsActivityEvent(data) {
+      return data.keys().hasAll(['id', 'sourceType', 'verifiedSource', 'title', 'summary', 'occurredAt', 'status']) &&
+        data.keys().hasOnly(['id', 'sourceType', 'verifiedSource', 'title', 'summary', 'occurredAt', 'externalUrl', 'relatedId', 'status', 'updatedAt']) &&
+        isValidString(data.id, 1, 128) &&
+        data.sourceType in ['github', 'linkedin', 'certification', 'achievement', 'experience', 'project', 'milestone'] &&
+        data.verifiedSource is bool &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.summary, 1, 1000) &&
+        isValidString(data.occurredAt, 1, 64) &&
+        (!('externalUrl' in data) || isValidString(data.externalUrl, 0, 500)) &&
+        (!('relatedId' in data) || isValidString(data.relatedId, 0, 128)) &&
+        data.status in ['published', 'hidden', 'archived'] &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 13. CMS GitHub Repos Blueprint
+    function isValidCmsGithubRepo(data) {
+      return data.keys().hasAll(['id', 'repoName', 'fullName', 'htmlUrl', 'stars', 'forks', 'featured', 'hidden', 'unavailable', 'isLinkedToProject', 'lastSyncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'repoName', 'fullName', 'description', 'htmlUrl', 'homepageUrl',
+          'language', 'topics', 'stars', 'forks', 'pushedAt', 'updatedAt', 'createdAt',
+          'archived', 'fork', 'featured', 'hidden', 'unavailable',
+          'isLinkedToProject', 'linkedProjectId', 'visibility', 'license',
+          'readmeSummary', 'sourceRecordId', 'sourceState', 'lastSyncedAt'
+        ]) &&
+        data.id is number &&
+        isValidString(data.repoName, 1, 150) &&
+        isValidString(data.fullName, 1, 220) &&
+        (!('description' in data) || isValidString(data.description, 0, 1000)) &&
+        isValidString(data.htmlUrl, 1, 500) &&
+        (!('homepageUrl' in data) || isValidString(data.homepageUrl, 0, 500)) &&
+        (!('language' in data) || isValidString(data.language, 0, 80)) &&
+        (!('topics' in data) || isValidStringList(data.topics, 25)) &&
+        data.stars is number && data.forks is number &&
+        (!('pushedAt' in data) || isValidString(data.pushedAt, 0, 64)) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64)) &&
+        (!('createdAt' in data) || isValidString(data.createdAt, 0, 64)) &&
+        (!('archived' in data) || data.archived is bool) &&
+        (!('fork' in data) || data.fork is bool) &&
+        data.featured is bool &&
+        data.hidden is bool &&
+        data.unavailable is bool &&
+        data.isLinkedToProject is bool &&
+        (!('linkedProjectId' in data) || isValidString(data.linkedProjectId, 0, 128)) &&
+        (!('visibility' in data) || isValidString(data.visibility, 0, 30)) &&
+        (!('license' in data) || isValidString(data.license, 0, 60)) &&
+        (!('readmeSummary' in data) || isValidString(data.readmeSummary, 0, 600)) &&
+        (!('sourceRecordId' in data) || isValidString(data.sourceRecordId, 0, 160)) &&
+        (!('sourceState' in data) || isValidString(data.sourceState, 0, 40)) &&
+        isValidString(data.lastSyncedAt, 1, 64);
+    }
+
+    // 14. CMS GitHub Sync Logs Blueprint
+    function isValidCmsGithubSyncLog(data) {
+      return data.keys().hasAll(['id', 'triggeredBy', 'status', 'totalRepos', 'message', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'source', 'triggeredBy', 'status', 'totalRepos', 'pagesFetched', 'isComplete',
+          'incompleteReason', 'newRepos', 'updatedRepos', 'unavailableRepos',
+          'importedCount', 'archivedCount', 'rejectedCount',
+          'rateLimitRemaining', 'rateLimitLimit', 'rateLimitReset', 'etag', 'durationMs',
+          'message', 'syncedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) &&
+        (!('source' in data) || data.source in ['github', 'linkedin', 'system']) &&
+        isValidString(data.triggeredBy, 1, 160) &&
+        data.status in ['success', 'not_modified', 'rate_limited', 'error', 'partial'] &&
+        data.totalRepos is number &&
+        (!('pagesFetched' in data) || data.pagesFetched is number) &&
+        (!('isComplete' in data) || data.isComplete is bool) &&
+        (!('incompleteReason' in data) || isValidString(data.incompleteReason, 0, 500)) &&
+        (!('newRepos' in data) || isValidStringList(data.newRepos, 100)) &&
+        (!('updatedRepos' in data) || isValidStringList(data.updatedRepos, 100)) &&
+        (!('unavailableRepos' in data) || isValidStringList(data.unavailableRepos, 100)) &&
+        (!('importedCount' in data) || data.importedCount is number) &&
+        (!('archivedCount' in data) || data.archivedCount is number) &&
+        (!('rejectedCount' in data) || data.rejectedCount is number) &&
+        (!('rateLimitRemaining' in data) || data.rateLimitRemaining == null || data.rateLimitRemaining is number) &&
+        (!('rateLimitLimit' in data) || data.rateLimitLimit == null || data.rateLimitLimit is number) &&
+        (!('rateLimitReset' in data) || data.rateLimitReset == null || isValidString(data.rateLimitReset, 0, 64)) &&
+        (!('etag' in data) || isValidString(data.etag, 0, 200)) &&
+        (!('durationMs' in data) || data.durationMs is number) &&
+        isValidString(data.message, 1, 500) &&
+        isValidString(data.syncedAt, 1, 64);
+    }
+
+    // 15. CMS Site Config Blueprint
+    function isValidCmsSiteConfig(data) {
+      return data.keys().hasAll(['name', 'tagline', 'role', 'bio', 'location', 'email', 'github', 'linkedin', 'visibleSections']) &&
+        data.keys().hasOnly([
+          'name', 'tagline', 'role', 'bio',
+          'heroHeadlinePrefix', 'heroFocusLabel', 'heroFocusBadge', 'heroFocusStack', 'heroShowThreeBg', 'heroCtas', 'announcementBanner',
+          'aboutDetailed', 'aboutHighlights',
+          'location', 'email', 'github', 'linkedin', 'googleSkills', 'socialLinks',
+          'contactIntro', 'contactAvailabilityNote',
+          'footerDescription', 'footerCopyright', 'footerVisible', 'footerShowSocials', 'footerShowBackToTop',
+          'heroImage', 'stats', 'visibleSections', 'seededCollections', 'suppressedIds',
+          'seoTitle', 'seoDescription', 'resumeUrl', 'resumeFilename', 'resumeUpdatedAt',
+          'resumeSizeBytes', 'resumeVisible', 'resumeAssetId', 'resumeVersions', 'updatedAt'
+        ]) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.tagline, 1, 200) &&
+        isValidString(data.role, 1, 180) &&
+        isValidString(data.bio, 1, 1500) &&
+        (!('heroHeadlinePrefix' in data) || isValidString(data.heroHeadlinePrefix, 0, 80)) &&
+        (!('heroFocusLabel' in data) || isValidString(data.heroFocusLabel, 0, 100)) &&
+        (!('heroFocusBadge' in data) || isValidString(data.heroFocusBadge, 0, 80)) &&
+        (!('heroFocusStack' in data) || isValidStringList(data.heroFocusStack, 12)) &&
+        (!('heroShowThreeBg' in data) || data.heroShowThreeBg is bool) &&
+        (!('heroCtas' in data) || (data.heroCtas is list && data.heroCtas.size() <= 8)) &&
+        (!('announcementBanner' in data) || data.announcementBanner is map) &&
+        (!('aboutDetailed' in data) || isValidStringList(data.aboutDetailed, 15)) &&
+        (!('aboutHighlights' in data) || isValidStringList(data.aboutHighlights, 15)) &&
+        isValidString(data.location, 1, 160) &&
+        isValidString(data.email, 3, 255) &&
+        isValidString(data.github, 1, 500) &&
+        isValidString(data.linkedin, 1, 500) &&
+        (!('googleSkills' in data) || isValidString(data.googleSkills, 0, 500)) &&
+        (!('socialLinks' in data) || (data.socialLinks is list && data.socialLinks.size() <= 20)) &&
+        (!('contactIntro' in data) || isValidString(data.contactIntro, 0, 1000)) &&
+        (!('contactAvailabilityNote' in data) || isValidString(data.contactAvailabilityNote, 0, 600)) &&
+        (!('footerDescription' in data) || isValidString(data.footerDescription, 0, 500)) &&
+        (!('footerCopyright' in data) || isValidString(data.footerCopyright, 0, 200)) &&
+        (!('footerVisible' in data) || data.footerVisible is bool) &&
+        (!('footerShowSocials' in data) || data.footerShowSocials is bool) &&
+        (!('footerShowBackToTop' in data) || data.footerShowBackToTop is bool) &&
+        (!('heroImage' in data) || isValidString(data.heroImage, 0, 1000)) &&
+        (!('stats' in data) || (data.stats is list && data.stats.size() <= 8)) &&
+        data.visibleSections is map &&
+        (!('seededCollections' in data) || isValidStringList(data.seededCollections, 25)) &&
+        (!('suppressedIds' in data) || data.suppressedIds is map) &&
+        (!('seoTitle' in data) || isValidString(data.seoTitle, 0, 200)) &&
+        (!('seoDescription' in data) || isValidString(data.seoDescription, 0, 500)) &&
+        (!('resumeUrl' in data) || isValidString(data.resumeUrl, 0, 1000)) &&
+        (!('resumeFilename' in data) || isValidString(data.resumeFilename, 0, 200)) &&
+        (!('resumeUpdatedAt' in data) || isValidString(data.resumeUpdatedAt, 0, 64)) &&
+        (!('resumeSizeBytes' in data) || data.resumeSizeBytes is number) &&
+        (!('resumeVisible' in data) || data.resumeVisible is bool) &&
+        (!('resumeAssetId' in data) || isValidString(data.resumeAssetId, 0, 128)) &&
+        (!('resumeVersions' in data) || (data.resumeVersions is list && data.resumeVersions.size() <= 20)) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 16. CMS Snapshots Blueprint
+    function isValidCmsSnapshot(data) {
+      return data.keys().hasAll(['id', 'label', 'createdBy', 'itemCount', 'snapshotData', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'label', 'createdBy', 'itemCount', 'snapshotData', 'createdAt']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.label, 1, 160) &&
+        isValidString(data.createdBy, 3, 255) &&
+        data.itemCount is number && data.itemCount >= 0 &&
+        data.snapshotData is map &&
+        isValidString(data.createdAt, 1, 64);
+    }
+
+    // 17. CMS Design Settings Blueprint
+    function isValidCmsDesignSettings(data) {
+      return data.keys().hasAll(['primaryColor', 'secondaryColor', 'accentColor', 'defaultTheme', 'cardRadius', 'fontFamily', 'buttonStyle']) &&
+        data.keys().hasOnly([
+          'primaryColor', 'secondaryColor', 'accentColor', 'defaultTheme',
+          'cardRadius', 'cardStyle', 'fontFamily', 'headingFont', 'fontScale',
+          'spacingDensity', 'buttonStyle', 'disableHeavyAnimations', 'enableThreeBackground',
+          'animationIntensity', 'backgroundMode', 'threeScenePreset',
+          'auroraIntensity', 'particleIntensity', 'showBackgroundGrid',
+          'enableCursorLighting', 'enableCardTilt', 'enableScrollEffects',
+          'presetId', 'updatedAt'
+        ]) &&
+        isValidString(data.primaryColor, 4, 32) &&
+        isValidString(data.secondaryColor, 4, 32) &&
+        isValidString(data.accentColor, 4, 32) &&
+        data.defaultTheme in ['dark', 'light'] &&
+        data.cardRadius in ['sharp', 'medium', 'rounded'] &&
+        (!('cardStyle' in data) || data.cardStyle in ['glass', 'solid', 'bordered']) &&
+        isValidString(data.fontFamily, 2, 60) &&
+        (!('headingFont' in data) || isValidString(data.headingFont, 2, 60)) &&
+        (!('fontScale' in data) || data.fontScale in ['compact', 'standard', 'comfortable']) &&
+        (!('spacingDensity' in data) || data.spacingDensity in ['compact', 'normal', 'spacious']) &&
+        data.buttonStyle in ['rounded', 'square', 'pill'] &&
+        (!('disableHeavyAnimations' in data) || data.disableHeavyAnimations is bool) &&
+        (!('enableThreeBackground' in data) || data.enableThreeBackground is bool) &&
+        (!('animationIntensity' in data) || data.animationIntensity in ['full', 'balanced', 'minimal', 'off']) &&
+        (!('backgroundMode' in data) || data.backgroundMode in ['cosmic', 'aurora', 'neural', 'geometry', 'grid', 'holographic', 'crystal', 'obsidian', 'particle_universe', 'minimal']) &&
+        (!('threeScenePreset' in data) || data.threeScenePreset in ['orbital_core', 'neural_lattice', 'prism_monolith', 'nexus_helix']) &&
+        (!('auroraIntensity' in data) || (data.auroraIntensity is number && data.auroraIntensity >= 0 && data.auroraIntensity <= 100)) &&
+        (!('particleIntensity' in data) || (data.particleIntensity is number && data.particleIntensity >= 0 && data.particleIntensity <= 100)) &&
+        (!('showBackgroundGrid' in data) || data.showBackgroundGrid is bool) &&
+        (!('enableCursorLighting' in data) || data.enableCursorLighting is bool) &&
+        (!('enableCardTilt' in data) || data.enableCardTilt is bool) &&
+        (!('enableScrollEffects' in data) || data.enableScrollEffects is bool) &&
+        (!('presetId' in data) || isValidString(data.presetId, 0, 48)) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 18. CMS Navigation Config Blueprint
+    function isValidCmsNavigation(data) {
+      return data.keys().hasAll(['headerLinks', 'footerLinks']) &&
+        data.keys().hasOnly(['headerLinks', 'footerLinks', 'updatedAt']) &&
+        data.headerLinks is list && data.headerLinks.size() <= 30 &&
+        data.footerLinks is list && data.footerLinks.size() <= 30 &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 19. CMS Pages Blueprint
+    function isValidCmsPage(data) {
+      return data.keys().hasAll(['id', 'slug', 'title', 'status', 'displayOrder']) &&
+        data.keys().hasOnly(['id', 'slug', 'title', 'description', 'seoTitle', 'seoDescription', 'status', 'isHome', 'displayOrder', 'updatedAt']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.slug, 1, 80) &&
+        isValidString(data.title, 1, 160) &&
+        (!('description' in data) || isValidString(data.description, 0, 1000)) &&
+        (!('seoTitle' in data) || isValidString(data.seoTitle, 0, 200)) &&
+        (!('seoDescription' in data) || isValidString(data.seoDescription, 0, 500)) &&
+        isValidContentStatus(data.status) &&
+        (!('isHome' in data) || data.isHome is bool) &&
+        data.displayOrder is number &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 20. CMS Sections Blueprint
+    function isValidCmsSection(data) {
+      return data.keys().hasAll(['id', 'pageSlug', 'blockType', 'title', 'status', 'displayOrder']) &&
+        data.keys().hasOnly([
+          'id', 'pageSlug', 'blockType', 'title', 'subtitle', 'description',
+          'imageUrl', 'galleryUrls', 'ctaLabel', 'ctaUrl', 'secondaryCtaLabel', 'secondaryCtaUrl',
+          'items', 'status', 'displayOrder', 'isCoreSection', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.pageSlug, 1, 80) &&
+        data.blockType in [
+          'hero', 'about', 'skills_grid', 'experience_timeline', 'projects_showcase',
+          'developer_journey', 'achievements', 'certifications_grid', 'education_timeline',
+          'activity_feed', 'github_activity', 'contact', 'text_description', 'image_content',
+          'image_gallery', 'verified_stats', 'cta', 'custom_links', 'announcement_banner'
+        ] &&
+        isValidString(data.title, 1, 200) &&
+        (!('subtitle' in data) || isValidString(data.subtitle, 0, 300)) &&
+        (!('description' in data) || isValidString(data.description, 0, 4000)) &&
+        (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 1000)) &&
+        (!('galleryUrls' in data) || isValidStringList(data.galleryUrls, 20)) &&
+        (!('ctaLabel' in data) || isValidString(data.ctaLabel, 0, 80)) &&
+        (!('ctaUrl' in data) || isValidString(data.ctaUrl, 0, 500)) &&
+        (!('secondaryCtaLabel' in data) || isValidString(data.secondaryCtaLabel, 0, 80)) &&
+        (!('secondaryCtaUrl' in data) || isValidString(data.secondaryCtaUrl, 0, 500)) &&
+        (!('items' in data) || (data.items is list && data.items.size() <= 30)) &&
+        isValidContentStatus(data.status) &&
+        data.displayOrder is number &&
+        (!('isCoreSection' in data) || data.isCoreSection is bool) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 21. CMS Recycle Bin Blueprint (Admin Only)
+    function isValidCmsRecycleBin(data) {
+      return data.keys().hasAll(['id', 'originalCollection', 'collectionKey', 'originalId', 'title', 'deletedAt', 'deletedBy', 'payload']) &&
+        data.keys().hasOnly(['id', 'originalCollection', 'collectionKey', 'originalId', 'title', 'summary', 'deletedAt', 'deletedBy', 'payload']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.originalCollection, 1, 80) &&
+        isValidString(data.collectionKey, 1, 80) &&
+        isValidString(data.originalId, 1, 128) &&
+        isValidString(data.title, 1, 240) &&
+        (!('summary' in data) || isValidString(data.summary, 0, 600)) &&
+        isValidString(data.deletedAt, 1, 64) &&
+        isValidString(data.deletedBy, 3, 255) &&
+        data.payload is map;
+    }
+
+    // 22. CMS Audit Log Blueprint (Admin Only)
+    function isValidCmsAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorEmail', 'actionType', 'targetCollection', 'targetId', 'targetLabel', 'summary', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorEmail', 'actionType', 'targetCollection', 'targetId', 'targetLabel', 'summary', 'status', 'createdAt']) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.actorEmail, 3, 255) &&
+        data.actionType in ['create', 'update', 'hide', 'restore', 'publish', 'soft_delete', 'permanent_delete', 'empty_bin', 'import', 'export', 'design_update', 'design_reset', 'seed', 'sync'] &&
+        isValidString(data.targetCollection, 1, 80) &&
+        isValidString(data.targetId, 1, 128) &&
+        isValidString(data.targetLabel, 1, 240) &&
+        isValidString(data.summary, 1, 500) &&
+        data.status in ['success', 'error'] &&
+        isValidString(data.createdAt, 1, 64);
+    }
+
+    // 23. CMS Integration Sync Config Blueprint (Admin Only)
+    function isValidCmsIntegrationConfig(data) {
+      return data.keys().hasAll([
+          'id', 'githubUsername', 'autoImportGithubProjects', 'autoPublishGithubProjects',
+          'autoUnpublishUnmatchedSourceRecords', 'includeForks', 'includeArchived',
+          'includeWithoutDescription', 'scheduleInterval', 'missingChecksThreshold',
+          'gracePeriodDays', 'retentionDays'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'githubUsername', 'autoImportGithubProjects', 'autoPublishGithubProjects',
+          'autoUnpublishUnmatchedSourceRecords', 'includeForks', 'includeArchived',
+          'includeWithoutDescription', 'topicAllowlist', 'excludedRepos', 'featuredRepos',
+          'scheduleInterval', 'missingChecksThreshold', 'gracePeriodDays', 'retentionDays',
+          'fetchReadmeMetadata', 'lastGithubAutoCheckAt', 'lastLinkedinCheckAt', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 64) &&
+        isValidString(data.githubUsername, 1, 80) &&
+        data.autoImportGithubProjects is bool &&
+        data.autoPublishGithubProjects is bool &&
+        data.autoUnpublishUnmatchedSourceRecords is bool &&
+        data.includeForks is bool &&
+        data.includeArchived is bool &&
+        data.includeWithoutDescription is bool &&
+        (!('topicAllowlist' in data) || isValidStringList(data.topicAllowlist, 30)) &&
+        (!('excludedRepos' in data) || isValidStringList(data.excludedRepos, 50)) &&
+        (!('featuredRepos' in data) || isValidStringList(data.featuredRepos, 30)) &&
+        data.scheduleInterval in ['manual', '6h', '12h', 'daily'] &&
+        data.missingChecksThreshold is number && data.missingChecksThreshold >= 1 && data.missingChecksThreshold <= 20 &&
+        data.gracePeriodDays is number && data.gracePeriodDays >= 0 && data.gracePeriodDays <= 90 &&
+        data.retentionDays is number && data.retentionDays >= 1 && data.retentionDays <= 365 &&
+        (!('fetchReadmeMetadata' in data) || data.fetchReadmeMetadata is bool) &&
+        (!('lastGithubAutoCheckAt' in data) || isValidString(data.lastGithubAutoCheckAt, 0, 64)) &&
+        (!('lastLinkedinCheckAt' in data) || isValidString(data.lastLinkedinCheckAt, 0, 64)) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    // 24. CMS Sync Notifications Blueprint (Admin Only)
+    function isValidCmsSyncNotification(data) {
+      return data.keys().hasAll(['id', 'source', 'severity', 'category', 'title', 'message', 'read', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'source', 'severity', 'category', 'title', 'message', 'read', 'createdAt']) &&
+        isValidString(data.id, 1, 128) &&
+        data.source in ['github', 'linkedin', 'system'] &&
+        data.severity in ['info', 'warning', 'error'] &&
+        isValidString(data.category, 1, 60) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.message, 1, 600) &&
+        data.read is bool &&
+        isValidString(data.createdAt, 1, 64);
+    }
+
+    // ================= COLLECTION RULES =================
+
     match /contactMessages/{messageId} {
-      allow create: if isValidId(messageId) && isValidContactMessage(incoming());
-      allow read: if isSignedIn() && (
-        (resource.data.senderId == request.auth.uid) ||
-        (request.auth.token.email == 'bansalshubham182@gmail.com' && request.auth.token.email_verified == true)
+      allow create: if isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().createdAt == request.time &&
+        (!('status' in incoming()) || incoming().status == 'unread') &&
+        !('adminNote' in incoming());
+      allow get: if isSignedIn() && (
+        isAdmin() ||
+        (('senderId' in resource.data) && resource.data.senderId == request.auth.uid)
       );
-      allow update, delete: if false; // Inquiries are immutable audit logs
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (('senderId' in resource.data) && resource.data.senderId == request.auth.uid)
+      );
+      allow update: if isAdmin() &&
+        isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().name == existing().name &&
+        incoming().email == existing().email &&
+        incoming().subject == existing().subject &&
+        incoming().message == existing().message &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(messageId);
     }
 
-    // User Profiles Collection
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming());
-      allow update: if isOwner(userId) && isValidUserProfile(incoming()) &&
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming()) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL']);
       allow delete: if false;
     }
 
-    // Public Project View Counters
     match /projectViews/{projectId} {
-      allow read: if true;
+      allow get: if isValidId(projectId);
+      allow list: if true;
       allow create: if isValidId(projectId) && isValidProjectView(incoming());
       allow update: if isValidId(projectId) && isValidProjectView(incoming()) &&
         incoming().projectId == existing().projectId &&
@@ -102,14 +681,174 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // AI Chat Sessions Telemetry
     match /chatSessions/{sessionId} {
       allow get: if isValidId(sessionId);
       allow create: if isValidId(sessionId) && isValidChatSession(incoming()) &&
         incoming().sessionId == sessionId;
       allow update: if isValidId(sessionId) && isValidChatSession(incoming()) &&
         incoming().sessionId == existing().sessionId;
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    match /cmsProjects/{projectId} {
+      allow get: if isValidId(projectId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(projectId) && isValidCmsProject(incoming());
+      allow update: if isAdmin() && isValidId(projectId) && isValidCmsProject(incoming());
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    match /cmsSkills/{skillId} {
+      allow get: if isValidId(skillId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(skillId) && isValidCmsSkill(incoming());
+      allow update: if isAdmin() && isValidId(skillId) && isValidCmsSkill(incoming());
+      allow delete: if isAdmin() && isValidId(skillId);
+    }
+
+    match /cmsExperiences/{expId} {
+      allow get: if isValidId(expId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(expId) && isValidCmsExperience(incoming());
+      allow update: if isAdmin() && isValidId(expId) && isValidCmsExperience(incoming());
+      allow delete: if isAdmin() && isValidId(expId);
+    }
+
+    match /cmsEducation/{eduId} {
+      allow get: if isValidId(eduId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(eduId) && isValidCmsEducation(incoming());
+      allow update: if isAdmin() && isValidId(eduId) && isValidCmsEducation(incoming());
+      allow delete: if isAdmin() && isValidId(eduId);
+    }
+
+    match /cmsCertifications/{certId} {
+      allow get: if isValidId(certId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(certId) && isValidCmsCertification(incoming());
+      allow update: if isAdmin() && isValidId(certId) && isValidCmsCertification(incoming());
+      allow delete: if isAdmin() && isValidId(certId);
+    }
+
+    match /cmsAchievements/{achievementId} {
+      allow get: if isValidId(achievementId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(achievementId) && isValidCmsAchievement(incoming());
+      allow update: if isAdmin() && isValidId(achievementId) && isValidCmsAchievement(incoming());
+      allow delete: if isAdmin() && isValidId(achievementId);
+    }
+
+    match /cmsLinkedinUpdates/{postId} {
+      allow get: if isValidId(postId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(postId) && isValidCmsLinkedinUpdate(incoming());
+      allow update: if isAdmin() && isValidId(postId) && isValidCmsLinkedinUpdate(incoming());
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /cmsActivityFeed/{activityId} {
+      allow get: if isValidId(activityId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(activityId) && isValidCmsActivityEvent(incoming());
+      allow update: if isAdmin() && isValidId(activityId) && isValidCmsActivityEvent(incoming());
+      allow delete: if isAdmin() && isValidId(activityId);
+    }
+
+    match /cmsGithubRepos/{repoId} {
+      allow get: if isValidId(repoId) && (resource.data.hidden == false || isAdmin());
+      allow list: if resource.data.hidden == false || isAdmin();
+      allow create: if isAdmin() && isValidId(repoId) && isValidCmsGithubRepo(incoming());
+      allow update: if isAdmin() && isValidId(repoId) && isValidCmsGithubRepo(incoming());
+      allow delete: if isAdmin() && isValidId(repoId);
+    }
+
+    match /cmsGithubSyncLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidCmsGithubSyncLog(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    match /cmsSiteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && isValidCmsSiteConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidCmsSiteConfig(incoming());
       allow delete: if false;
+    }
+
+    match /cmsDesignSettings/{designId} {
+      allow get: if isValidId(designId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(designId) && isValidCmsDesignSettings(incoming());
+      allow update: if isAdmin() && isValidId(designId) && isValidCmsDesignSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /cmsNavigation/{navId} {
+      allow get: if isValidId(navId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(navId) && isValidCmsNavigation(incoming());
+      allow update: if isAdmin() && isValidId(navId) && isValidCmsNavigation(incoming());
+      allow delete: if false;
+    }
+
+    match /cmsPages/{pageId} {
+      allow get: if isValidId(pageId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(pageId) && isValidCmsPage(incoming());
+      allow update: if isAdmin() && isValidId(pageId) && isValidCmsPage(incoming());
+      allow delete: if isAdmin() && isValidId(pageId);
+    }
+
+    match /cmsSections/{sectionId} {
+      allow get: if isValidId(sectionId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(sectionId) && isValidCmsSection(incoming());
+      allow update: if isAdmin() && isValidId(sectionId) && isValidCmsSection(incoming());
+      allow delete: if isAdmin() && isValidId(sectionId);
+    }
+
+    match /cmsRecycleBin/{itemId} {
+      allow get: if isAdmin() && isValidId(itemId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(itemId) && isValidCmsRecycleBin(incoming());
+      allow update: if isAdmin() && isValidId(itemId) && isValidCmsRecycleBin(incoming());
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /cmsAuditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidCmsAuditLog(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    match /cmsSnapshots/{snapshotId} {
+      allow get: if isAdmin() && isValidId(snapshotId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(snapshotId) && isValidCmsSnapshot(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(snapshotId);
+    }
+
+    match /cmsIntegrationConfig/{configId} {
+      allow get: if isAdmin() && isValidId(configId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && isValidCmsIntegrationConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidCmsIntegrationConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /cmsSyncNotifications/{notifId} {
+      allow get: if isAdmin() && isValidId(notifId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(notifId) && isValidCmsSyncNotification(incoming());
+      allow update: if isAdmin() && isValidId(notifId) && isValidCmsSyncNotification(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isAdmin() && isValidId(notifId);
     }
   }
 }

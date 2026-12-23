@@ -114,10 +114,9 @@ export function filterProjects(
 }
 
 
-export function searchSkills(
-  categories: { title: string; skills: { name: string; description: string }[] }[],
-  query: string
-) {
+export function searchSkills<
+  T extends { title: string; skills: { name: string; description: string; level?: string }[] }
+>(categories: T[], query: string): T[] {
   if (!query || !query.trim()) {
     return categories;
   }
@@ -128,7 +127,8 @@ export function searchSkills(
       skills: category.skills.filter(
         (skill) =>
           skill.name.toLowerCase().includes(normalized) ||
-          skill.description.toLowerCase().includes(normalized)
+          skill.description.toLowerCase().includes(normalized) ||
+          (skill.level ? skill.level.toLowerCase().includes(normalized) : false)
       )
     }))
     .filter((cat) => cat.skills.length > 0);

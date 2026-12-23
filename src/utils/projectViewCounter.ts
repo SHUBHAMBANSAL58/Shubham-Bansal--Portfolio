@@ -16,6 +16,10 @@ export const INITIAL_PROJECT_VIEWS: Record<string, number> = {
   'project-management-tool': 118,
   'simple-ecommerce-store': 95,
   'hrms-system': 127,
+  aethergrid: 0,
+  'nexora-v3': 0,
+  tracenest: 0,
+  'quizverse-nexus': 0,
 };
 
 /**

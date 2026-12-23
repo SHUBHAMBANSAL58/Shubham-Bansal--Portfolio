@@ -16,8 +16,17 @@ import {
   Github,
   CheckCircle2,
   Workflow,
-  Info
+  Info,
+  Search,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Bookmark,
+  BookmarkCheck,
+  Link2,
+  Check
 } from 'lucide-react';
+import { useSavedProjects, buildArchitectureShareUrl } from '../utils/savedProjects';
 
 interface ArchitectureExplorerModalProps {
   isOpen: boolean;
@@ -36,6 +45,17 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
   const [activeTab, setActiveTab] = useState<'diagram' | 'dataflow'>('diagram');
   const [selectedTierKey, setSelectedTierKey] = useState<'frontend' | 'api' | 'backend' | 'database'>('frontend');
   const [activeDataFlowStep, setActiveDataFlowStep] = useState<number>(1);
+  const [archSearch, setArchSearch] = useState<string>('');
+  const [zoom, setZoom] = useState<number>(1);
+  const [linkCopied, setLinkCopied] = useState<boolean>(false);
+  const { savedIds, toggleSaved } = useSavedProjects();
+  const stageRef = React.useRef<HTMLDivElement | null>(null);
+  const dragStateRef = React.useRef<{ active: boolean; startX: number; origScrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    origScrollLeft: 0,
+    moved: false
+  });
 
   // Sync initialProjectId when opened
   useEffect(() => {
@@ -47,11 +67,38 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
     }
   }, [initialProjectId]);
 
-  // Handle escape key and body scroll lock
+  useEffect(() => {
+    setZoom(1);
+    if (stageRef.current) {
+      stageRef.current.scrollLeft = 0;
+    }
+  }, [selectedProjectId, isOpen]);
+
+  // Handle escape key, arrow step navigation, and body scroll lock
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (!isOpen) return;
+      if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isEditing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isEditing || activeTab !== 'dataflow') return;
+      const totalSteps =
+        (
+          PROJECT_ARCHITECTURES.find((p) => p.projectId === selectedProjectId) ||
+          PROJECT_ARCHITECTURES[0]
+        ).dataFlowSteps.length;
+      if (e.key === 'ArrowRight') {
+        setActiveDataFlowStep((prev) => Math.min(totalSteps, prev + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setActiveDataFlowStep((prev) => Math.max(1, prev - 1));
       }
     };
 
@@ -66,7 +113,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
       document.body.style.overflow = 'auto';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, activeTab, selectedProjectId]);
 
   const currentProject =
     PROJECT_ARCHITECTURES.find((p) => p.projectId === selectedProjectId) ||
@@ -120,6 +167,38 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
     currentProject.dataFlowSteps.find((s) => s.step === activeDataFlowStep) ||
     currentProject.dataFlowSteps[0];
 
+  const normalizedQuery = archSearch.trim().toLowerCase();
+  const tierMatchesQuery = (t: (typeof tiers)[number]): boolean => {
+    if (!normalizedQuery) return true;
+    const haystack = [
+      t.tier.name,
+      t.tier.title,
+      t.tier.description,
+      t.tier.securityOrOptimization,
+      ...t.tier.technologies,
+      ...t.tier.keyComponents,
+      ...t.tier.protocolsOrFormats,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  };
+
+  const stepMatchesQuery = (s: (typeof currentProject.dataFlowSteps)[number]): boolean => {
+    if (!normalizedQuery) return true;
+    const haystack = [s.source, s.target, s.action, s.description, s.payloadType]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  };
+
+  const resetView = () => {
+    setZoom(1);
+    if (stageRef.current) {
+      stageRef.current.scrollLeft = 0;
+    }
+  };
+
   if (typeof document === 'undefined') return null;
 
   return createPortal(
@@ -168,9 +247,79 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden md:inline-block text-[11px] font-mono text-slate-600 dark:text-slate-400">
-              Press <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">ESC</kbd> to close
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="arch-bookmark-btn"
+              aria-pressed={savedIds.includes(currentProject.projectId)}
+              onClick={() => toggleSaved(currentProject.projectId)}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                savedIds.includes(currentProject.projectId)
+                  ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-amber-400/60 hover:text-amber-700 dark:hover:text-amber-300'
+              }`}
+            >
+              {savedIds.includes(currentProject.projectId) ? (
+                <BookmarkCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <Bookmark className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {savedIds.includes(currentProject.projectId) ? 'Saved' : 'Save'}
+              </span>
+            </button>
+            <button
+              type="button"
+              data-testid="arch-copy-share-link"
+              onClick={async () => {
+                const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                const url = buildArchitectureShareUrl(origin, currentProject.projectId);
+                if (!url) return;
+                let ok = false;
+                try {
+                  if (navigator?.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(url);
+                    ok = true;
+                  }
+                } catch {
+                  // Fallback below
+                }
+                if (!ok) {
+                  try {
+                    const ta = document.createElement('textarea');
+                    ta.value = url;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                  } catch {
+                    ok = false;
+                  }
+                }
+                if (ok) {
+                  setLinkCopied(true);
+                  window.setTimeout(() => setLinkCopied(false), 2000);
+                }
+              }}
+              className="theme-btn-cyan gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+            >
+              {linkCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden sm:inline">Link Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Share Link</span>
+                </>
+              )}
+            </button>
+            <span className="hidden lg:inline-block text-[11px] font-mono text-slate-600 dark:text-slate-400 ml-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">ESC</kbd>
             </span>
             <button
               type="button"
@@ -246,7 +395,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
         </div>
 
         {/* Scrollable Main Content Area */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 text-slate-700 dark:text-slate-300">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-slate-700 dark:text-slate-300">
           {/* Active Project Dossier Strip */}
           <div className="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -282,81 +431,192 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
             </div>
           </div>
 
+          {/* Search & Diagram Zoom Controls Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={archSearch}
+                onChange={(e) => setArchSearch(e.target.value)}
+                data-testid="arch-search-input"
+                placeholder="Search tiers, stack, or flow steps (e.g. JWT, Firestore)..."
+                aria-label="Filter architecture components"
+                className="w-full pl-8 pr-8 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+              {archSearch && (
+                <button
+                  type="button"
+                  onClick={() => setArchSearch('')}
+                  aria-label="Clear filter"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {activeTab === 'diagram' && (
+              <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                <span className="hidden lg:inline text-[11px] font-mono text-slate-500 dark:text-slate-400 mr-1">
+                  Drag or scroll stage to pan
+                </span>
+                <button
+                  type="button"
+                  data-testid="arch-zoom-out"
+                  onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
+                  aria-label="Zoom out diagram"
+                  className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[11px] font-mono px-2 py-1 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 tabular-nums min-w-[46px] text-center">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  data-testid="arch-zoom-in"
+                  onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
+                  aria-label="Zoom in diagram"
+                  className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="arch-zoom-reset"
+                  onClick={resetView}
+                  aria-label="Reset zoom and pan"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              </div>
+            )}
+          </div>
+
           {activeTab === 'diagram' ? (
             /* ==============================================================
-               DIAGRAM VIEW: 4 Core Tiers with Interactive Deep-Dive Inspector
+               DIAGRAM VIEW: 4 Core Tiers with Interactive Zoom/Pan & Inspector
                ============================================================== */
             <div className="space-y-6">
-              {/* Visual Pipeline Flow */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
-                {tiers.map((t, idx) => {
-                  const Icon = t.icon;
-                  const isSelected = selectedTierKey === t.key;
+              {/* Interactive Pan & Zoom Stage */}
+              <div
+                ref={stageRef}
+                onPointerDown={(e) => {
+                  dragStateRef.current = {
+                    active: true,
+                    startX: e.clientX,
+                    origScrollLeft: stageRef.current?.scrollLeft ?? 0,
+                    moved: false
+                  };
+                }}
+                onPointerMove={(e) => {
+                  const ds = dragStateRef.current;
+                  if (!ds.active || !stageRef.current) return;
+                  const dx = e.clientX - ds.startX;
+                  if (Math.abs(dx) > 5) {
+                    ds.moved = true;
+                    stageRef.current.scrollLeft = ds.origScrollLeft - dx;
+                  }
+                }}
+                onPointerUp={() => {
+                  dragStateRef.current.active = false;
+                }}
+                onPointerCancel={() => {
+                  dragStateRef.current.active = false;
+                }}
+                className="overflow-x-auto overflow-y-hidden touch-pan-y rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-100/40 dark:bg-slate-950/50 p-3 sm:p-4 select-none cursor-grab active:cursor-grabbing"
+              >
+                <div
+                  style={{
+                    width: `${Math.round(zoom * 100)}%`,
+                    minWidth: zoom > 1 ? `${Math.round(zoom * 680)}px` : undefined,
+                    marginInline: zoom < 1 ? 'auto' : undefined,
+                    transition: dragStateRef.current.active ? 'none' : 'width 160ms ease-out'
+                  }}
+                  className="space-y-4"
+                >
+                  {/* Visual Pipeline Flow */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+                    {tiers.map((t, idx) => {
+                      const Icon = t.icon;
+                      const isSelected = selectedTierKey === t.key;
+                      const isMatched = tierMatchesQuery(t);
 
-                  return (
-                    <div
-                      key={t.key}
-                      onClick={() => setSelectedTierKey(t.key)}
-                      className={`cursor-pointer rounded-xl p-4 transition-all duration-200 border flex flex-col justify-between relative group ${
-                        t.bgColor
-                      } ${isSelected ? t.activeBorder : `${t.borderColor} hover:border-slate-400 dark:hover:border-slate-600`}`}
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${t.accentBg} ${t.color}`}>
-                            <Icon className="w-4 h-4" />
+                      return (
+                        <button
+                          key={t.key}
+                          type="button"
+                          onClick={() => {
+                            if (dragStateRef.current.moved) return;
+                            setSelectedTierKey(t.key);
+                          }}
+                          className={`text-left w-full cursor-pointer rounded-xl p-4 transition-all duration-200 border flex flex-col justify-between relative group ${
+                            t.bgColor
+                          } ${isSelected ? t.activeBorder : `${t.borderColor} hover:border-slate-400 dark:hover:border-slate-600`} ${
+                            normalizedQuery && !isMatched ? 'opacity-40' : 'opacity-100'
+                          } ${normalizedQuery && isMatched ? 'ring-1 ring-indigo-500/40' : ''}`}
+                        >
+                          <div className="space-y-3 w-full">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${t.accentBg} ${t.color}`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                Tier {idx + 1}
+                              </span>
+                            </div>
+
+                            <div>
+                              <span className={`text-xs font-mono uppercase tracking-wider font-semibold ${t.color}`}>
+                                {t.tier.name}
+                              </span>
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 mt-0.5">
+                                {t.tier.title}
+                              </h4>
+                            </div>
+
+                            {/* Technology List (Unboxed dot separated per zero-pill) */}
+                            <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 leading-relaxed pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                              {t.tier.technologies.slice(0, 3).map((tech, tIdx) => (
+                                <span key={tech}>
+                                  {tIdx > 0 && <span className="mx-1 text-slate-400 dark:text-slate-600">·</span>}
+                                  <span className="text-slate-800 dark:text-slate-300">{tech}</span>
+                                </span>
+                              ))}
+                            </div>
                           </div>
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                            Tier {idx + 1}
-                          </span>
-                        </div>
 
-                        <div>
-                          <span className={`text-xs font-mono uppercase tracking-wider font-semibold ${t.color}`}>
-                            {t.tier.name}
-                          </span>
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 mt-0.5">
-                            {t.tier.title}
-                          </h4>
-                        </div>
-
-                        {/* Technology List (Unboxed dot separated per zero-pill) */}
-                        <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 leading-relaxed pt-2 border-t border-slate-200 dark:border-slate-800/80">
-                          {t.tier.technologies.slice(0, 3).map((tech, tIdx) => (
-                            <span key={tech}>
-                              {tIdx > 0 && <span className="mx-1 text-slate-400 dark:text-slate-600">·</span>}
-                              <span className="text-slate-800 dark:text-slate-300">{tech}</span>
+                          <div className="pt-3 mt-3 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between text-[11px] w-full">
+                            <span className="text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors">
+                              {isSelected ? 'Inspecting Tier' : 'Click to inspect'}
                             </span>
-                          ))}
-                        </div>
-                      </div>
+                            <ArrowRight className={`w-3.5 h-3.5 transition-transform ${
+                              isSelected ? `${t.color} translate-x-1` : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
+                            }`} />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                      <div className="pt-3 mt-3 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between text-[11px]">
-                        <span className="text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors">
-                          {isSelected ? 'Inspecting Tier' : 'Click to inspect'}
-                        </span>
-                        <ArrowRight className={`w-3.5 h-3.5 transition-transform ${
-                          isSelected ? `${t.color} translate-x-1` : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
-                        }`} />
-                      </div>
+                  {/* Data Flow Directional Indicators */}
+                  <div className="hidden md:flex items-center justify-around px-8 text-xs font-mono text-slate-600 dark:text-slate-400">
+                    <div className="flex items-center gap-1.5">
+                      <span>Client Request</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     </div>
-                  );
-                })}
-              </div>
-
-              {/* Data Flow Directional Indicators */}
-              <div className="hidden md:flex items-center justify-around px-8 text-xs font-mono text-slate-600 dark:text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <span>Client Request</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span>Routing & Auth</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 animate-pulse" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span>Queries & Commits</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-pulse" />
+                    <div className="flex items-center gap-1.5">
+                      <span>Routing & Auth</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span>Queries & Commits</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -461,15 +721,31 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1 text-xs font-mono text-slate-600 dark:text-slate-400">
-                  <span>Step {activeStep.step} of {currentProject.dataFlowSteps.length}</span>
+                <div className="flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 shrink-0">
+                  <span data-testid="arch-step-counter">
+                    Step {activeStep.step} of {currentProject.dataFlowSteps.length}
+                  </span>
                 </div>
+              </div>
+
+              {/* Pipeline Progress Track */}
+              <div
+                aria-hidden="true"
+                className="h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-emerald-500 transition-all duration-300 ease-out"
+                  style={{
+                    width: `${Math.round((activeStep.step / Math.max(1, currentProject.dataFlowSteps.length)) * 100)}%`
+                  }}
+                />
               </div>
 
               {/* Step Navigation Pill Stepper */}
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                 {currentProject.dataFlowSteps.map((s) => {
                   const isActive = s.step === activeDataFlowStep;
+                  const stepMatched = stepMatchesQuery(s);
                   return (
                     <button
                       key={s.step}
@@ -479,7 +755,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                         isActive
                           ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-900 dark:text-white shadow-xs'
                           : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900'
-                      }`}
+                      } ${normalizedQuery && !stepMatched ? 'opacity-40' : 'opacity-100'}`}
                     >
                       <div className="flex items-center justify-between">
                         <span className={`text-[10px] font-mono font-bold ${
@@ -487,7 +763,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                         }`}>
                           0{s.step}
                         </span>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping" />}
+                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />}
                       </div>
                       <span className="text-[11px] font-semibold block truncate mt-1">
                         {s.source.split(' ')[0]} → {s.target.split(' ')[0]}

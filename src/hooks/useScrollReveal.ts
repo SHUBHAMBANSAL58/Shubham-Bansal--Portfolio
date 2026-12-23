@@ -58,8 +58,11 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
   options: ScrollRevealOptions = {}
 ) {
   const ref = useRef<T>(null);
-  const shouldReduceMotion = useReducedMotion();
-  const config = getScrollRevealConfig(options, Boolean(shouldReduceMotion));
+  const osReducedMotion = useReducedMotion();
+  const cmsReducedMotion =
+    typeof document !== 'undefined' && document.documentElement.dataset.reduceMotion === 'true';
+  const shouldReduceMotion = Boolean(osReducedMotion) || cmsReducedMotion;
+  const config = getScrollRevealConfig(options, shouldReduceMotion);
 
   const isInView = useInView(ref, {
     amount: config.amount,

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PrimaryTechConfig } from '../utils/projectBadges';
 import { playProjectCardClickSound } from '../utils/soundEffects';
+import { portfolioImageCache } from '../utils/imageCache';
 
 interface ProjectPreviewCarouselProps {
   project: Project;
@@ -47,6 +48,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
         ];
 
   const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const [transitionTick, setTransitionTick] = useState<number>(0);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [imgError, setImgError] = useState<boolean>(false);
 
@@ -57,16 +59,23 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
     setImgError(false);
   }, [activeImgSrc]);
 
+  useEffect(() => {
+    const urls = [project.image, ...snippets.map((s) => s.image)];
+    void portfolioImageCache.preloadMany(urls);
+  }, [project.id, project.image, snippets]);
+
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
     playProjectCardClickSound();
     setCurrentIndex((prev) => (prev === 0 ? snippets.length - 1 : prev - 1));
+    setTransitionTick((t) => t + 1);
   };
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
     playProjectCardClickSound();
     setCurrentIndex((prev) => (prev === snippets.length - 1 ? 0 : prev + 1));
+    setTransitionTick((t) => t + 1);
   };
 
   const handleSelectTab = (e: React.MouseEvent, index: number) => {
@@ -74,6 +83,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
     if (index !== currentIndex) {
       playProjectCardClickSound();
       setCurrentIndex(index);
+      setTransitionTick((t) => t + 1);
     }
   };
 
@@ -95,8 +105,10 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowLeft') {
       setCurrentIndex((prev) => (prev === 0 ? snippets.length - 1 : prev - 1));
+      setTransitionTick((t) => t + 1);
     } else if (e.key === 'ArrowRight') {
       setCurrentIndex((prev) => (prev === snippets.length - 1 ? 0 : prev + 1));
+      setTransitionTick((t) => t + 1);
     }
   };
 
@@ -121,7 +133,10 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
       aria-label={`Interactive preview carousel for ${project.title}`}
     >
       {/* Slide Content Renderers */}
-      <div className="relative w-full h-full">
+      <div
+        key={`${activeSnippet.id || currentIndex}-${transitionTick}`}
+        className={`relative w-full h-full ${transitionTick > 0 ? 'nexus-slide-rgb-enter' : ''}`}
+      >
         {/* Type 1: UI Screenshot */}
         {activeSnippet.type === 'ui_screenshot' && (
           <div
@@ -129,10 +144,11 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
               playProjectCardClickSound();
               onInspect();
             }}
+            data-cursor-label="VIEW"
             className="cursor-pointer w-full h-full relative"
             title={`Click to inspect case study of ${project.title}`}
           >
-            {!imgError ? (
+            {activeImgSrc && !imgError ? (
               <img
                 src={activeImgSrc}
                 alt={`Preview of ${project.title}`}
@@ -275,6 +291,15 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
         )}
       </div>
 
+      {/* Transient chromatic RGB edge flash overlay on slide swap */}
+      {transitionTick > 0 && (
+        <div
+          key={`chroma-${transitionTick}`}
+          aria-hidden="true"
+          className="nexus-slide-chroma-flash pointer-events-none absolute inset-0 rounded-xl z-20"
+        />
+      )}
+
       {/* Top Left: Primary Tech Stack Interactive Badges */}
       <div className="absolute top-3 left-3 z-30 flex flex-wrap items-center gap-1.5 max-w-[70%]">
         {primaryBadges.map((tech) => {
@@ -311,6 +336,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
         target="_blank"
         rel="noreferrer"
         onClick={(e) => e.stopPropagation()}
+        data-cursor-label="REPO"
         title={`View Repository: ${project.title}`}
         aria-label={`View Repository for ${project.title}`}
         className="absolute top-3 right-3 z-30 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-slate-950/85 hover:bg-white dark:hover:bg-slate-900 border border-slate-300 dark:border-slate-700/80 hover:border-indigo-400 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all shadow-md backdrop-blur-sm group/repobtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
@@ -335,6 +361,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
           <button
             type="button"
             onClick={handlePrev}
+            data-cursor-label="PREV"
             aria-label="Previous preview slide"
             className="absolute left-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 dark:bg-slate-950/80 hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700/80 flex items-center justify-center transition-all opacity-0 group-hover/carousel:opacity-100 hover:scale-110 shadow-lg cursor-pointer backdrop-blur-sm focus-visible:opacity-100"
           >
@@ -343,6 +370,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
           <button
             type="button"
             onClick={handleNext}
+            data-cursor-label="NEXT"
             aria-label="Next preview slide"
             className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 dark:bg-slate-950/80 hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700/80 flex items-center justify-center transition-all opacity-0 group-hover/carousel:opacity-100 hover:scale-110 shadow-lg cursor-pointer backdrop-blur-sm focus-visible:opacity-100"
           >

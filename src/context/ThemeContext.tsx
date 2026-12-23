@@ -1,43 +1,100 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { ThemeMode, getInitialTheme, saveThemePreference, applyThemeToDocument } from '../utils/theme';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  ThemeMode,
+  ThemeVariant,
+  THEME_STORAGE_KEY,
+  THEME_VARIANT_STORAGE_KEY,
+  applyThemeVariantToDocument,
+  getInitialThemeVariant,
+  getSavedLastDarkVariant,
+  getThemeModeForVariant,
+  isDarkThemeVariant,
+  isValidThemeVariant,
+  saveThemeVariantPreference,
+} from '../utils/theme';
 import { trackEvent } from '../utils/firebaseAnalytics';
 
 interface ThemeContextType {
   theme: ThemeMode;
+  themeVariant: ThemeVariant;
   isDark: boolean;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
+  setThemeVariant: (variant: ThemeVariant) => void;
+  syncDefaultTheme: (defaultTheme: ThemeMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>(() => getInitialTheme());
+  const [themeVariant, setThemeVariantState] = useState<ThemeVariant>(() =>
+    getInitialThemeVariant()
+  );
 
   useEffect(() => {
-    applyThemeToDocument(theme);
-  }, [theme]);
+    applyThemeVariantToDocument(themeVariant);
+  }, [themeVariant]);
 
-  const toggleTheme = () => {
-    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-    setThemeState(nextTheme);
-    saveThemePreference(nextTheme);
-    trackEvent('theme_toggle_clicked', { theme: nextTheme });
-  };
+  const setThemeVariant = useCallback((nextVariant: ThemeVariant) => {
+    setThemeVariantState(nextVariant);
+    saveThemeVariantPreference(nextVariant);
+    trackEvent('theme_set', {
+      theme: getThemeModeForVariant(nextVariant),
+      variant: nextVariant,
+    });
+  }, []);
 
-  const setTheme = (newTheme: ThemeMode) => {
-    setThemeState(newTheme);
-    saveThemePreference(newTheme);
-    trackEvent('theme_set', { theme: newTheme });
-  };
+  const toggleTheme = useCallback(() => {
+    const nextVariant: ThemeVariant = isDarkThemeVariant(themeVariant)
+      ? 'neural-light'
+      : getSavedLastDarkVariant();
+    setThemeVariantState(nextVariant);
+    saveThemeVariantPreference(nextVariant);
+    trackEvent('theme_toggle_clicked', {
+      theme: getThemeModeForVariant(nextVariant),
+      variant: nextVariant,
+    });
+  }, [themeVariant]);
+
+  const setTheme = useCallback((newTheme: ThemeMode) => {
+    const nextVariant: ThemeVariant =
+      newTheme === 'light' ? 'neural-light' : getSavedLastDarkVariant();
+    setThemeVariantState(nextVariant);
+    saveThemeVariantPreference(nextVariant);
+    trackEvent('theme_set', { theme: newTheme, variant: nextVariant });
+  }, []);
+
+  const syncDefaultTheme = useCallback((defaultTheme: ThemeMode) => {
+    try {
+      const savedVariant = localStorage.getItem(THEME_VARIANT_STORAGE_KEY);
+      if (isValidThemeVariant(savedVariant)) {
+        return;
+      }
+      const savedLegacy = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedLegacy === 'light' || savedLegacy === 'dark') {
+        return;
+      }
+    } catch {
+      // Ignore storage failures
+    }
+    const nextVariant: ThemeVariant = defaultTheme === 'light' ? 'neural-light' : 'omega-dark';
+    setThemeVariantState(nextVariant);
+    applyThemeVariantToDocument(nextVariant);
+  }, []);
+
+  const theme = getThemeModeForVariant(themeVariant);
+  const isDark = theme === 'dark';
 
   return (
     <ThemeContext.Provider
       value={{
         theme,
-        isDark: theme === 'dark',
+        themeVariant,
+        isDark,
         toggleTheme,
         setTheme,
+        setThemeVariant,
+        syncDefaultTheme,
       }}
     >
       {children}

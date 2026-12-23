@@ -42,11 +42,12 @@ test('validateContactForm accepts valid entries', () => {
 
 test('filterProjects correctly matches categories', () => {
   const allProjects = filterProjects(PROJECTS, 'All');
-  assert.equal(allProjects.length, 4);
+  assert.equal(allProjects.length, 8);
 
   const aiProjects = filterProjects(PROJECTS, 'AI & Web');
-  assert.equal(aiProjects.length, 1);
-  assert.equal(aiProjects[0].id, 'skillsync-ai');
+  assert.equal(aiProjects.length, 4);
+  assert.ok(aiProjects.some((p) => p.id === 'skillsync-ai'));
+  assert.ok(aiProjects.some((p) => p.id === 'aethergrid'));
 
   const fullStackProjects = filterProjects(PROJECTS, 'Full Stack');
   assert.equal(fullStackProjects.length, 1);

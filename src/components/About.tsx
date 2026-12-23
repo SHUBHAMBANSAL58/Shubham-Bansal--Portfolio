@@ -1,7 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
 import { Terminal, Brain, Compass, Cpu, CheckCircle2 } from 'lucide-react';
-import { PERSONAL_INFO } from '../data/portfolioData';
+import { useCmsPortfolio } from '../context/CmsContext';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
+import { TiltGlowCard } from './ui/TiltGlowCard';
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const ABOUT_PILLARS = [
   {
@@ -26,30 +32,64 @@ const ABOUT_PILLARS = [
   }
 ];
 
-const ABOUT_HIGHLIGHTS = [
-  '2nd Year Computer Science Engineering undergrad at IMS Engineering College (AKTU)',
-  'Practical hands-on experience across multiple internships (CodSoft, CodeAlpha, Thiranex)',
-  'Verified certifications from IBM SkillsBuild, Google Skills, be10x, and Unstop',
-  'Actively seeking software engineering and full stack developer internship opportunities'
-];
-
 export const About: React.FC = () => {
+  const { portfolio, effectiveAnimationIntensity, effectiveDesignSettings } = useCmsPortfolio();
   const pillars = ABOUT_PILLARS;
-  const highlights = ABOUT_HIGHLIGHTS;
+  const aboutDetailed = portfolio.profile.aboutDetailed;
+  const highlights = portfolio.profile.aboutHighlights;
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      if (typeof window === 'undefined' || !sectionRef.current) return;
+      const prefersReduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      if (
+        prefersReduced ||
+        effectiveAnimationIntensity === 'off' ||
+        effectiveAnimationIntensity === 'minimal' ||
+        effectiveDesignSettings.highContrastMode ||
+        !effectiveDesignSettings.effectiveEnableScrollEffects
+      ) {
+        return;
+      }
+
+      gsap.from('[data-about-pillar]', {
+        y: 20,
+        opacity: 0.01,
+        duration: 0.56,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-about-pillars]',
+          start: 'top 84%',
+          once: true,
+        },
+      });
+    },
+    {
+      scope: sectionRef,
+      dependencies: [
+        effectiveAnimationIntensity,
+        effectiveDesignSettings.highContrastMode,
+        effectiveDesignSettings.effectiveEnableScrollEffects,
+      ],
+    }
+  );
 
   const aboutCorpus = useMemo(() => [
-    ...PERSONAL_INFO.aboutDetailed,
-    ...ABOUT_HIGHLIGHTS,
+    ...aboutDetailed,
+    ...highlights,
     ...ABOUT_PILLARS.map((p) => `${p.title}. ${p.description}`)
-  ], []);
+  ], [aboutDetailed, highlights]);
 
   return (
-    <section id="about" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
+    <section ref={sectionRef} id="about" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
       <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <div className="max-w-3xl mb-16 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-mono uppercase tracking-widest text-indigo-600 dark:text-indigo-400 font-semibold">
+            <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
               About Me
             </span>
             <ReadingTimeBadge content={aboutCorpus} defaultWpm={200} />
@@ -64,7 +104,7 @@ export const About: React.FC = () => {
           {/* Left Column: Narrative & Highlights (col-span-6) */}
           <div className="lg:col-span-6 space-y-6">
             <div className="space-y-4 text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-              {PERSONAL_INFO.aboutDetailed.map((paragraph, idx) => (
+              {aboutDetailed.map((paragraph, idx) => (
                 <p key={idx} className="text-pretty">
                   {paragraph}
                 </p>
@@ -79,7 +119,7 @@ export const About: React.FC = () => {
               <ul className="space-y-2.5">
                 {highlights.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
-                    <CheckCircle2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 theme-text-secondary-accent shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -88,16 +128,18 @@ export const About: React.FC = () => {
           </div>
 
           {/* Right Column: 4 Strategic Focus Pillars (col-span-6) */}
-          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div data-about-pillars className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {pillars.map((pillar, idx) => {
               const Icon = pillar.icon;
               return (
-                <div
-                  key={idx}
-                  className="p-6 rounded-xl theme-card-surface flex flex-col justify-between"
-                >
+                <div key={idx} data-about-pillar className="h-full">
+                  <TiltGlowCard
+                    maxTilt={3.0}
+                    glowColor={idx % 2 === 0 ? 'accent' : 'cyan'}
+                    className="h-full p-6 rounded-xl theme-card-surface flex flex-col justify-between"
+                  >
                   <div className="space-y-3">
-                    <div className="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <div className="w-10 h-10 rounded-lg border theme-accent-soft flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </div>
                     <h3 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -107,6 +149,7 @@ export const About: React.FC = () => {
                       {pillar.description}
                     </p>
                   </div>
+                  </TiltGlowCard>
                 </div>
               );
             })}

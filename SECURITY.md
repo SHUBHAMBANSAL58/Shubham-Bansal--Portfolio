@@ -2,44 +2,42 @@
 
 ## Supported Versions
 
-Security updates and patches are actively maintained for the current major release of the **Shubham Bansal Developer Portfolio** (`1.x`).
+Security updates and patches are actively maintained for the current major release of the **Shubham Bansal Developer Portfolio & CMS** (`2.x`).
 
-| Version | Supported          | Notes                                              |
-| ------- | ------------------ | -------------------------------------------------- |
-| 1.x     | :white_check_mark: | Active portfolio web application & API proxy layer |
-| < 1.0   | :x:                | Legacy prototypes (no longer maintained)           |
+| Version | Supported          | Notes                                                     |
+| ------- | ------------------ | --------------------------------------------------------- |
+| 2.x     | :white_check_mark: | Active portfolio, server-cached integrations, & Owner CMS |
+| < 2.0   | :x:                | Earlier static-data versions (superseded)                 |
 
 ## Reporting a Vulnerability
 
-If you discover a potential security issue, misconfiguration, or vulnerability in this repository or its deployed preview endpoints, please report it responsibly rather than opening a public issue.
+If you discover a vulnerability, privilege escalation, rule bypass, or misconfiguration, please report it privately rather than filing a public issue:
 
 - **Direct Security Contact**: [bansalshubham182@gmail.com](mailto:bansalshubham182@gmail.com)
-- **GitHub Private Reporting**: Use the repository's **Security -> Advisories -> Report a vulnerability** workflow if enabled.
-
-Please include:
-1. A clear description of the vulnerability and affected file, route, or Firestore rule.
-2. Minimal reproduction steps or request/response observations (avoid destructive testing against production databases or external APIs).
-3. Potential impact assessment and, if known, a suggested remediation.
-
-### Response Timeline
-
 - **Initial Acknowledgment**: Within 48 hours of receipt.
-- **Triage & Assessment**: Within 5 business days with severity classification.
-- **Remediation & Disclosure**: Confirmed issues are patched promptly on `main`, and reporters are notified once a fix is verified.
 
-## Security Architecture & Scope
+## Defense-in-Depth Security Controls
 
-This application applies defense-in-depth across its frontend, backend proxy, and database layers:
+1. **Multi-Layer Owner Admin Authentication (`/admin` & `/api/admin/*`)**:
+   - **Frontend Gate**: `/admin` uses Firebase Google Sign-In (`signInWithPopup`) and explicitly rejects any account whose verified email does not equal `bansalshubham182@gmail.com`.
+   - **Server Middleware (`src/middleware/auth.ts`)**: `requireAdmin` verifies the `Authorization: Bearer <idToken>` header via `firebase-admin` and enforces `email_verified === true` plus exact owner email match (`401`/`403` otherwise).
+   - **Cloud Firestore (`firestore.rules`)**: Enforces `isAdmin()` (`request.auth.token.email == 'bansalshubham182@gmail.com' && request.auth.token.email_verified == true`) across all 22 CMS collections (including Design Settings, Navigation, Custom Pages, Sections, Recycle Bin, Audit Logs, Backup Snapshots, Sync Logs, and Contact Inbox reads/updates/deletes). Verified via `@firebase/eslint-plugin-security-rules`.
 
-- **Server-Side Secret Isolation**: `GEMINI_API_KEY` and optional PostgreSQL credentials (`SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME`) are consumed strictly on the Express server (`server.ts`, `src/lib/gemini.ts`, `src/db/index.ts`) and are never bundled into client assets.
-- **Input Validation & Rate Limiting**: `POST /api/chat` and `POST /api/contact` enforce payload size caps, strict field validation/sanitization, model/role allowlists, and sliding-window rate limiting.
-- **Database Access Controls**:
-  - **Cloud Firestore (`firestore.rules`)**: Enforces schema validation, field length bounds, monotonic counter updates on `projectViews`, and authenticated ownership/admin guards on private user and inquiry records.
-  - **Cloud SQL PostgreSQL (`src/db/schema.ts`)**: Uses Drizzle ORM parameterized queries to prevent SQL injection.
-- **Authentication Verification (`src/middleware/auth.ts`)**: Verifies Firebase ID tokens via `firebase-admin` on the server when Bearer credentials are provided.
-- **XSS & Header Hardening**: React JSX auto-escaping is used throughout (no raw HTML injection), `X-Powered-By` is disabled, and `X-Content-Type-Options: nosniff` + `Referrer-Policy` headers are served by Express.
+2. **Safe Custom Block & JSON Import Hardening**:
+   - Custom pages (`/p/:slug`) and dynamic sections (`DynamicSectionRenderer.tsx`) support only the allowlisted structured `SAFE_SECTION_BLOCK_TYPES` schema—never executing raw HTML or custom JavaScript.
+   - Schema-validated JSON imports (`src/utils/cmsImportExport.ts`) validate field types, strip unknown keys, sanitize hex colors, and filter URLs strictly via `sanitizeHttpUrl` or safe relative paths before committing.
 
-## Out of Scope
+3. **Server-Side Secret & Token Isolation**:
+   - `GEMINI_API_KEY`, optional `GITHUB_TOKEN`, and optional PostgreSQL credentials stay strictly inside Node `process.env` on the Express server and are never bundled into Vite client assets.
+   - Optional `POST /api/admin/github/commit-asset` requires `requireAdmin`, enforces allowlisted folders and safe filenames, validates PDF/image binary headers, and never exposes `GITHUB_TOKEN` to clients.
 
-- Third-party OAuth/external provider availability (GitHub public REST API, Google Fonts, Firebase infrastructure).
-- Browser extensions or local client-side modifications made by the visitor.
+4. **Upload & Link Hardening**:
+   - Resume (`POST /api/admin/resume/upload`, max 8 MB) and image (`POST /api/admin/media/upload`, max 3 MB) endpoints enforce `requireAdmin`, verify binary file signatures (magic bytes: `%PDF-`, PNG, JPEG, WEBP, GIF), sanitize filenames against path traversal (`../`), serve uploads from disk with `nosniff` + `Content-Security-Policy: sandbox`, and store **no base64 blobs** inside Firestore.
+   - Public external links and LinkedIn post embeds pass strict `http:` / `https:` and LinkedIn URN allowlist checks (`src/utils/urlSanitizer.ts`)—blocking `javascript:` / `data:` URIs and untrusted iframe origins.
+
+5. **SEO & Crawler Isolation**:
+   - `/admin` returns `X-Robots-Tag: noindex, nofollow` from Express alongside dynamic client `<meta name="robots" content="noindex, nofollow">` tags and is disallowed in `/public/robots.txt` and excluded from `/sitemap.xml`. Unpublished custom `/p/:slug` routes also emit `noindex, nofollow`.
+
+6. **Rate Limiting, Auditability & Recovery**:
+   - Public API routes (`/api/chat`, `/api/contact`) enforce strict schema validation, length caps, and sliding-window IP rate limiting (`src/utils/rateLimiter.ts`).
+   - Owner mutations log persistent audit trail entries (`cmsAuditLogs`) and support soft-delete recovery (`cmsRecycleBin`).

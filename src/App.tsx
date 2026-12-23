@@ -1,49 +1,137 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { BackgroundGlow } from './components/BackgroundGlow';
 import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
-import { About } from './components/About';
-import { Skills } from './components/Skills';
-import { Experience } from './components/Experience';
-import { Projects } from './components/Projects';
-import { DeveloperJourney } from './components/DeveloperJourney';
-import { Certifications } from './components/Certifications';
-import { Education } from './components/Education';
-import { GitHubActivity } from './components/GitHubActivity';
-import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
-import { ScrollReveal } from './components/ScrollReveal';
-import { ScrollProgressBar } from './components/ScrollProgressBar';
+import { DynamicSectionRenderer } from './components/DynamicSectionRenderer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './context/ThemeContext';
+import { CmsProvider, useCmsPortfolio } from './context/CmsContext';
+import { buildDefaultHomeSections } from './utils/cmsOwnerHelpers';
 import { AnalyticsEvents } from './utils/firebaseAnalytics';
-import { Sparkles } from 'lucide-react';
+import { lazyWithRetry } from './utils/lazyWithRetry';
+import { usePointerLighting } from './hooks/usePointerLighting';
+import { SmoothScrollProvider } from './components/SmoothScrollProvider';
+import { CustomCursor } from './components/CustomCursor';
+import {
+  COMPANION_PREF_CHANGED_EVENT,
+  getInitialCompanionEnabled,
+  saveCompanionEnabled,
+} from './utils/nexusCompanionEngine';
+import {
+  parseRecruiterLensParam,
+  type RecruiterRoleLens,
+} from './utils/portfolioIntelligence';
+import { Sparkles, ArrowLeft, Compass } from 'lucide-react';
 
-const ResumeModal = lazy(() =>
-  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }))
-);
-const CommandCenter = lazy(() =>
-  import('./components/CommandCenter').then((m) => ({ default: m.CommandCenter }))
-);
-const RecruiterModal = lazy(() =>
-  import('./components/RecruiterModal').then((m) => ({ default: m.RecruiterModal }))
-);
-const AIAssistantModal = lazy(() =>
-  import('./components/AIAssistantModal').then((m) => ({ default: m.AIAssistantModal }))
-);
-const ReadmeGeneratorModal = lazy(() =>
-  import('./components/ReadmeGeneratorModal').then((m) => ({ default: m.ReadmeGeneratorModal }))
+const NexusCompanion = lazyWithRetry(
+  () => import('./components/NexusCompanion').then((m) => ({ default: m.NexusCompanion })),
+  'NexusCompanion'
 );
 
-export function PortfolioContent() {
+const ResumeModal = lazyWithRetry(
+  () => import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal })),
+  'ResumeModal'
+);
+const CommandCenter = lazyWithRetry(
+  () => import('./components/CommandCenter').then((m) => ({ default: m.CommandCenter })),
+  'CommandCenter'
+);
+const RecruiterModal = lazyWithRetry(
+  () => import('./components/RecruiterModal').then((m) => ({ default: m.RecruiterModal })),
+  'RecruiterModal'
+);
+const AIAssistantModal = lazyWithRetry(
+  () => import('./components/AIAssistantModal').then((m) => ({ default: m.AIAssistantModal })),
+  'AIAssistantModal'
+);
+const ReadmeGeneratorModal = lazyWithRetry(
+  () => import('./components/ReadmeGeneratorModal').then((m) => ({ default: m.ReadmeGeneratorModal })),
+  'ReadmeGeneratorModal'
+);
+const AdminDashboard = lazyWithRetry(
+  () => import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+  'AdminDashboard'
+);
+const DeveloperTerminalModal = lazyWithRetry(
+  () => import('./components/DeveloperTerminalModal').then((m) => ({ default: m.DeveloperTerminalModal })),
+  'DeveloperTerminalModal'
+);
+const GuidedTourOverlay = lazyWithRetry(
+  () => import('./components/GuidedTourOverlay').then((m) => ({ default: m.GuidedTourOverlay })),
+  'GuidedTourOverlay'
+);
+const PresentationModeModal = lazyWithRetry(
+  () => import('./components/PresentationModeModal').then((m) => ({ default: m.PresentationModeModal })),
+  'PresentationModeModal'
+);
+const PortfolioMapModal = lazyWithRetry(
+  () => import('./components/PortfolioMapModal').then((m) => ({ default: m.PortfolioMapModal })),
+  'PortfolioMapModal'
+);
+const PrivacyPolicyPage = lazyWithRetry(
+  () => import('./components/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
+  'PrivacyPolicyPage'
+);
+import type { TourId } from './components/GuidedTourOverlay';
+
+function setOrCreateMetaTag(name: string, content: string, attr: 'name' | 'property' = 'name') {
+  if (typeof document === 'undefined') return;
+  let el = document.querySelector(`meta[${attr}="${name}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, name);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+interface PortfolioContentProps {
+  customSlug?: string | null;
+  onNavigate: (path: string) => void;
+  onOpenAdmin: () => void;
+}
+
+export function PortfolioContent({
+  customSlug,
+  onNavigate,
+  onOpenAdmin,
+}: PortfolioContentProps) {
+  const { portfolio } = useCmsPortfolio();
+  const vis = portfolio.profile.visibleSections;
+
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [isCommandCenterOpen, setIsCommandCenterOpen] = useState(false);
-  const [isRecruiterViewOpen, setIsRecruiterViewOpen] = useState(false);
+  const [recruiterLens, setRecruiterLens] = useState<RecruiterRoleLens>(() => {
+    if (typeof window === 'undefined') return 'fullstack';
+    const param = new URLSearchParams(window.location.search).get('recruiter');
+    return parseRecruiterLensParam(param) || 'fullstack';
+  });
+  const [isRecruiterViewOpen, setIsRecruiterViewOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const param = new URLSearchParams(window.location.search).get('recruiter');
+    return parseRecruiterLensParam(param) !== null;
+  });
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
   const [isArchitectureOpen, setIsArchitectureOpen] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
+  const [isPresentationOpen, setIsPresentationOpen] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
+  const [activeTourId, setActiveTourId] = useState<TourId | null>(null);
   const [isReadmeOpen, setIsReadmeOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [readmeProjectId, setReadmeProjectId] = useState<string | null>(null);
+  const [companionEnabled, setCompanionEnabled] = useState<boolean>(() =>
+    getInitialCompanionEnabled()
+  );
+
+  usePointerLighting(true);
+
+  useEffect(() => {
+    const syncCompanion = () => setCompanionEnabled(getInitialCompanionEnabled());
+    window.addEventListener(COMPANION_PREF_CHANGED_EVENT, syncCompanion);
+    return () => window.removeEventListener(COMPANION_PREF_CHANGED_EVENT, syncCompanion);
+  }, []);
 
   // Global keyboard shortcut for Command Center (Cmd+K / Ctrl+K)
   useEffect(() => {
@@ -59,7 +147,14 @@ export function PortfolioContent() {
 
   const handleSelectProjectFromCommand = (projectId: string) => {
     setSelectedProjectId(projectId);
-    document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+    if (customSlug) {
+      onNavigate('/');
+      setTimeout(() => {
+        document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+    } else {
+      document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   const handleOpenReadme = (projectId?: string) => {
@@ -67,13 +162,34 @@ export function PortfolioContent() {
     setIsReadmeOpen(true);
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 relative selection:bg-indigo-500/30 selection:text-indigo-600 dark:selection:text-indigo-200 transition-colors duration-200">
-      {/* Slim color-changing top scroll progress bar */}
-      <ScrollProgressBar />
+  const matchedCustomPage = customSlug
+    ? portfolio.pages.find(
+        (p) => p.slug === customSlug && p.status === 'published' && !p.isHome
+      )
+    : null;
 
-      {/* Ambient background gradients and technical mesh */}
-      <BackgroundGlow />
+  const homeSectionsRaw = portfolio.sections.filter((s) => s.pageSlug === 'home');
+  const activeSections = customSlug
+    ? portfolio.sections.filter((s) => s.pageSlug === customSlug && s.status === 'published')
+    : homeSectionsRaw.length > 0
+      ? homeSectionsRaw
+      : buildDefaultHomeSections(vis);
+
+  const hasHeroBlock = activeSections.some(
+    (s) => s.blockType === 'hero' && s.status === 'published'
+  );
+
+  return (
+    <SmoothScrollProvider>
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] relative selection:bg-[var(--accent-soft-bg)] selection:text-[var(--accent-soft-text)] transition-colors duration-200 flex flex-col">
+        {/* Desktop precision reticle cursor (auto-disabled on touch / reduced motion) */}
+        <CustomCursor />
+
+        {/* Slim color-changing top scroll progress bar */}
+        <ScrollProgressBarWrapper />
+
+        {/* Ambient background gradients and technical mesh */}
+        <BackgroundGlow />
 
       {/* Sticky top navigation bar with dark/light mode toggle */}
       <Navbar
@@ -81,90 +197,164 @@ export function PortfolioContent() {
         onOpenCommandCenter={() => setIsCommandCenterOpen(true)}
         onOpenRecruiterView={() => setIsRecruiterViewOpen(true)}
         onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
+        onNavigate={onNavigate}
       />
 
-      {/* Main content flow with scroll-reveal animations */}
-      <main className="relative z-10">
-        <ScrollReveal options={{ distance: 20, duration: 0.7, amount: 0.05 }}>
-          <Hero
+      {/* Main content flow with scroll-reveal & dynamic CMS ordering */}
+      <main className="relative z-10 flex-1">
+        {customSlug ? (
+          matchedCustomPage ? (
+            <>
+              {!hasHeroBlock && (
+                <section className="pt-32 pb-12 border-b border-slate-200 dark:border-slate-800/60">
+                  <div className="max-w-7xl mx-auto px-6 space-y-4">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/')}
+                      className="inline-flex items-center gap-1.5 text-xs font-mono theme-text-accent hover:underline cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Back to Portfolio Home</span>
+                    </button>
+                    <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight">
+                      {matchedCustomPage.title}
+                    </h1>
+                    {matchedCustomPage.description && (
+                      <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+                        {matchedCustomPage.description}
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {activeSections.length > 0 ? (
+                <DynamicSectionRenderer
+                  sections={activeSections}
+                  visibleSections={vis}
+                  selectedProjectId={selectedProjectId}
+                  onClearExternalSelectedProject={() => setSelectedProjectId(null)}
+                  isArchitectureOpen={isArchitectureOpen}
+                  onClearExternalOpenArchitecture={() => setIsArchitectureOpen(false)}
+                  isCompareOpen={isCompareOpen}
+                  onClearExternalOpenCompare={() => setIsCompareOpen(false)}
+                  onOpenResume={() => setIsResumeOpen(true)}
+                  onOpenCommandCenter={() => setIsCommandCenterOpen(true)}
+                  onOpenRecruiterView={() => setIsRecruiterViewOpen(true)}
+                  onOpenReadmeGenerator={handleOpenReadme}
+                  onOpenPresentation={() => setIsPresentationOpen(true)}
+                  onOpenPortfolioMap={() => setIsMapOpen(true)}
+                  onNavigate={onNavigate}
+                />
+              ) : (
+                <section className="py-20">
+                  <div className="max-w-3xl mx-auto px-6 text-center">
+                    <div className="theme-card-surface p-10 space-y-3">
+                      <Compass className="w-8 h-8 theme-text-accent mx-auto" />
+                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                        No Published Sections Yet
+                      </h2>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        This page has been published, and sections can be added from the Owner CMS Page Builder.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </>
+          ) : !portfolio.cmsLoaded ? (
+            <section className="pt-36 pb-24">
+              <div className="max-w-xl mx-auto px-6 text-center text-sm font-mono text-slate-600 dark:text-slate-400">
+                Loading page content...
+              </div>
+            </section>
+          ) : (
+            <section className="pt-36 pb-24">
+              <div className="max-w-xl mx-auto px-6">
+                <div className="theme-card-surface p-8 sm:p-10 text-center space-y-4">
+                  <span className="text-xs font-mono uppercase tracking-widest text-rose-600 dark:text-rose-400 font-semibold">
+                    404 · Page Not Found
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                    This portfolio page is unavailable
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    The requested route (<code className="font-mono">/p/{customSlug}</code>) either does not exist or is currently unpublished by the site owner.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/')}
+                    className="theme-btn-primary px-5 py-2.5 text-xs font-semibold gap-2 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Return to Portfolio Home</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          )
+        ) : (
+          <DynamicSectionRenderer
+            sections={activeSections}
+            visibleSections={vis}
+            selectedProjectId={selectedProjectId}
+            onClearExternalSelectedProject={() => setSelectedProjectId(null)}
+            isArchitectureOpen={isArchitectureOpen}
+            onClearExternalOpenArchitecture={() => setIsArchitectureOpen(false)}
+            isCompareOpen={isCompareOpen}
+            onClearExternalOpenCompare={() => setIsCompareOpen(false)}
             onOpenResume={() => setIsResumeOpen(true)}
             onOpenCommandCenter={() => setIsCommandCenterOpen(true)}
             onOpenRecruiterView={() => setIsRecruiterViewOpen(true)}
-          />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <About />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <Skills />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <Experience />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <Projects
-            externalSelectedProjectId={selectedProjectId}
-            onClearExternalSelectedProject={() => setSelectedProjectId(null)}
-            externalOpenArchitecture={isArchitectureOpen}
-            onClearExternalOpenArchitecture={() => setIsArchitectureOpen(false)}
             onOpenReadmeGenerator={handleOpenReadme}
+            onOpenPresentation={() => setIsPresentationOpen(true)}
+            onOpenPortfolioMap={() => setIsMapOpen(true)}
+            onNavigate={onNavigate}
           />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <DeveloperJourney />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <Certifications />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <Education />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <GitHubActivity />
-        </ScrollReveal>
-
-        <ScrollReveal options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
-          <Contact />
-        </ScrollReveal>
+        )}
       </main>
 
       {/* Professional footer */}
-      <Footer />
+      <Footer
+        onOpenAdmin={onOpenAdmin}
+        onOpenTerminal={() => setIsTerminalOpen(true)}
+        onNavigate={onNavigate}
+      />
 
-      {/* Floating Action Button for AI Assistant */}
-      <div className="fixed bottom-6 right-6 z-40">
+      {/* Floating Action Button for AI Assistant (mobile access lives in Navbar menu to avoid overlapping cards and forms) */}
+      <div className="no-print hidden sm:block fixed bottom-6 right-6 z-40">
         <button
           type="button"
           onClick={() => {
             AnalyticsEvents.trackAskAIAssistantClicked();
             setIsAIAssistantOpen(true);
           }}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium text-xs shadow-xl shadow-indigo-950/60 border border-indigo-400/30 transition-all hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 cursor-pointer"
+          className="theme-btn-primary gap-2 px-4 py-2.5 rounded-full font-medium text-xs shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer"
           aria-label="Open AI Portfolio Assistant"
         >
-          <Sparkles className="w-4 h-4 text-cyan-300" />
+          <Sparkles className="w-4 h-4" />
           <span>Ask AI Assistant</span>
         </button>
       </div>
 
       <Suspense fallback={null}>
-        {/* Interactive Curriculum Vitae & Resume modal */}
+        {companionEnabled && (
+          <NexusCompanion
+            enabled={companionEnabled}
+            onDisable={() => {
+              setCompanionEnabled(false);
+              saveCompanionEnabled(false);
+            }}
+          />
+        )}
         {isResumeOpen && (
           <ResumeModal
             isOpen={isResumeOpen}
+            initialLens={recruiterLens}
             onClose={() => setIsResumeOpen(false)}
           />
         )}
 
-        {/* Developer Command Centre (Cmd+K / Search) */}
         {isCommandCenterOpen && (
           <CommandCenter
             isOpen={isCommandCenterOpen}
@@ -174,11 +364,26 @@ export function PortfolioContent() {
             onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
             onOpenArchitectureExplorer={() => setIsArchitectureOpen(true)}
             onOpenReadmeGenerator={handleOpenReadme}
+            onOpenTerminal={() => setIsTerminalOpen(true)}
+            onStartTour={(tourId) => setActiveTourId((tourId as TourId) || 'recruiter')}
+            onOpenProjectCompare={() => {
+              if (customSlug) {
+                onNavigate('/');
+                setTimeout(() => {
+                  document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+                  setIsCompareOpen(true);
+                }, 140);
+              } else {
+                document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+                setIsCompareOpen(true);
+              }
+            }}
+            onOpenPresentation={() => setIsPresentationOpen(true)}
+            onOpenPortfolioMap={() => setIsMapOpen(true)}
             onSelectProject={handleSelectProjectFromCommand}
           />
         )}
 
-        {/* Professional README.md Generator Modal */}
         {isReadmeOpen && (
           <ReadmeGeneratorModal
             isOpen={isReadmeOpen}
@@ -190,16 +395,29 @@ export function PortfolioContent() {
           />
         )}
 
-        {/* Recruiter Quick View Modal */}
         {isRecruiterViewOpen && (
           <RecruiterModal
             isOpen={isRecruiterViewOpen}
-            onClose={() => setIsRecruiterViewOpen(false)}
-            onOpenResume={() => setIsResumeOpen(true)}
+            initialLens={recruiterLens}
+            onClose={() => {
+              setIsRecruiterViewOpen(false);
+              if (typeof window !== 'undefined' && window.location.search.includes('recruiter=')) {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('recruiter');
+                window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+              }
+            }}
+            onOpenResume={(lens) => {
+              if (lens) setRecruiterLens(lens);
+              setIsResumeOpen(true);
+            }}
+            onSelectProject={(projectId) => {
+              setIsRecruiterViewOpen(false);
+              handleSelectProjectFromCommand(projectId);
+            }}
           />
         )}
 
-        {/* AI Portfolio Assistant Modal */}
         {isAIAssistantOpen && (
           <AIAssistantModal
             isOpen={isAIAssistantOpen}
@@ -207,8 +425,197 @@ export function PortfolioContent() {
             onSelectProject={handleSelectProjectFromCommand}
           />
         )}
+
+        {isTerminalOpen && (
+          <DeveloperTerminalModal
+            isOpen={isTerminalOpen}
+            onClose={() => setIsTerminalOpen(false)}
+            onOpenResume={() => setIsResumeOpen(true)}
+            onSelectProject={handleSelectProjectFromCommand}
+            onStartTour={(tourId) => setActiveTourId((tourId as TourId) || 'recruiter')}
+            onOpenPresentation={() => setIsPresentationOpen(true)}
+            onOpenPortfolioMap={() => setIsMapOpen(true)}
+            onOpenCompare={() => {
+              if (customSlug) {
+                onNavigate('/');
+                setTimeout(() => {
+                  document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+                  setIsCompareOpen(true);
+                }, 140);
+              } else {
+                document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+                setIsCompareOpen(true);
+              }
+            }}
+          />
+        )}
+
+        {isPresentationOpen && (
+          <PresentationModeModal
+            isOpen={isPresentationOpen}
+            onClose={() => setIsPresentationOpen(false)}
+            onSelectProject={handleSelectProjectFromCommand}
+          />
+        )}
+
+        {isMapOpen && (
+          <PortfolioMapModal
+            isOpen={isMapOpen}
+            onClose={() => setIsMapOpen(false)}
+            onSelectProject={handleSelectProjectFromCommand}
+          />
+        )}
+
+        {activeTourId && (
+          <GuidedTourOverlay
+            activeTourId={activeTourId}
+            onChangeTour={(tid) => setActiveTourId(tid)}
+            onClose={() => setActiveTourId(null)}
+            onOpenRecruiterView={() => setIsRecruiterViewOpen(true)}
+            onOpenArchitectureExplorer={() => setIsArchitectureOpen(true)}
+          />
+        )}
       </Suspense>
     </div>
+    </SmoothScrollProvider>
+  );
+}
+
+import { ScrollProgressBar } from './components/ScrollProgressBar';
+function ScrollProgressBarWrapper() {
+  return <ScrollProgressBar />;
+}
+
+function AppShell() {
+  const { portfolio } = useCmsPortfolio();
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPathname(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isPrivacyRoute = pathname === '/privacy-policy' || pathname === '/privacy-policy/';
+  const customPageMatch = pathname.match(/^\/p\/([a-z0-9-]+)\/?$/i);
+  const customSlug = customPageMatch ? customPageMatch[1].toLowerCase() : null;
+
+  const navigateTo = useCallback((nextPath: string) => {
+    if (typeof window === 'undefined') return;
+    const [rawPath, hash] = nextPath.split('#');
+    const cleanPath = rawPath || '/';
+    if (window.location.pathname !== cleanPath) {
+      window.history.pushState({}, '', nextPath);
+      setPathname(cleanPath);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (hash) {
+      setTimeout(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+      }, 80);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAdminRoute) {
+      document.title = `Owner CMS | ${portfolio.profile.name}`;
+      setOrCreateMetaTag('robots', 'noindex, nofollow');
+      setOrCreateMetaTag('googlebot', 'noindex, nofollow');
+      return;
+    }
+
+    if (isPrivacyRoute) {
+      const seoTitle = `Privacy Policy | ${portfolio.profile.name}`;
+      const seoDesc = `Privacy policy explaining data collection, contact form handling, browser storage, analytics status, and owner-only LinkedIn OAuth on ${portfolio.profile.name}'s developer portfolio.`;
+      document.title = seoTitle;
+      setOrCreateMetaTag('description', seoDesc);
+      setOrCreateMetaTag('og:title', seoTitle, 'property');
+      setOrCreateMetaTag('og:description', seoDesc, 'property');
+      setOrCreateMetaTag('robots', 'index, follow');
+      setOrCreateMetaTag('googlebot', 'index, follow');
+      return;
+    }
+
+    if (customSlug) {
+      const matchedPage = portfolio.pages.find(
+        (p) => p.slug === customSlug && p.status === 'published' && !p.isHome
+      );
+      if (matchedPage) {
+        const seoTitle =
+          matchedPage.seoTitle || `${matchedPage.title} | ${portfolio.profile.name}`;
+        const seoDesc =
+          matchedPage.seoDescription || matchedPage.description || portfolio.profile.bio;
+        document.title = seoTitle;
+        setOrCreateMetaTag('description', seoDesc);
+        setOrCreateMetaTag('og:title', seoTitle, 'property');
+        setOrCreateMetaTag('og:description', seoDesc, 'property');
+        setOrCreateMetaTag('robots', 'index, follow');
+        setOrCreateMetaTag('googlebot', 'index, follow');
+      } else if (portfolio.cmsLoaded) {
+        document.title = `Page Not Found | ${portfolio.profile.name}`;
+        setOrCreateMetaTag('robots', 'noindex, nofollow');
+        setOrCreateMetaTag('googlebot', 'noindex, nofollow');
+      }
+      return;
+    }
+
+    const seoTitle =
+      portfolio.profile.seoTitle || `${portfolio.profile.name} | Full Stack Developer Portfolio`;
+    const seoDesc = portfolio.profile.seoDescription || portfolio.profile.bio;
+    document.title = seoTitle;
+    setOrCreateMetaTag('description', seoDesc);
+    setOrCreateMetaTag('og:title', seoTitle, 'property');
+    setOrCreateMetaTag('og:description', seoDesc, 'property');
+    setOrCreateMetaTag('robots', 'index, follow');
+    setOrCreateMetaTag('googlebot', 'index, follow');
+  }, [isAdminRoute, isPrivacyRoute, customSlug, portfolio.profile, portfolio.pages, portfolio.cmsLoaded]);
+
+  if (isAdminRoute) {
+    const isIntegrationsRoute = pathname === '/admin/integrations' || pathname === '/admin/integrations/';
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-muted)] font-mono text-sm">
+            Loading Owner CMS...
+          </div>
+        }
+      >
+        <AdminDashboard
+          initialTab={isIntegrationsRoute ? 'integrations' : 'overview'}
+          onNavigatePublic={() => navigateTo('/')}
+        />
+      </Suspense>
+    );
+  }
+
+  if (isPrivacyRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-muted)] font-mono text-sm">
+            Loading Privacy Policy...
+          </div>
+        }
+      >
+        <PrivacyPolicyPage
+          onNavigate={navigateTo}
+          onOpenAdmin={() => navigateTo('/admin')}
+        />
+      </Suspense>
+    );
+  }
+
+  return (
+    <PortfolioContent
+      customSlug={customSlug}
+      onNavigate={navigateTo}
+      onOpenAdmin={() => navigateTo('/admin')}
+    />
   );
 }
 
@@ -216,7 +623,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <PortfolioContent />
+        <CmsProvider>
+          <AppShell />
+        </CmsProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

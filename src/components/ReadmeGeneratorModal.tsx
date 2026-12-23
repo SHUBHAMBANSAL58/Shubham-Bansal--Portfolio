@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { X, Copy, Check, Download, FileText, Sparkles } from 'lucide-react';
-import { PROJECTS } from '../data/portfolioData';
-import { generateReadmeFromProject, generateProjectReadme } from '../utils/readmeGenerator';
+import { createPortal } from 'react-dom';
+import { X, Copy, Check, Download, FileText, Sparkles, BookmarkCheck } from 'lucide-react';
+import { useCmsPortfolio } from '../context/CmsContext';
+import {
+  generateReadmeFromProject,
+  generateProjectReadme,
+  generateShortlistPackReadme,
+} from '../utils/readmeGenerator';
+import { useSavedProjects, resolveSavedProjects } from '../utils/savedProjects';
 import { AnalyticsEvents } from '../utils/firebaseAnalytics';
 
 interface ReadmeGeneratorModalProps {
@@ -15,26 +21,36 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
   onClose,
   initialProjectId,
 }) => {
+  const { portfolio } = useCmsPortfolio();
+  const projects = portfolio.projects;
+  const { savedIds } = useSavedProjects();
+  const savedProjects = resolveSavedProjects(projects, savedIds);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
-    initialProjectId || PROJECTS[0].id
+    initialProjectId || projects[0]?.id || ''
   );
   const [copied, setCopied] = useState<boolean>(false);
-  const [customMode, setCustomMode] = useState<boolean>(false);
+  const [mode, setMode] = useState<'project' | 'shortlist' | 'custom'>('project');
+  const customMode = mode === 'custom';
+  const shortlistMode = mode === 'shortlist' && savedProjects.length > 0;
   const [customTitle, setCustomTitle] = useState<string>('My Awesome Engineering Project');
   const [customTagline, setCustomTagline] = useState<string>('High-Performance Full-Stack Web Platform');
   const [customDesc, setCustomDesc] = useState<string>('A modern, scalable web service engineered with production-ready standards.');
   const [customTech, setCustomTech] = useState<string>('React, TypeScript, Node.js, Express, PostgreSQL, Tailwind CSS');
 
-  // Sync selected project whenever modal opens with an explicit project ID
+  // Sync selected project or shortlist mode whenever modal opens
   useEffect(() => {
     if (isOpen && initialProjectId) {
-      const exists = PROJECTS.some((p) => p.id === initialProjectId);
+      if (initialProjectId === '__shortlist__' && savedProjects.length > 0) {
+        setMode('shortlist');
+        return;
+      }
+      const exists = projects.some((p) => p.id === initialProjectId);
       if (exists) {
         setSelectedProjectId(initialProjectId);
-        setCustomMode(false);
+        setMode('project');
       }
     }
-  }, [isOpen, initialProjectId]);
+  }, [isOpen, initialProjectId, projects, savedProjects.length]);
 
   // Escape key & body scroll lock
   useEffect(() => {
@@ -51,37 +67,67 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  const currentProject = PROJECTS.find((p) => p.id === selectedProjectId) || PROJECTS[0];
+  const currentProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
-  const generatedMarkdown = customMode
-    ? generateProjectReadme({
-        projectTitle: customTitle,
-        tagline: customTagline,
-        description: customDesc,
-        technologies: customTech.split(',').map((t) => t.trim()).filter(Boolean),
-        features: [
-          'Modular Component Architecture',
-          'Type-Safe REST API Endpoints',
-          'Responsive Cross-Platform UI Design',
-          'Automated CI/CD & Production Build Pipeline',
-        ],
-        problem: 'Engineering teams often need clear architectural specifications and standardized documentation.',
-        solution: 'Built with layered separation of concerns and end-to-end data flow validation.',
-      })
-    : generateReadmeFromProject(currentProject);
+  const generatedMarkdown = shortlistMode
+    ? generateShortlistPackReadme(
+        savedProjects,
+        typeof window !== 'undefined' ? window.location.origin : ''
+      )
+    : customMode
+      ? generateProjectReadme({
+          projectTitle: customTitle,
+          tagline: customTagline,
+          description: customDesc,
+          technologies: customTech.split(',').map((t) => t.trim()).filter(Boolean),
+          features: [
+            'Modular Component Architecture',
+            'Type-Safe REST API Endpoints',
+            'Responsive Cross-Platform UI Design',
+            'Automated CI/CD & Production Build Pipeline',
+          ],
+          problem: 'Engineering teams often need clear architectural specifications and standardized documentation.',
+          solution: 'Built with layered separation of concerns and end-to-end data flow validation.',
+        })
+      : generateReadmeFromProject(currentProject);
 
   const handleCopy = async () => {
+    let didCopy = false;
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(generatedMarkdown);
+        didCopy = true;
       }
-      setCopied(true);
-      AnalyticsEvents.trackReadmeGenerated(customMode ? customTitle : currentProject.title);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Non-blocking fallback
+      // Fallback below
+    }
+    if (!didCopy) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = generatedMarkdown;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        didCopy = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        didCopy = false;
+      }
+    }
+    if (didCopy) {
+      setCopied(true);
+      AnalyticsEvents.trackReadmeGenerated(
+        shortlistMode
+          ? `Shortlist Pack (${savedProjects.length})`
+          : customMode
+            ? customTitle
+            : currentProject.title
+      );
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -90,13 +136,22 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${(customMode ? customTitle : currentProject.title).toLowerCase().replace(/[^a-z0-9]/g, '-')}-README.md`;
+    const baseName = shortlistMode
+      ? 'shortlist-pack'
+      : (customMode ? customTitle : currentProject.title).toLowerCase().replace(/[^a-z0-9]/g, '-');
+    link.download = `${baseName}-README.md`;
     link.click();
     URL.revokeObjectURL(url);
-    AnalyticsEvents.trackReadmeGenerated(customMode ? customTitle : currentProject.title);
+    AnalyticsEvents.trackReadmeGenerated(
+      shortlistMode
+        ? `Shortlist Pack (${savedProjects.length})`
+        : customMode
+          ? customTitle
+          : currentProject.title
+    );
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -143,15 +198,30 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <span className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold mr-1">
               Select Project Template:
             </span>
-            {PROJECTS.map((p) => {
-              const isSelected = !customMode && selectedProjectId === p.id;
+            {savedProjects.length > 0 && (
+              <button
+                type="button"
+                data-testid="readme-shortlist-mode"
+                onClick={() => setMode('shortlist')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-lg border transition-all cursor-pointer ${
+                  shortlistMode
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm font-semibold'
+                    : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/50 hover:bg-amber-100 dark:hover:bg-amber-500/25'
+                }`}
+              >
+                <BookmarkCheck className="w-3.5 h-3.5" />
+                <span>Shortlist Pack ({savedProjects.length})</span>
+              </button>
+            )}
+            {projects.map((p) => {
+              const isSelected = !customMode && !shortlistMode && selectedProjectId === p.id;
               return (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => {
                     setSelectedProjectId(p.id);
-                    setCustomMode(false);
+                    setMode('project');
                   }}
                   className={`px-3 py-1 text-xs font-mono rounded-lg border transition-all cursor-pointer ${
                     isSelected
@@ -165,7 +235,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             })}
             <button
               type="button"
-              onClick={() => setCustomMode(true)}
+              onClick={() => setMode('custom')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-lg border transition-all cursor-pointer ${
                 customMode
                   ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm font-semibold'
@@ -252,13 +322,18 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
         <div className="px-6 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 font-mono">
           <span className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-medium">
             <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Ready to place in repository root as README.md</span>
+            <span>
+              {shortlistMode
+                ? `Combined shortlist summary (${savedProjects.length} projects) ready to copy or download`
+                : 'Ready to place in repository root as README.md'}
+            </span>
           </span>
           <span className="text-[11px] text-slate-600 dark:text-slate-400">
             {generatedMarkdown.length} characters
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -1,73 +1,151 @@
 import React from 'react';
-import { ArrowUp, Github, Linkedin, Mail, Award } from 'lucide-react';
-import { PERSONAL_INFO } from '../data/portfolioData';
+import { ArrowUp, Github, Linkedin, Mail, Award, Lock, Globe, Twitter, Youtube, Link2, BookmarkCheck, Terminal } from 'lucide-react';
+import { useCmsPortfolio } from '../context/CmsContext';
+import type { SocialPlatform } from '../types/cms';
+import { useSavedProjects } from '../utils/savedProjects';
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  onOpenAdmin?: () => void;
+  onOpenTerminal?: () => void;
+  onNavigate?: (path: string) => void;
+}
+
+const ANCHOR_VISIBILITY_MAP: Record<string, keyof ReturnType<typeof useCmsPortfolio>['portfolio']['profile']['visibleSections']> = {
+  '#about': 'about',
+  '#skills': 'skills',
+  '#experience': 'experience',
+  '#projects': 'projects',
+  '#journey': 'journey',
+  '#achievements': 'achievements',
+  '#certificates': 'certifications',
+  '#education': 'education',
+  '#activity': 'activity',
+  '#github': 'github',
+  '#contact': 'contact',
+};
+
+function SocialIcon({ platform }: { platform: SocialPlatform }) {
+  switch (platform) {
+    case 'github':
+      return <Github className="w-4 h-4" />;
+    case 'linkedin':
+      return <Linkedin className="w-4 h-4" />;
+    case 'google_skills':
+      return <Award className="w-4 h-4" />;
+    case 'email':
+      return <Mail className="w-4 h-4" />;
+    case 'twitter':
+      return <Twitter className="w-4 h-4" />;
+    case 'youtube':
+      return <Youtube className="w-4 h-4" />;
+    case 'website':
+      return <Globe className="w-4 h-4" />;
+    default:
+      return <Link2 className="w-4 h-4" />;
+  }
+}
+
+export const Footer: React.FC<FooterProps> = ({ onOpenAdmin, onOpenTerminal, onNavigate }) => {
+  const { portfolio } = useCmsPortfolio();
+  const { savedIds } = useSavedProjects();
+  const profile = portfolio.profile;
+  const vis = profile.visibleSections;
+
+  if (profile.footerVisible === false) {
+    return null;
+  }
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navLinks = [
-    { label: 'Home', href: '#home' },
-    { label: 'About', href: '#about' },
-    { label: 'Skills', href: '#skills' },
-    { label: 'Experience', href: '#experience' },
-    { label: 'Projects', href: '#projects' },
-    { label: 'Certificates', href: '#certificates' },
-    { label: 'Education', href: '#education' },
-    { label: 'Contact', href: '#contact' }
-  ];
+  const handleOpenShortlist = () => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.pathname.startsWith('/p/') ||
+        window.location.pathname === '/privacy-policy' ||
+        window.location.pathname === '/privacy-policy/') &&
+      onNavigate
+    ) {
+      onNavigate('/#projects');
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('nexus:open-shortlist'));
+      }, 160);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('nexus:open-shortlist'));
+    document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const navLinks = [...portfolio.navigation.footerLinks]
+    .sort((a, b) => a.displayOrder - b.displayOrder)
+    .filter((l) => {
+      if (!l.visible) return false;
+      if (l.linkType === 'anchor') {
+        const key = ANCHOR_VISIBILITY_MAP[l.href];
+        if (key && !vis[key]) return false;
+      }
+      return true;
+    });
+
+  const socialItems = (profile.socialLinks && profile.socialLinks.length > 0
+    ? [...profile.socialLinks].filter((s) => s.visible).sort((a, b) => a.displayOrder - b.displayOrder)
+    : [
+        { id: 'gh', label: 'GitHub', platform: 'github' as SocialPlatform, url: profile.github, visible: true, displayOrder: 1 },
+        { id: 'li', label: 'LinkedIn', platform: 'linkedin' as SocialPlatform, url: profile.linkedin, visible: true, displayOrder: 2 },
+        { id: 'gs', label: 'Google Skills', platform: 'google_skills' as SocialPlatform, url: profile.googleSkills, visible: true, displayOrder: 3 },
+        { id: 'em', label: 'Email', platform: 'email' as SocialPlatform, url: `mailto:${profile.email}`, visible: true, displayOrder: 4 },
+      ]);
+
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const isCustomPage =
+    currentPath.startsWith('/p/') ||
+    currentPath === '/privacy-policy' ||
+    currentPath === '/privacy-policy/';
 
   return (
-    <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-[#02050e] text-slate-600 dark:text-slate-400 py-12 relative z-10">
+    <footer className="no-print border-t border-slate-200 dark:border-[var(--border-subtle)] bg-slate-100 dark:bg-[var(--bg-canvas-subtle)] text-slate-600 dark:text-slate-400 pt-12 pb-24 sm:pb-12 relative z-10">
       <div className="max-w-7xl mx-auto px-6 space-y-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-slate-200 dark:border-slate-800/60">
           <div className="space-y-1">
-            <a href="#home" className="text-lg font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-              {PERSONAL_INFO.name}
+            <a
+              href={isCustomPage ? '/' : '#home'}
+              onClick={(e) => {
+                if (isCustomPage && onNavigate) {
+                  e.preventDefault();
+                  onNavigate('/');
+                }
+              }}
+              className="text-lg font-bold text-slate-900 dark:text-white hover:text-[var(--text-accent)] transition-colors"
+            >
+              {profile.name}
             </a>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              {PERSONAL_INFO.role} · Ghaziabad, UP, India
+              {profile.footerDescription || `${profile.role} · ${profile.location}`}
             </p>
           </div>
 
-          {/* Social Icons */}
-          <div className="flex items-center gap-3">
-            <a
-              href={PERSONAL_INFO.github}
-              target="_blank"
-              rel="noreferrer"
-              className="p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700 transition-colors shadow-xs"
-              aria-label="GitHub profile"
-            >
-              <Github className="w-4 h-4" />
-            </a>
-            <a
-              href={PERSONAL_INFO.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              className="p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-slate-300 dark:hover:border-slate-700 transition-colors shadow-xs"
-              aria-label="LinkedIn profile"
-            >
-              <Linkedin className="w-4 h-4" />
-            </a>
-            <a
-              href={PERSONAL_INFO.googleSkills}
-              target="_blank"
-              rel="noreferrer"
-              className="p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-slate-300 dark:hover:border-slate-700 transition-colors shadow-xs"
-              aria-label="Google Skills Profile"
-            >
-              <Award className="w-4 h-4" />
-            </a>
-            <a
-              href={`mailto:${PERSONAL_INFO.email}`}
-              className="p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:text-violet-600 dark:hover:text-violet-400 hover:border-slate-300 dark:hover:border-slate-700 transition-colors shadow-xs"
-              aria-label="Email Shubham Bansal"
-            >
-              <Mail className="w-4 h-4" />
-            </a>
-          </div>
+          {/* Dynamic Social Icons */}
+          {profile.footerShowSocials !== false && (
+            <div className="flex flex-wrap items-center gap-3">
+              {socialItems.map((soc) => {
+                const isMail = soc.platform === 'email' || soc.url.startsWith('mailto:');
+                return (
+                  <a
+                    key={soc.id}
+                    href={soc.url}
+                    target={isMail ? undefined : '_blank'}
+                    rel={isMail ? undefined : 'noreferrer'}
+                    className="p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:text-[var(--text-accent)] hover:border-[var(--border-accent)] transition-colors shadow-xs"
+                    aria-label={soc.label}
+                    title={soc.label}
+                  >
+                    <SocialIcon platform={soc.platform} />
+                  </a>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Quick Nav Links */}
@@ -75,30 +153,98 @@ export const Footer: React.FC = () => {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {navLinks.map((link) => (
               <a
-                key={link.label}
+                key={link.id}
                 href={link.href}
-                className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors"
+                target={link.linkType === 'external' ? '_blank' : undefined}
+                rel={link.linkType === 'external' ? 'noreferrer' : undefined}
+                onClick={(e) => {
+                  if (link.linkType === 'internal_page' && onNavigate) {
+                    e.preventDefault();
+                    onNavigate(link.href);
+                  } else if (link.linkType === 'anchor' && isCustomPage && onNavigate) {
+                    e.preventDefault();
+                    onNavigate(`/${link.href.startsWith('#') ? link.href : `#${link.href}`}`);
+                  }
+                }}
+                className="text-slate-600 dark:text-slate-400 hover:text-[var(--text-accent)] transition-colors"
               >
                 {link.label}
               </a>
             ))}
           </div>
 
-          {/* Back to top button */}
-          <button
-            type="button"
-            onClick={scrollToTop}
-            className="theme-btn-secondary gap-1.5 text-xs font-medium py-1 px-2.5 rounded cursor-pointer"
-          >
-            <span>Back to top</span>
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              data-testid="footer-shortlist-btn"
+              onClick={handleOpenShortlist}
+              className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              <BookmarkCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Shortlist{savedIds.length > 0 ? ` (${savedIds.length})` : ''}</span>
+            </button>
+
+            {onOpenTerminal && (
+              <button
+                type="button"
+                data-testid="footer-terminal-btn"
+                onClick={onOpenTerminal}
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 hover:text-[var(--text-accent)] transition-colors cursor-pointer"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+                <span>Terminal</span>
+              </button>
+            )}
+
+            {onOpenAdmin && (
+              <a
+                href="/admin"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenAdmin();
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 hover:text-[var(--text-accent)] transition-colors"
+                aria-label="Owner CMS Sign In"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Owner CMS</span>
+              </a>
+            )}
+
+            {/* Back to top button */}
+            {profile.footerShowBackToTop !== false && (
+              <button
+                type="button"
+                onClick={scrollToTop}
+                className="theme-btn-secondary gap-1.5 text-xs font-medium py-1 px-2.5 rounded cursor-pointer"
+              >
+                <span>Back to top</span>
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Copyright notice */}
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-400">
-          <p>© {new Date().getFullYear()} Shubham Bansal. All rights reserved.</p>
-          <p>Engineered with React, TypeScript & Tailwind CSS</p>
+        {/* Copyright notice & Privacy Policy link */}
+        <div className="pt-4 sm:pr-48 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+            <p>{profile.footerCopyright || `© ${new Date().getFullYear()} ${profile.name}. All rights reserved.`}</p>
+            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
+            <a
+              href="/privacy-policy"
+              data-testid="footer-privacy-link"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate('/privacy-policy');
+                }
+              }}
+              className="hover:text-[var(--text-accent)] underline underline-offset-4 decoration-slate-400/60 dark:decoration-slate-600 hover:decoration-[var(--text-accent)] transition-colors"
+            >
+              Privacy Policy
+            </a>
+          </div>
+          <p>Engineered with React, TypeScript &amp; Tailwind CSS</p>
         </div>
       </div>
     </footer>

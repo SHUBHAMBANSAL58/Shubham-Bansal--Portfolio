@@ -69,7 +69,7 @@ export interface Experience {
   organization: string;
   role: string;
   period: string;
-  type: 'Internship' | 'Ambassadorship';
+  type: 'Internship' | 'Ambassadorship' | 'Full-Time' | 'Contract' | 'Leadership';
   description: string;
   responsibilities: string[];
   technologies: string[];

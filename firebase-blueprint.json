@@ -2,72 +2,35 @@
   "entities": {
     "contactMessage": {
       "title": "Contact Message",
-      "description": "Inquiries, recruiter messages, and collaboration requests submitted through the portfolio contact form",
+      "description": "Inquiries, recruiter messages, and collaboration requests submitted through the portfolio contact form and managed by the portfolio owner",
       "type": "object",
       "properties": {
-        "name": {
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 255 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "status": {
           "type": "string",
-          "maxLength": 100,
-          "description": "Full name of the sender"
+          "enum": ["unread", "read", "replied", "archived"],
+          "maxLength": 20
         },
-        "email": {
-          "type": "string",
-          "maxLength": 255,
-          "description": "Email address of the sender"
-        },
-        "subject": {
-          "type": "string",
-          "maxLength": 200,
-          "description": "Subject of the inquiry"
-        },
-        "message": {
-          "type": "string",
-          "maxLength": 3000,
-          "description": "Body content of the message"
-        },
-        "senderId": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Firebase Auth UID if authenticated, or anonymous sender ID"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when message was created"
-        }
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "subject", "message", "createdAt"]
     },
     "userProfile": {
       "title": "User Profile",
-      "description": "Recruiter and visitor profiles authenticated via Google Sign-In",
+      "description": "Authenticated user profiles via Google Sign-In",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Firebase Auth UID"
-        },
-        "email": {
-          "type": "string",
-          "maxLength": 255,
-          "description": "Primary email address"
-        },
-        "displayName": {
-          "type": "string",
-          "maxLength": 150,
-          "description": "User display name"
-        },
-        "photoURL": {
-          "type": "string",
-          "maxLength": 500,
-          "description": "Avatar photo URL"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Profile registration timestamp"
-        }
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 255 },
+        "displayName": { "type": "string", "maxLength": 150 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "createdAt"]
     },
@@ -76,20 +39,9 @@
       "description": "Live view counter tracking visitor interactions with each project",
       "type": "object",
       "properties": {
-        "projectId": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Unique identifier of the project"
-        },
-        "views": {
-          "type": "number",
-          "description": "Cumulative total number of times the project was inspected"
-        },
-        "lastViewedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of the most recent inspection"
-        }
+        "projectId": { "type": "string", "maxLength": 128 },
+        "views": { "type": "number" },
+        "lastViewedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["projectId", "views", "lastViewedAt"]
     },
@@ -98,55 +50,520 @@
       "description": "Multi-turn Gemini AI assistant chat interaction logs",
       "type": "object",
       "properties": {
-        "sessionId": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Unique identifier of the chat conversation session"
-        },
-        "role": {
-          "type": "string",
-          "maxLength": 50,
-          "description": "Selected assistant role persona"
-        },
-        "model": {
-          "type": "string",
-          "maxLength": 50,
-          "description": "Gemini model used for the conversation"
-        },
-        "messagesCount": {
-          "type": "number",
-          "description": "Total number of messages exchanged in session"
-        },
-        "lastMessageSnippet": {
-          "type": "string",
-          "maxLength": 500,
-          "description": "Snippet of last message exchanged"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp when session was last updated"
-        }
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "maxLength": 50 },
+        "model": { "type": "string", "maxLength": 50 },
+        "messagesCount": { "type": "number" },
+        "lastMessageSnippet": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["sessionId", "role", "model", "messagesCount", "updatedAt"]
+    },
+    "cmsProject": {
+      "title": "CMS Portfolio Project",
+      "description": "Portfolio project managed via Admin CMS with ownership, rich gallery, SEO, & status controls",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "image": { "type": "string", "maxLength": 1000 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "galleryImages": { "type": "array" },
+        "solution": { "type": "string", "maxLength": 2500 },
+        "myContribution": { "type": "string", "maxLength": 2500 },
+        "seoTitle": { "type": "string", "maxLength": 200 },
+        "seoDescription": { "type": "string", "maxLength": 500 },
+        "githubUrl": { "type": "string", "maxLength": 500 },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 60 },
+        "dateCompleted": { "type": "string", "maxLength": 60 },
+        "timeline": { "type": "string", "maxLength": 100 },
+        "technologies": { "type": "array" },
+        "primaryTechnologies": { "type": "array" },
+        "features": { "type": "array" },
+        "highlights": { "type": "array" },
+        "projectTypes": { "type": "array" },
+        "caseStudy": { "type": "object" },
+        "stackMetrics": { "type": "object" },
+        "previewSnippets": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "ownership": { "type": "string", "enum": ["manual", "github_synced", "hybrid"] },
+        "displayOrder": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "githubRepoName": { "type": "string", "maxLength": 150 },
+        "githubStars": { "type": "number" },
+        "githubForks": { "type": "number" },
+        "githubLanguage": { "type": "string", "maxLength": 60 },
+        "githubPushedAt": { "type": "string", "maxLength": 64 },
+        "githubUnavailable": { "type": "boolean" },
+        "sourceRecordId": { "type": "string", "maxLength": 160 },
+        "syncSource": { "type": "string", "enum": ["github", "linkedin_oauth", "linkedin_export", "manual"] },
+        "sourceState": { "type": "string", "maxLength": 40 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 64 },
+        "firstMissingAt": { "type": "string", "maxLength": 64 },
+        "missingCheckCount": { "type": "number" },
+        "archivedAt": { "type": "string", "maxLength": 64 },
+        "removalReason": { "type": "string", "maxLength": 500 },
+        "ownerManagedFields": { "type": "array" },
+        "githubSyncedFields": { "type": "array" },
+        "license": { "type": "string", "maxLength": 60 },
+        "readmeSummary": { "type": "string", "maxLength": 600 },
+        "isBaseline": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "tagline", "description", "githubUrl", "category", "status", "ownership", "displayOrder", "featured"]
+    },
+    "cmsSkill": {
+      "title": "CMS Skill Item",
+      "description": "Skill entry grouped by category",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "categoryTitle": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "level": { "type": "string", "maxLength": 80 },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "categoryTitle", "name", "description", "displayOrder", "status"]
+    },
+    "cmsExperience": {
+      "title": "CMS Experience Item",
+      "description": "Internship, job, or campus leadership record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "maxLength": 160 },
+        "period": { "type": "string", "maxLength": 100 },
+        "type": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "responsibilities": { "type": "array" },
+        "technologies": { "type": "array" },
+        "verifiedStatus": { "type": "string", "maxLength": 120 },
+        "supportingUrls": { "type": "array" },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "organization", "role", "period", "type", "description", "displayOrder", "status"]
+    },
+    "cmsEducation": {
+      "title": "CMS Education Item",
+      "description": "Academic degree and qualification entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "degree": { "type": "string", "maxLength": 200 },
+        "institution": { "type": "string", "maxLength": 200 },
+        "affiliation": { "type": "string", "maxLength": 200 },
+        "department": { "type": "string", "maxLength": 160 },
+        "academicYear": { "type": "string", "maxLength": 60 },
+        "startDate": { "type": "string", "maxLength": 60 },
+        "endDate": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "links": { "type": "array" },
+        "period": { "type": "string", "maxLength": 80 },
+        "statusLabel": { "type": "string", "maxLength": 120 },
+        "score": { "type": "string", "maxLength": 60 },
+        "highlights": { "type": "array" },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "degree", "institution", "period", "statusLabel", "displayOrder", "status"]
+    },
+    "cmsCertification": {
+      "title": "CMS Certification Item",
+      "description": "Verified industry badge or course certificate",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "issuer": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 60 },
+        "verificationUrl": { "type": "string", "maxLength": 500 },
+        "badgeUrl": { "type": "string", "maxLength": 500 },
+        "credentialId": { "type": "string", "maxLength": 160 },
+        "certificateImageUrl": { "type": "string", "maxLength": 1000 },
+        "documentUrl": { "type": "string", "maxLength": 1000 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "skillsGained": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "issuer", "description", "displayOrder", "status"]
+    },
+    "cmsAchievement": {
+      "title": "CMS Achievement Item",
+      "description": "Honors, hackathons, awards, and competitions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "issuerOrEvent": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "proofUrl": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "featured": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "issuerOrEvent", "date", "category", "description", "featured", "displayOrder", "status"]
+    },
+    "cmsLinkedinUpdate": {
+      "title": "LinkedIn Update",
+      "description": "Structured LinkedIn post or professional milestone curated via Admin CMS",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "postUrl": { "type": "string", "maxLength": 500 },
+        "title": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "publishedDate": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "relatedProjectId": { "type": "string", "maxLength": 128 },
+        "useOfficialEmbed": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "postUrl", "title", "summary", "publishedDate", "useOfficialEmbed", "featured", "displayOrder", "status"]
+    },
+    "cmsActivityEvent": {
+      "title": "Unified Activity Event",
+      "description": "Normalized chronological activity timeline event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sourceType": { "type": "string", "maxLength": 40 },
+        "verifiedSource": { "type": "boolean" },
+        "title": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "occurredAt": { "type": "string", "maxLength": 64 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["published", "hidden", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "sourceType", "verifiedSource", "title", "summary", "occurredAt", "status"]
+    },
+    "cmsGithubRepo": {
+      "title": "Synced GitHub Repository",
+      "description": "Cached GitHub REST API repository metadata with admin visibility flags",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "repoName": { "type": "string", "maxLength": 150 },
+        "fullName": { "type": "string", "maxLength": 220 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "htmlUrl": { "type": "string", "maxLength": 500 },
+        "homepageUrl": { "type": "string", "maxLength": 500 },
+        "language": { "type": "string", "maxLength": 80 },
+        "topics": { "type": "array" },
+        "stars": { "type": "number" },
+        "forks": { "type": "number" },
+        "pushedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "fork": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "unavailable": { "type": "boolean" },
+        "isLinkedToProject": { "type": "boolean" },
+        "linkedProjectId": { "type": "string", "maxLength": 128 },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "repoName", "fullName", "htmlUrl", "stars", "forks", "featured", "hidden", "unavailable", "isLinkedToProject", "lastSyncedAt"]
+    },
+    "cmsGithubSyncLog": {
+      "title": "GitHub Sync Log",
+      "description": "Audit log of server-side GitHub REST API synchronization runs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "triggeredBy": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 40 },
+        "totalRepos": { "type": "number" },
+        "newRepos": { "type": "array" },
+        "updatedRepos": { "type": "array" },
+        "unavailableRepos": { "type": "array" },
+        "rateLimitRemaining": { "type": "number" },
+        "rateLimitLimit": { "type": "number" },
+        "rateLimitReset": { "type": "string", "maxLength": 64 },
+        "etag": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 500 },
+        "syncedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "triggeredBy", "status", "totalRepos", "message", "syncedAt"]
+    },
+    "cmsSiteConfig": {
+      "title": "Portfolio Site Configuration",
+      "description": "Profile info, hero controls, social links, footer config, section visibility, SEO preferences, and resume versions",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "maxLength": 180 },
+        "bio": { "type": "string", "maxLength": 1500 },
+        "heroHeadlinePrefix": { "type": "string", "maxLength": 80 },
+        "heroFocusLabel": { "type": "string", "maxLength": 100 },
+        "heroFocusBadge": { "type": "string", "maxLength": 80 },
+        "heroFocusStack": { "type": "array" },
+        "heroShowThreeBg": { "type": "boolean" },
+        "heroCtas": { "type": "array" },
+        "announcementBanner": { "type": "object" },
+        "aboutDetailed": { "type": "array" },
+        "aboutHighlights": { "type": "array" },
+        "location": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 255 },
+        "github": { "type": "string", "maxLength": 500 },
+        "linkedin": { "type": "string", "maxLength": 500 },
+        "googleSkills": { "type": "string", "maxLength": 500 },
+        "socialLinks": { "type": "array" },
+        "contactIntro": { "type": "string", "maxLength": 1000 },
+        "contactAvailabilityNote": { "type": "string", "maxLength": 600 },
+        "footerDescription": { "type": "string", "maxLength": 500 },
+        "footerCopyright": { "type": "string", "maxLength": 200 },
+        "footerVisible": { "type": "boolean" },
+        "footerShowSocials": { "type": "boolean" },
+        "footerShowBackToTop": { "type": "boolean" },
+        "heroImage": { "type": "string", "maxLength": 1000 },
+        "stats": { "type": "array" },
+        "visibleSections": { "type": "object" },
+        "seededCollections": { "type": "array" },
+        "suppressedIds": { "type": "object" },
+        "seoTitle": { "type": "string", "maxLength": 200 },
+        "seoDescription": { "type": "string", "maxLength": 500 },
+        "resumeUrl": { "type": "string", "maxLength": 1000 },
+        "resumeFilename": { "type": "string", "maxLength": 200 },
+        "resumeUpdatedAt": { "type": "string", "maxLength": 64 },
+        "resumeSizeBytes": { "type": "number" },
+        "resumeVisible": { "type": "boolean" },
+        "resumeAssetId": { "type": "string", "maxLength": 128 },
+        "resumeVersions": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["name", "tagline", "role", "bio", "location", "email", "github", "linkedin", "visibleSections"]
+    },
+    "cmsDesignSettings": {
+      "title": "Design Settings",
+      "description": "Global palette, typography, border radius, density, and motion configuration",
+      "type": "object",
+      "properties": {
+        "primaryColor": { "type": "string", "maxLength": 32 },
+        "secondaryColor": { "type": "string", "maxLength": 32 },
+        "accentColor": { "type": "string", "maxLength": 32 },
+        "defaultTheme": { "type": "string", "enum": ["dark", "light"] },
+        "cardRadius": { "type": "string", "enum": ["sharp", "medium", "rounded"] },
+        "cardStyle": { "type": "string", "enum": ["glass", "solid", "bordered"] },
+        "fontFamily": { "type": "string", "maxLength": 60 },
+        "headingFont": { "type": "string", "maxLength": 60 },
+        "fontScale": { "type": "string", "enum": ["compact", "standard", "comfortable"] },
+        "spacingDensity": { "type": "string", "enum": ["compact", "normal", "spacious"] },
+        "buttonStyle": { "type": "string", "enum": ["rounded", "square", "pill"] },
+        "disableHeavyAnimations": { "type": "boolean" },
+        "enableThreeBackground": { "type": "boolean" },
+        "animationIntensity": { "type": "string", "enum": ["full", "balanced", "minimal", "off"] },
+        "backgroundMode": { "type": "string", "enum": ["cosmic", "aurora", "neural", "geometry", "grid", "holographic", "obsidian", "minimal"] },
+        "threeScenePreset": { "type": "string", "enum": ["orbital_core", "neural_lattice", "prism_monolith"] },
+        "auroraIntensity": { "type": "number" },
+        "particleIntensity": { "type": "number" },
+        "showBackgroundGrid": { "type": "boolean" },
+        "enableCursorLighting": { "type": "boolean" },
+        "enableCardTilt": { "type": "boolean" },
+        "enableScrollEffects": { "type": "boolean" },
+        "presetId": { "type": "string", "maxLength": 48 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["primaryColor", "secondaryColor", "accentColor", "defaultTheme", "cardRadius", "fontFamily", "buttonStyle"]
+    },
+    "cmsNavigation": {
+      "title": "Navigation Configuration",
+      "description": "Header & Footer menu links, ordering, dropdown grouping, and visibility",
+      "type": "object",
+      "properties": {
+        "headerLinks": { "type": "array" },
+        "footerLinks": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["headerLinks", "footerLinks"]
+    },
+    "cmsPage": {
+      "title": "Portfolio Page",
+      "description": "Dynamic portfolio pages managed by Owner Control System",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "seoTitle": { "type": "string", "maxLength": 200 },
+        "seoDescription": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "isHome": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "slug", "title", "status", "displayOrder"]
+    },
+    "cmsSection": {
+      "title": "Portfolio Section Block",
+      "description": "Schema-validated modular section block inside a portfolio page",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "pageSlug": { "type": "string", "maxLength": 80 },
+        "blockType": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "galleryUrls": { "type": "array" },
+        "ctaLabel": { "type": "string", "maxLength": 80 },
+        "ctaUrl": { "type": "string", "maxLength": 500 },
+        "secondaryCtaLabel": { "type": "string", "maxLength": 80 },
+        "secondaryCtaUrl": { "type": "string", "maxLength": 500 },
+        "items": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published", "hidden", "archived"] },
+        "displayOrder": { "type": "number" },
+        "isCoreSection": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "pageSlug", "blockType", "title", "status", "displayOrder"]
+    },
+    "cmsRecycleBin": {
+      "title": "Recycle Bin Entry",
+      "description": "Soft-deleted CMS records retained for owner recovery before permanent deletion",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "originalCollection": { "type": "string", "maxLength": 80 },
+        "collectionKey": { "type": "string", "maxLength": 80 },
+        "originalId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "deletedAt": { "type": "string", "maxLength": 64 },
+        "deletedBy": { "type": "string", "maxLength": 255 },
+        "payload": { "type": "object" }
+      },
+      "required": ["id", "originalCollection", "collectionKey", "originalId", "title", "deletedAt", "deletedBy", "payload"]
+    },
+    "cmsAuditLog": {
+      "title": "Owner Audit Log Entry",
+      "description": "Private audit history of administrative CMS actions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 255 },
+        "actionType": { "type": "string", "maxLength": 40 },
+        "targetCollection": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetLabel": { "type": "string", "maxLength": 240 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["success", "error"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "actorEmail", "actionType", "targetCollection", "targetId", "targetLabel", "summary", "status", "createdAt"]
+    },
+    "cmsSnapshot": {
+      "title": "CMS Backup Snapshot",
+      "description": "Admin-only versioned backup snapshot of portfolio content",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 160 },
+        "createdBy": { "type": "string", "maxLength": 255 },
+        "itemCount": { "type": "number" },
+        "snapshotData": { "type": "object" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "label", "createdBy", "itemCount", "snapshotData", "createdAt"]
+    },
+    "cmsIntegrationConfig": {
+      "title": "Integration Sync Policy Configuration",
+      "description": "Admin-only autonomous GitHub and LinkedIn synchronization rules and safety thresholds",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "githubUsername": { "type": "string", "maxLength": 80 },
+        "autoImportGithubProjects": { "type": "boolean" },
+        "autoPublishGithubProjects": { "type": "boolean" },
+        "autoUnpublishUnmatchedSourceRecords": { "type": "boolean" },
+        "includeForks": { "type": "boolean" },
+        "includeArchived": { "type": "boolean" },
+        "includeWithoutDescription": { "type": "boolean" },
+        "topicAllowlist": { "type": "array" },
+        "excludedRepos": { "type": "array" },
+        "featuredRepos": { "type": "array" },
+        "scheduleInterval": { "type": "string", "enum": ["manual", "6h", "12h", "daily"] },
+        "missingChecksThreshold": { "type": "number" },
+        "gracePeriodDays": { "type": "number" },
+        "retentionDays": { "type": "number" },
+        "fetchReadmeMetadata": { "type": "boolean" },
+        "lastGithubAutoCheckAt": { "type": "string", "maxLength": 64 },
+        "lastLinkedinCheckAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id", "githubUsername", "autoImportGithubProjects", "autoPublishGithubProjects",
+        "autoUnpublishUnmatchedSourceRecords", "includeForks", "includeArchived",
+        "includeWithoutDescription", "scheduleInterval", "missingChecksThreshold",
+        "gracePeriodDays", "retentionDays"
+      ]
+    },
+    "cmsSyncNotification": {
+      "title": "Owner Sync Notification",
+      "description": "Actionable synchronization alert stored for the portfolio owner",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "enum": ["github", "linkedin", "system"] },
+        "severity": { "type": "string", "enum": ["info", "warning", "error"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 600 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "source", "severity", "category", "title", "message", "read", "createdAt"]
     }
   },
   "firestore": {
-    "/contactMessages/{messageId}": {
-      "schema": "contactMessage",
-      "description": "Collection of contact inquiries submitted by recruiters and portfolio visitors"
-    },
-    "/users/{userId}": {
-      "schema": "userProfile",
-      "description": "Collection of authenticated user profiles"
-    },
-    "/projectViews/{projectId}": {
-      "schema": "projectView",
-      "description": "Live project view counters publicly displayable to visitors"
-    },
-    "/chatSessions/{sessionId}": {
-      "schema": "chatSession",
-      "description": "Telemetry and summaries of multi-turn AI assistant chat sessions"
-    }
+    "/contactMessages/{messageId}": { "schema": "contactMessage", "description": "Visitor contact submissions & owner inbox status management" },
+    "/users/{userId}": { "schema": "userProfile", "description": "Authenticated user profiles" },
+    "/projectViews/{projectId}": { "schema": "projectView", "description": "Public project view counters" },
+    "/chatSessions/{sessionId}": { "schema": "chatSession", "description": "AI assistant chat session summaries" },
+    "/cmsProjects/{projectId}": { "schema": "cmsProject", "description": "Portfolio projects managed via Admin CMS" },
+    "/cmsSkills/{skillId}": { "schema": "cmsSkill", "description": "Portfolio technical skills managed via Admin CMS" },
+    "/cmsExperiences/{expId}": { "schema": "cmsExperience", "description": "Internships & experience managed via Admin CMS" },
+    "/cmsEducation/{eduId}": { "schema": "cmsEducation", "description": "Academic background managed via Admin CMS" },
+    "/cmsCertifications/{certId}": { "schema": "cmsCertification", "description": "Certifications & badges managed via Admin CMS" },
+    "/cmsAchievements/{achievementId}": { "schema": "cmsAchievement", "description": "Honors & achievements managed via Admin CMS" },
+    "/cmsLinkedinUpdates/{postId}": { "schema": "cmsLinkedinUpdate", "description": "LinkedIn posts & updates managed via Admin CMS" },
+    "/cmsActivityFeed/{activityId}": { "schema": "cmsActivityEvent", "description": "Unified normalized engineering activity feed" },
+    "/cmsGithubRepos/{repoId}": { "schema": "cmsGithubRepo", "description": "Cached GitHub repositories with visibility & link flags" },
+    "/cmsGithubSyncLogs/{logId}": { "schema": "cmsGithubSyncLog", "description": "GitHub synchronization run logs" },
+    "/cmsSiteConfig/{configId}": { "schema": "cmsSiteConfig", "description": "Profile, social links, section visibility, and SEO settings" },
+    "/cmsDesignSettings/{designId}": { "schema": "cmsDesignSettings", "description": "Design Control Center palette, font, radius, and animation preferences" },
+    "/cmsNavigation/{navId}": { "schema": "cmsNavigation", "description": "Header and footer navigation configuration" },
+    "/cmsPages/{pageId}": { "schema": "cmsPage", "description": "Dynamic portfolio pages" },
+    "/cmsSections/{sectionId}": { "schema": "cmsSection", "description": "Schema-validated modular page sections" },
+    "/cmsRecycleBin/{itemId}": { "schema": "cmsRecycleBin", "description": "Owner-only soft-deleted items awaiting recovery or permanent purge" },
+    "/cmsAuditLogs/{logId}": { "schema": "cmsAuditLog", "description": "Owner-only CMS mutation audit history" },
+    "/cmsSnapshots/{snapshotId}": { "schema": "cmsSnapshot", "description": "Private owner backup snapshots" },
+    "/cmsIntegrationConfig/{configId}": { "schema": "cmsIntegrationConfig", "description": "Owner-only autonomous synchronization configuration" },
+    "/cmsSyncNotifications/{notifId}": { "schema": "cmsSyncNotification", "description": "Owner-only synchronization alerts and status notifications" }
   }
 }

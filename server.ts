@@ -1,14 +1,53 @@
 import express, { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
+import fs from 'fs/promises';
+import { existsSync } from 'fs';
 import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import * as dotenv from 'dotenv';
-import { optionalAuth, AuthRequest } from './src/middleware/auth.ts';
+import { optionalAuth, requireAdmin, AuthRequest } from './src/middleware/auth.ts';
 import { db, createPool } from './src/db/index.ts';
 import { contactMessages, users } from './src/db/schema.ts';
-import { executeGeminiChat, ChatRole, GeminiModelId } from './src/lib/gemini.ts';
+import {
+  executeGeminiChat,
+  executeAdminAiPolish,
+  executeAdminAiCopilot,
+  executeAdminAiDesignSuggest,
+  executeAdminAiProjectDraft,
+  ChatRole,
+  GeminiModelId,
+} from './src/lib/gemini.ts';
 import { SlidingWindowRateLimiter } from './src/utils/rateLimiter.ts';
+import {
+  syncGithubRepositories,
+  getGithubSyncDiagnostics,
+  getServerSyncEnvDefaults,
+} from './src/lib/githubSync.ts';
+import {
+  LINKEDIN_SESSION_COOKIE,
+  LINKEDIN_STATE_COOKIE,
+  buildLinkedinAuthorizeUrl,
+  consumeLinkedinOAuthState,
+  createLinkedinOAuthState,
+  deleteLinkedinSession,
+  exchangeLinkedinCode,
+  getLinkedinStatus,
+  isAllowedOrigin,
+  parseCookieHeader,
+  previewLinkedinExportUpload,
+  renderLinkedinCallbackHtml,
+  runPermittedLinkedinSync,
+  saveLinkedinSession,
+} from './src/lib/linkedinSync.ts';
+import {
+  MAX_RESUME_PDF_BYTES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  decodeBase64Payload,
+  isPdfMagicBytes,
+  detectSafeImageExtension,
+  sanitizeFilename,
+} from './src/lib/uploadValidation.ts';
 
 dotenv.config();
 
@@ -16,13 +55,20 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isProduction = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT) || 3000;
+const STORAGE_DIR = path.resolve(__dirname, 'storage');
+const CUSTOM_RESUME_PATH = path.join(STORAGE_DIR, 'custom-resume.pdf');
+const DEFAULT_RESUME_PATH = path.resolve(__dirname, 'public', 'Shubham_Bansal_Resume.pdf');
 
 const chatLimiter = new SlidingWindowRateLimiter(30, 60_000);
 const contactLimiter = new SlidingWindowRateLimiter(15, 60_000);
+const adminActionLimiter = new SlidingWindowRateLimiter(30, 60_000);
 
 function validateRuntimeConfig() {
   if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.trim() === '') {
     console.info('[startup] GEMINI_API_KEY not set — /api/chat will serve grounded portfolio fallback responses.');
+  }
+  if (!process.env.GITHUB_TOKEN || process.env.GITHUB_TOKEN.trim() === '') {
+    console.info('[startup] GITHUB_TOKEN not set — GitHub sync uses unauthenticated REST API with ETag caching (60 req/hr).');
   }
   if (process.env.SQL_HOST && (!process.env.SQL_USER || !process.env.SQL_DB_NAME)) {
     console.warn('[startup] SQL_HOST is set without SQL_USER or SQL_DB_NAME; Cloud SQL persistence may fail.');
@@ -37,9 +83,16 @@ function getClientKey(req: Request): string {
   return req.ip || req.socket.remoteAddress || 'unknown';
 }
 
+async function ensureStorageDir() {
+  await fs.mkdir(STORAGE_DIR, { recursive: true });
+}
+
 async function startServer() {
   validateRuntimeConfig();
+  await ensureStorageDir().catch((err) => console.warn('[startup] storage dir init warning:', err));
+
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -51,22 +104,484 @@ async function startServer() {
     if (req.path.startsWith('/api/')) {
       res.setHeader('Cache-Control', 'no-store');
     }
+    if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
     next();
   });
 
+  // Upload endpoints accept up to 3mb base64-encoded JSON payloads and require verified Owner Admin token
+  app.post(
+    '/api/admin/resume/upload',
+    express.json({ limit: '3mb' }),
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const rate = adminActionLimiter.check(getClientKey(req));
+        if (!rate.allowed) {
+          return res.status(429).json({ error: 'Too many admin upload requests.' });
+        }
+        const { filename, contentBase64 } = req.body ?? {};
+        if (typeof contentBase64 !== 'string') {
+          return res.status(400).json({ error: 'Missing PDF content payload.' });
+        }
+        const bytes = decodeBase64Payload(contentBase64);
+        if (!bytes || bytes.byteLength === 0) {
+          return res.status(400).json({ error: 'Invalid base64 PDF payload.' });
+        }
+        if (bytes.byteLength > MAX_RESUME_PDF_BYTES) {
+          return res.status(413).json({ error: 'PDF exceeds 2 MB free-tier upload limit.' });
+        }
+        if (!isPdfMagicBytes(bytes)) {
+          return res.status(400).json({ error: 'File signature check failed: only valid PDF files are accepted.' });
+        }
+
+        await ensureStorageDir();
+        await fs.writeFile(CUSTOM_RESUME_PATH, bytes);
+        const safeName = sanitizeFilename(typeof filename === 'string' ? filename : 'Shubham_Bansal_Resume', 'pdf');
+
+        return res.status(201).json({
+          success: true,
+          resumeUrl: `/api/resume/current?v=${Date.now()}`,
+          filename: safeName,
+          sizeBytes: bytes.byteLength,
+          uploadedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.error('Resume upload failed:', err);
+        return res.status(500).json({ error: 'Failed to store uploaded resume PDF.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/media/upload',
+    express.json({ limit: '2mb' }),
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const rate = adminActionLimiter.check(getClientKey(req));
+        if (!rate.allowed) {
+          return res.status(429).json({ error: 'Too many admin media uploads.' });
+        }
+        const { filename, contentBase64 } = req.body ?? {};
+        if (typeof contentBase64 !== 'string') {
+          return res.status(400).json({ error: 'Missing image payload.' });
+        }
+        const bytes = decodeBase64Payload(contentBase64);
+        if (!bytes || bytes.byteLength === 0) {
+          return res.status(400).json({ error: 'Invalid base64 image payload.' });
+        }
+        if (bytes.byteLength > MAX_IMAGE_UPLOAD_BYTES) {
+          return res.status(413).json({ error: 'Image exceeds 1 MB safe upload limit.' });
+        }
+        const ext = detectSafeImageExtension(bytes);
+        if (!ext) {
+          return res.status(400).json({ error: 'Only verified PNG, JPEG, or WebP images are permitted.' });
+        }
+
+        await ensureStorageDir();
+        const safeName = `${Date.now()}_${sanitizeFilename(typeof filename === 'string' ? filename : 'asset', ext)}`;
+        await fs.writeFile(path.join(STORAGE_DIR, safeName), bytes);
+
+        return res.status(201).json({
+          success: true,
+          url: `/api/uploads/${encodeURIComponent(safeName)}`,
+          filename: safeName,
+          sizeBytes: bytes.byteLength,
+        });
+      } catch (err) {
+        console.error('Image upload failed:', err);
+        return res.status(500).json({ error: 'Failed to store uploaded image.' });
+      }
+    }
+  );
+
   app.use(express.json({ limit: '64kb' }));
 
-  // API Health Check
+  // Serve uploaded resume or verified baseline fallback
+  app.get('/api/resume/current', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename="Shubham_Bansal_Resume.pdf"');
+    if (existsSync(CUSTOM_RESUME_PATH)) {
+      return res.sendFile(CUSTOM_RESUME_PATH);
+    }
+    return res.sendFile(DEFAULT_RESUME_PATH);
+  });
+
+  app.delete('/api/admin/resume/custom', requireAdmin, async (_req: AuthRequest, res: Response) => {
+    try {
+      if (existsSync(CUSTOM_RESUME_PATH)) {
+        await fs.unlink(CUSTOM_RESUME_PATH);
+      }
+      return res.json({
+        success: true,
+        resumeUrl: '/Shubham_Bansal_Resume.pdf',
+        message: 'Reverted active resume to default bundle PDF.',
+      });
+    } catch (err) {
+      console.error('Failed to revert resume PDF:', err);
+      return res.status(500).json({ error: 'Failed to remove custom uploaded resume.' });
+    }
+  });
+
+  app.get('/api/uploads/:filename', (req: Request, res: Response) => {
+    const raw = String(req.params.filename || '');
+    if (!/^[0-9]+_[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(raw)) {
+      return res.status(404).json({ error: 'Upload not found.' });
+    }
+    const target = path.resolve(STORAGE_DIR, raw);
+    if (!target.startsWith(STORAGE_DIR + path.sep) || !existsSync(target)) {
+      return res.status(404).json({ error: 'Upload not found.' });
+    }
+    return res.sendFile(target);
+  });
+
+  // Optional Persistent Asset Commit to GitHub Repo (zero-cost CDN alternative when GITHUB_TOKEN is configured)
+  app.post(
+    '/api/admin/github/commit-asset',
+    express.json({ limit: '3mb' }),
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const rate = adminActionLimiter.check(getClientKey(req));
+        if (!rate.allowed) {
+          return res.status(429).json({ error: 'Too many asset upload requests.' });
+        }
+
+        const token = process.env.GITHUB_TOKEN?.trim();
+        if (!token) {
+          return res.status(501).json({
+            error:
+              'GITHUB_TOKEN is not configured on the server. Use an external persistent PDF/Image URL or add GITHUB_TOKEN in server environment variables.',
+            configured: false,
+          });
+        }
+
+        const { filename, contentBase64, folder, commitMessage } = req.body ?? {};
+        if (typeof contentBase64 !== 'string') {
+          return res.status(400).json({ error: 'Missing file contentBase64 payload.' });
+        }
+
+        const bytes = decodeBase64Payload(contentBase64);
+        if (!bytes || bytes.byteLength === 0) {
+          return res.status(400).json({ error: 'Invalid base64 payload.' });
+        }
+
+        let ext: string | null = null;
+        if (isPdfMagicBytes(bytes)) {
+          if (bytes.byteLength > MAX_RESUME_PDF_BYTES) {
+            return res.status(413).json({ error: 'PDF exceeds 2 MB size limit.' });
+          }
+          ext = 'pdf';
+        } else {
+          const imgExt = detectSafeImageExtension(bytes);
+          if (imgExt) {
+            if (bytes.byteLength > MAX_IMAGE_UPLOAD_BYTES) {
+              return res.status(413).json({ error: 'Image exceeds 1 MB size limit.' });
+            }
+            ext = imgExt;
+          }
+        }
+
+        if (!ext) {
+          return res.status(400).json({ error: 'Only verified PDF, PNG, JPEG, or WebP files are allowed.' });
+        }
+
+        const safeFolder = folder === 'resume' ? 'public/uploads/resume' : 'public/uploads/media';
+        const safeName = `${Date.now()}_${sanitizeFilename(typeof filename === 'string' ? filename : 'asset', ext)}`;
+        const repoPath = `${safeFolder}/${safeName}`;
+        const repoFull = (process.env.GITHUB_ASSETS_REPO || 'SHUBHAMBANSAL58/Shubham-Bansal--Portfolio').trim();
+        const branch = (process.env.GITHUB_ASSETS_BRANCH || 'main').trim();
+
+        const apiUrl = `https://api.github.com/repos/${repoFull}/contents/${repoPath}`;
+        const ghRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'User-Agent': 'Shubham-Bansal-Portfolio-CMS',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message:
+              typeof commitMessage === 'string' && commitMessage.trim()
+                ? commitMessage.trim().slice(0, 140)
+                : `chore(cms): upload ${safeName}`,
+            content: Buffer.from(bytes).toString('base64'),
+            branch,
+          }),
+        });
+
+        const ghData = (await ghRes.json().catch(() => ({}))) as {
+          content?: { download_url?: string; html_url?: string; sha?: string };
+          message?: string;
+        };
+        if (!ghRes.ok || !ghData.content?.download_url) {
+          return res.status(502).json({
+            error: `GitHub asset commit failed: ${ghData.message || ghRes.statusText}`,
+          });
+        }
+
+        const rawUrl = ghData.content.download_url;
+        const verifyRes = await fetch(rawUrl, { method: 'HEAD' }).catch(() => null);
+        const verifiedAccessible = Boolean(verifyRes && verifyRes.ok);
+
+        return res.status(201).json({
+          success: true,
+          url: rawUrl,
+          htmlUrl: ghData.content.html_url || rawUrl,
+          filename: safeName,
+          sizeBytes: bytes.byteLength,
+          verifiedAccessible,
+          uploadedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.error('GitHub commit asset failed:', err);
+        return res.status(500).json({ error: 'Failed to commit asset to GitHub repository.' });
+      }
+    }
+  );
+
+  // API Health Check (exposes only boolean readiness, never secrets)
   app.get('/api/health', (_req: Request, res: Response) => {
+    const ghDiag = getGithubSyncDiagnostics();
     res.json({
       status: 'ok',
       service: 'Shubham Bansal Portfolio API',
       cloudSql: Boolean(process.env.SQL_HOST),
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      githubTokenConfigured: ghDiag.usingToken,
+      githubAssetUploadSupported: Boolean(process.env.GITHUB_TOKEN),
+      githubLastSyncedAt: ghDiag.lastSyncedAt,
+      githubRateRemaining: ghDiag.rateLimitRemaining,
+      linkedinApiConfigured: Boolean(process.env.LINKEDIN_ACCESS_TOKEN),
+      localDiskPersistent: false,
       rateLimiting: true,
       securityHeaders: true,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
+  });
+
+  // Cached Official GitHub Repositories Endpoint (Zero-Spam TTL + ETag Cache)
+  app.get('/api/github/repos', async (_req: Request, res: Response) => {
+    const result = await syncGithubRepositories({ force: false, triggeredBy: 'public-visitor-cache' });
+    return res.json(result);
+  });
+
+  // Owner-Only Manual GitHub Synchronization Trigger (Full pagination + completeness metadata)
+  app.post('/api/admin/github/sync', requireAdmin, async (req: AuthRequest, res: Response) => {
+    const rate = adminActionLimiter.check(getClientKey(req));
+    if (!rate.allowed) {
+      return res.status(429).json({ error: 'Too many manual sync requests. Wait a moment before retrying.' });
+    }
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : undefined;
+    const fetchReadmes = Boolean(req.body?.fetchReadmes);
+    const result = await syncGithubRepositories({
+      force: true,
+      username,
+      fetchReadmes,
+      triggeredBy: req.user?.email || 'owner-admin',
+    });
+    return res.json(result);
+  });
+
+  app.get('/api/admin/github/diagnostics', requireAdmin, (_req: AuthRequest, res: Response) => {
+    return res.json(getGithubSyncDiagnostics());
+  });
+
+  app.get('/api/admin/integrations/env-defaults', requireAdmin, (_req: AuthRequest, res: Response) => {
+    return res.json(getServerSyncEnvDefaults());
+  });
+
+  // Honest LinkedIn Integration Capability Status & OAuth 2.0 Popup Flow
+  const LI_STATE_COOKIE_OPTS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/auth/linkedin/callback',
+  };
+  const LI_SESSION_COOKIE_OPTS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/',
+  };
+
+  app.get('/api/admin/linkedin/status', requireAdmin, (req: AuthRequest, res: Response) => {
+    const cookies = parseCookieHeader(req.headers.cookie);
+    return res.json(getLinkedinStatus(cookies[LINKEDIN_SESSION_COOKIE]));
+  });
+
+  app.get('/api/admin/linkedin/oauth/url', requireAdmin, (_req: AuthRequest, res: Response) => {
+    const { state, nonce } = createLinkedinOAuthState();
+    const authUrl = buildLinkedinAuthorizeUrl(state);
+    if (!authUrl) {
+      return res.status(501).json({
+        error:
+          'LINKEDIN_CLIENT_ID is not configured on the server. Add LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET in environment secrets, or use Official Export CSV/JSON Import (Alternative B).',
+      });
+    }
+    res.cookie(LINKEDIN_STATE_COOKIE, nonce, {
+      ...LI_STATE_COOKIE_OPTS,
+      maxAge: 10 * 60 * 1000,
+    });
+    return res.json({ url: authUrl });
+  });
+
+  app.get(['/auth/linkedin/callback', '/auth/linkedin/callback/'], async (req: Request, res: Response) => {
+    const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
+    const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+    const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const stateNonce = cookies[LINKEDIN_STATE_COOKIE];
+
+    res.clearCookie(LINKEDIN_STATE_COOKIE, LI_STATE_COOKIE_OPTS);
+
+    if (error || !code || !consumeLinkedinOAuthState(state, stateNonce)) {
+      return res
+        .status(400)
+        .type('html')
+        .send(renderLinkedinCallbackHtml(false, error || 'Invalid or expired OAuth state'));
+    }
+
+    try {
+      const exchanged = await exchangeLinkedinCode(code);
+      const sessionId = saveLinkedinSession(
+        {
+          accessToken: exchanged.accessToken,
+          scopes: exchanged.scopes,
+          profile: exchanged.profile,
+        },
+        exchanged.expiresInSec
+      );
+      res.cookie(LINKEDIN_SESSION_COOKIE, sessionId, {
+        ...LI_SESSION_COOKIE_OPTS,
+        maxAge: Math.min(7 * 24 * 60 * 60, exchanged.expiresInSec) * 1000,
+      });
+      return res.type('html').send(renderLinkedinCallbackHtml(true));
+    } catch (err) {
+      console.error('LinkedIn OAuth callback error:', err instanceof Error ? err.message : 'Unknown error');
+      return res
+        .status(500)
+        .type('html')
+        .send(renderLinkedinCallbackHtml(false, 'LinkedIn token exchange failed'));
+    }
+  });
+
+  app.post('/api/admin/linkedin/disconnect', requireAdmin, (req: AuthRequest, res: Response) => {
+    if (!isAllowedOrigin(req.headers.origin)) {
+      return res.status(403).json({ error: 'Forbidden origin' });
+    }
+    const cookies = parseCookieHeader(req.headers.cookie);
+    deleteLinkedinSession(cookies[LINKEDIN_SESSION_COOKIE]);
+    res.clearCookie(LINKEDIN_SESSION_COOKIE, LI_SESSION_COOKIE_OPTS);
+    return res.json({ ok: true });
+  });
+
+  app.post('/api/admin/linkedin/sync', requireAdmin, async (req: AuthRequest, res: Response) => {
+    const rate = adminActionLimiter.check(getClientKey(req));
+    if (!rate.allowed) {
+      return res.status(429).json({ error: 'Too many LinkedIn sync requests.' });
+    }
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const result = await runPermittedLinkedinSync(cookies[LINKEDIN_SESSION_COOKIE]);
+    return res.json(result);
+  });
+
+  // Official LinkedIn Account Data Export (CSV / JSON) Server Validation & Preview
+  app.post(
+    '/api/admin/linkedin/import/preview',
+    express.json({ limit: '2.5mb' }),
+    requireAdmin,
+    (req: AuthRequest, res: Response) => {
+      const { filename, content, existingExperiences, existingCertifications } = req.body ?? {};
+      if (typeof filename !== 'string' || typeof content !== 'string') {
+        return res.status(400).json({ error: 'Both filename and file content are required.' });
+      }
+      const preview = previewLinkedinExportUpload({
+        filename: filename.slice(0, 160),
+        content,
+        existingExperiences,
+        existingCertifications,
+      });
+      return res.json(preview);
+    }
+  );
+
+  // Owner-Only AI Copy Polish Helper (Server-side Gemini + Free-Tier Fallback)
+  app.post('/api/admin/ai/polish', requireAdmin, async (req: AuthRequest, res: Response) => {
+    const rate = adminActionLimiter.check(getClientKey(req));
+    if (!rate.allowed) {
+      return res.status(429).json({ error: 'Too many AI polish requests.' });
+    }
+    const { contentType, title, draftText, technologies } = req.body ?? {};
+    const validTypes = ['project', 'linkedin', 'achievement', 'bio'];
+    const safeType = validTypes.includes(contentType) ? contentType : 'project';
+    if (typeof draftText !== 'string' && typeof title !== 'string') {
+      return res.status(400).json({ error: 'Title or draft text is required.' });
+    }
+    const result = await executeAdminAiPolish({
+      contentType: safeType,
+      title: typeof title === 'string' ? title : '',
+      draftText: typeof draftText === 'string' ? draftText : '',
+      technologies: Array.isArray(technologies) ? technologies.map(String) : [],
+    });
+    return res.json(result);
+  });
+
+  // Owner-Only AI Portfolio Copilot (Read-Only Advisory Drafts)
+  app.post('/api/admin/ai/copilot', requireAdmin, async (req: AuthRequest, res: Response) => {
+    const rate = adminActionLimiter.check(getClientKey(req));
+    if (!rate.allowed) {
+      return res.status(429).json({ error: 'Too many AI copilot requests.' });
+    }
+    const { question, portfolioSummary, auditSummary } = req.body ?? {};
+    if (typeof question !== 'string' || !question.trim()) {
+      return res.status(400).json({ error: 'A copilot prompt or question is required.' });
+    }
+    const result = await executeAdminAiCopilot({
+      question,
+      portfolioSummary: typeof portfolioSummary === 'string' ? portfolioSummary : '',
+      auditSummary: typeof auditSummary === 'string' ? auditSummary : '',
+    });
+    return res.json(result);
+  });
+
+  // Owner-Only AI Design Token Assistant (Natural Language -> Safe Theme Patch)
+  app.post('/api/admin/ai/design-suggest', requireAdmin, async (req: AuthRequest, res: Response) => {
+    const rate = adminActionLimiter.check(getClientKey(req));
+    if (!rate.allowed) {
+      return res.status(429).json({ error: 'Too many AI design requests.' });
+    }
+    const { prompt, currentDesign } = req.body ?? {};
+    if (typeof prompt !== 'string' || !prompt.trim()) {
+      return res.status(400).json({ error: 'A design prompt is required.' });
+    }
+    const result = await executeAdminAiDesignSuggest({
+      prompt,
+      currentDesign,
+    });
+    return res.json(result);
+  });
+
+  // Owner-Only AI Case Study & SEO Draft Generator for Projects
+  app.post('/api/admin/ai/project-draft', requireAdmin, async (req: AuthRequest, res: Response) => {
+    const rate = adminActionLimiter.check(getClientKey(req));
+    if (!rate.allowed) {
+      return res.status(429).json({ error: 'Too many AI project draft requests.' });
+    }
+    const { title, githubUrl, technologies, rawNotes } = req.body ?? {};
+    if (typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ error: 'Project title is required.' });
+    }
+    const result = await executeAdminAiProjectDraft({
+      title,
+      githubUrl: typeof githubUrl === 'string' ? githubUrl : undefined,
+      technologies: Array.isArray(technologies) ? technologies.map(String) : [],
+      rawNotes: typeof rawNotes === 'string' ? rawNotes : undefined,
+    });
+    return res.json(result);
   });
 
   // Multi-Turn Gemini AI Chatbot with Role Selection & Google Search Grounding
@@ -80,7 +595,7 @@ async function startServer() {
         });
       }
 
-      const { messages, role, model, enableSearch } = req.body ?? {};
+      const { messages, role, model, enableSearch, portfolioSummary } = req.body ?? {};
 
       if (!Array.isArray(messages) || messages.length === 0) {
         return res.status(400).json({ error: 'Messages array with at least one message is required.' });
@@ -104,21 +619,33 @@ async function startServer() {
         return res.status(400).json({ error: 'At least one non-empty valid chat message is required.' });
       }
 
-      const allowedRoles: ChatRole[] = ['portfolio_guide', 'technical_architect', 'fast_qa'];
+      const allowedRoles: ChatRole[] = [
+        'portfolio_guide',
+        'recruiter_assistant',
+        'technical_architect',
+        'project_specialist',
+        'fast_qa',
+      ];
       const safeRole: ChatRole = allowedRoles.includes(role as ChatRole)
         ? (role as ChatRole)
         : 'portfolio_guide';
 
-      const allowedModels: GeminiModelId[] = ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-4-argon'];
+      const allowedModels: GeminiModelId[] = [
+        'gemini-4-hydrogen',
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash',
+        'gemini-3.1-flash-lite',
+      ];
       const safeModel: GeminiModelId = allowedModels.includes(model as GeminiModelId)
         ? (model as GeminiModelId)
-        : 'gemini-3.8-flash';
+        : 'gemini-4-hydrogen';
 
       const result = await executeGeminiChat({
         messages: sanitizedMessages,
         role: safeRole,
         model: safeModel,
         enableSearch: enableSearch !== false,
+        additionalPortfolioContext: typeof portfolioSummary === 'string' ? portfolioSummary : undefined,
       });
 
       return res.json(result);
@@ -171,7 +698,6 @@ async function startServer() {
 
       let dbUserId: number | null = null;
 
-      // If sender is authenticated via Firebase Auth, link to PostgreSQL users table
       if (req.user?.uid && req.user?.email) {
         try {
           const userResult = await db.insert(users)
@@ -192,7 +718,6 @@ async function startServer() {
         }
       }
 
-      // Insert sanitized contact message into PostgreSQL
       const inserted = await db.insert(contactMessages)
         .values({
           name: trimmedName.slice(0, 100),
@@ -219,18 +744,57 @@ async function startServer() {
     }
   });
 
+  // Dynamic XML Sitemap (excludes private /admin route)
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const rawBaseUrl =
+      (process.env.APP_URL && process.env.APP_URL.trim().replace(/\/$/, '')) ||
+      `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const baseUrl = rawBaseUrl
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const today = new Date().toISOString().slice(0, 10);
+    const anchors = [
+      '',
+      '#about',
+      '#skills',
+      '#experience',
+      '#projects',
+      '#achievements',
+      '#certificates',
+      '#activity',
+      '#github',
+      '#contact',
+    ];
+    const urls = anchors
+      .map(
+        (anchor) => `  <url>
+    <loc>${baseUrl}/${anchor}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>${anchor === '' ? '1.0' : '0.8'}</priority>
+  </url>`
+      )
+      .join('\n');
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`);
+  });
+
   // Explicit JSON 404 for unknown API routes before SPA fallback
   app.all('/api/*', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
-  // Safe JSON error handler (catches malformed JSON payloads or oversized bodies cleanly)
+  // Safe JSON error handler
   app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'Invalid JSON request body.' });
     }
     if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.too.large') {
-      return res.status(413).json({ error: 'Request payload exceeds 64KB limit.' });
+      return res.status(413).json({ error: 'Request payload exceeds body size limit.' });
     }
     if (req.path.startsWith('/api/')) {
       console.error('Unhandled API middleware error:', err instanceof Error ? err.message : 'Unknown error');

@@ -13,7 +13,10 @@ import { generateGroundedPortfolioReply } from '../lib/gemini';
 test('All referenced portfolio and project images resolve to real files in public/', () => {
   const publicDir = path.resolve(process.cwd(), 'public');
   const assertPublicAsset = (assetUrl: string, label: string) => {
-    assert.ok(assetUrl.startsWith('/assets/images/'), `${label} must be served from /assets/images/, got: ${assetUrl}`);
+    assert.ok(
+      assetUrl.startsWith('/assets/images/') || assetUrl.startsWith('/assets/aistudio/'),
+      `${label} must be served from /assets/images/ or /assets/aistudio/, got: ${assetUrl}`
+    );
     const filePath = path.join(publicDir, assetUrl.replace(/^\//, ''));
     assert.ok(fs.existsSync(filePath), `${label} missing on disk at ${filePath}`);
     assert.ok(fs.statSync(filePath).size > 1000, `${label} appears empty at ${filePath}`);
@@ -31,7 +34,7 @@ test('All referenced portfolio and project images resolve to real files in publi
 });
 
 test('Each featured project includes a comprehensive case study and architecture layers', () => {
-  assert.equal(PROJECTS.length, 4);
+  assert.equal(PROJECTS.length, 8);
 
   PROJECTS.forEach((project) => {
     assert.ok(project.title, 'Project must have a title');
@@ -46,7 +49,7 @@ test('Each featured project includes a comprehensive case study and architecture
 });
 
 test('PROJECT_ARCHITECTURES contains complete 4-tier stacks (Frontend, API, Backend, DB) and data flow steps for all projects', () => {
-  assert.equal(PROJECT_ARCHITECTURES.length, 4, 'Must have architecture data for all 4 featured projects');
+  assert.equal(PROJECT_ARCHITECTURES.length, 8, 'Must have architecture data for all 8 featured projects');
 
   PROJECT_ARCHITECTURES.forEach((arch) => {
     assert.ok(arch.projectId, 'Must have projectId');
@@ -141,7 +144,7 @@ test('INITIAL_PROJECT_VIEWS keys match all featured PROJECTS IDs', () => {
   PROJECTS.forEach((project) => {
     const count = INITIAL_PROJECT_VIEWS[project.id];
     assert.equal(typeof count, 'number', `INITIAL_PROJECT_VIEWS must define numeric count for ${project.id}`);
-    assert.ok(count > 0, `INITIAL_PROJECT_VIEWS[${project.id}] must be positive`);
+    assert.ok(count >= 0, `INITIAL_PROJECT_VIEWS[${project.id}] must be non-negative`);
   });
 });
 

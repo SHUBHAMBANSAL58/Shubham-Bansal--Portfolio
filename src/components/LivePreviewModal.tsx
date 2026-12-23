@@ -21,9 +21,21 @@ import {
   Kanban,
   ArrowRight,
   Layers,
-  BookOpen
+  BookOpen,
+  Bookmark,
+  BookmarkCheck,
+  Share2,
+  Check
 } from 'lucide-react';
 import { Project } from '../types/portfolio';
+import { useSavedProjects, buildProjectShareUrl } from '../utils/savedProjects';
+import {
+  AethergridSimulatedApp,
+  NexoraSimulatedApp,
+  TracenestSimulatedApp,
+  QuizverseSimulatedApp,
+  GenericProjectSimulatedApp,
+} from './LivePreviewExtraApps';
 
 export type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
 
@@ -600,6 +612,9 @@ export const LivePreviewModal: React.FC<LivePreviewModalProps> = ({
 }) => {
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
   const [isReloading, setIsReloading] = useState<boolean>(false);
+  const [shareCopied, setShareCopied] = useState<boolean>(false);
+  const { savedIds, toggleSaved } = useSavedProjects();
+  const isSaved = Boolean(project && savedIds.includes(project.id));
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -607,6 +622,7 @@ export const LivePreviewModal: React.FC<LivePreviewModalProps> = ({
     };
     if (project) {
       setViewport('desktop');
+      setShareCopied(false);
       window.addEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'hidden';
     } else {
@@ -617,6 +633,40 @@ export const LivePreviewModal: React.FC<LivePreviewModalProps> = ({
       document.body.style.overflow = 'auto';
     };
   }, [project, onClose]);
+
+  const handleCopyShareLink = async () => {
+    if (!project || typeof window === 'undefined') return;
+    const url = buildProjectShareUrl(window.location.origin, project.id);
+    if (!url) return;
+    let copied = false;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      }
+    } catch {
+      // Fallback below
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    }
+  };
 
   const handleSimulatedReload = () => {
     setIsReloading(true);
@@ -722,6 +772,46 @@ export const LivePreviewModal: React.FC<LivePreviewModalProps> = ({
 
                 <button
                   type="button"
+                  data-testid="live-preview-bookmark-btn"
+                  aria-pressed={isSaved}
+                  onClick={() => toggleSaved(project.id)}
+                  title={isSaved ? 'Remove from saved shortlist' : 'Save project to shortlist'}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                    isSaved
+                      ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400/60 hover:text-amber-700 dark:hover:text-amber-300'
+                  }`}
+                >
+                  {isSaved ? (
+                    <BookmarkCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  ) : (
+                    <Bookmark className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">{isSaved ? 'Saved' : 'Save'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="live-preview-share-btn"
+                  onClick={handleCopyShareLink}
+                  title="Copy direct link to this project case study"
+                  aria-label={shareCopied ? 'Project link copied' : `Copy share link for ${project.title}`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                    shareCopied
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400/60 hover:text-indigo-700 dark:hover:text-indigo-300'
+                  }`}
+                >
+                  {shareCopied ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <Share2 className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">{shareCopied ? 'Copied!' : 'Share'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleSimulatedReload}
                   title="Reload simulated preview"
                   aria-label="Reload simulated preview"
@@ -767,8 +857,18 @@ export const LivePreviewModal: React.FC<LivePreviewModalProps> = ({
                     <KanbanSimulatedApp viewport={viewport} />
                   ) : project.id === 'simple-ecommerce-store' ? (
                     <EcommerceSimulatedApp viewport={viewport} />
-                  ) : (
+                  ) : project.id === 'hrms-system' ? (
                     <HrmsSimulatedApp viewport={viewport} />
+                  ) : project.id === 'aethergrid' ? (
+                    <AethergridSimulatedApp viewport={viewport} />
+                  ) : project.id === 'nexora-v3' ? (
+                    <NexoraSimulatedApp viewport={viewport} />
+                  ) : project.id === 'tracenest' ? (
+                    <TracenestSimulatedApp viewport={viewport} />
+                  ) : project.id === 'quizverse-nexus' ? (
+                    <QuizverseSimulatedApp viewport={viewport} />
+                  ) : (
+                    <GenericProjectSimulatedApp project={project} />
                   )}
                 </div>
               </div>

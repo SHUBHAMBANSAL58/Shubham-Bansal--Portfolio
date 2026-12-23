@@ -15,12 +15,12 @@ export const PERSONAL_INFO = {
   github: 'https://github.com/SHUBHAMBANSAL58',
   linkedin: 'https://www.linkedin.com/in/shubham-bansal-600099424',
   googleSkills: 'https://www.skills.google/public_profiles/ce4bcd61-6585-4179-bb76-dc4781eb64fc',
-  heroImage: '/assets/images/hero_developer_visual_1793725439038.jpg',
+  heroImage: '/assets/aistudio/293931133_96f63d69.jpg',
   stats: [
-    { label: 'Featured Projects', value: '4+' },
+    { label: 'Featured Case Studies', value: '8' },
+    { label: 'Public GitHub Repos', value: '10' },
     { label: 'Internships & Roles', value: '4' },
-    { label: 'Verified Certifications', value: '5+' },
-    { label: 'Core Tech Stack', value: 'MERN & Python' }
+    { label: 'Listed Certifications', value: '5' }
   ]
 };
 
@@ -31,9 +31,10 @@ export const PROJECTS: Project[] = [
     tagline: 'AI-Powered Career & Skill Development Intelligence Platform',
     description: 'An AI-focused career and skill development platform designed to help users explore career opportunities, analyze personal skill readiness, and chart structured learning paths with intelligent recommendations.',
     image: '/assets/images/project_skillsync_ai_1793725440448.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/SkillSync-AI',
-    technologies: ['React.js', 'Node.js', 'Express.js', 'AI Integration', 'Firebase', 'Tailwind CSS', 'REST API'],
-    primaryTechnologies: ['AI / ML', 'React', 'Firebase'],
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/SKILLSYNC-AI',
+    liveUrl: 'https://skillsync-ai-eight-beta.vercel.app',
+    technologies: ['React 19', 'TypeScript', 'Gemini API', 'Firebase', 'Recharts', 'Three.js', 'Node.js', 'Express.js', 'Tailwind CSS', 'REST API'],
+    primaryTechnologies: ['TypeScript', 'React', 'Firebase'],
     category: 'AI & Web',
     projectTypes: ['AI/ML', 'Web'],
     dateCompleted: 'Feb 2026',
@@ -144,7 +145,7 @@ export async function evaluateSkillReadiness(req: EvaluationRequest) {
     tagline: 'Collaborative Agile Task & Sprint Orchestration Platform',
     description: 'A full-stack project management web application developed during my CodeAlpha internship, empowering development teams to organize tasks, assign priorities, manage deadlines, and track sprint progression.',
     image: '/assets/images/project_management_tool_1793725440680.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/CodeAlpha__-Project-Management-Tool',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
     technologies: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'REST APIs'],
     primaryTechnologies: ['React', 'Node.js', 'MongoDB'],
     category: 'Full Stack',
@@ -243,7 +244,7 @@ const TaskSchema = new mongoose.Schema({
     tagline: 'Full-Featured Digital Storefront with Authentication & Cart',
     description: 'A responsive full-stack e-commerce web platform created during my CodeAlpha internship, delivering a smooth shopping journey with fast search, category filtering, cart management, and order handling.',
     image: '/assets/images/project_ecommerce_store_1793725441370.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/CodeAlpha__Simple-E-commerce-Store',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
     technologies: ['JavaScript', 'Node.js', 'Express.js', 'SQLite', 'HTML5', 'CSS3'],
     primaryTechnologies: ['Node.js', 'SQLite', 'JavaScript'],
     category: 'E-commerce',
@@ -448,6 +449,406 @@ export const authorizeRoles = (...allowedRoles: string[]) => {
              [ Frontend Eng ]    [ Backend Eng ]`
       }
     ]
+  },
+  {
+    id: 'aethergrid',
+    title: 'AETHERGRID',
+    tagline: 'AI-Powered Planetary & Urban Environmental Intelligence Platform',
+    description: 'AI-powered planetary and urban environmental intelligence platform combining live weather, air quality, 3D Earth visualization, explainable risk analytics, ML modeling, and grounded AI decision support.',
+    image: '/assets/images/project_aethergrid.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/AETHERGRID',
+    liveUrl: 'https://aethergrid-rouge.vercel.app',
+    technologies: ['TypeScript', 'React', '3D Visualization', 'Live Weather API', 'Air Quality Analytics', 'ML Modeling', 'Grounded AI'],
+    primaryTechnologies: ['TypeScript', 'React', 'Grounded AI'],
+    category: 'AI & Web',
+    projectTypes: ['AI/ML', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'Live weather and air quality telemetry surfaces paired with urban environmental views',
+      'Interactive 3D Earth visualization for inspecting planetary and regional conditions',
+      'Explainable risk analytics and ML modeling views for environmental trend review',
+      'Grounded AI decision support translating live signals into actionable summaries'
+    ],
+    highlights: ['3D Earth Visualization', 'Live Weather & AQI', 'Grounded AI Analytics'],
+    caseStudy: {
+      overview: 'AETHERGRID brings live weather signals, air quality telemetry, and 3D planetary visualization into a single environmental intelligence interface backed by explainable risk analytics and grounded AI decision support.',
+      problem: 'Environmental datasets across weather, air quality, and regional risk are typically fragmented across separate tools, making rapid urban assessment and decision support difficult.',
+      role: 'Creator & Full Stack Developer — Built the TypeScript frontend, 3D Earth visualization flow, risk analytics surfaces, and Vercel deployment.',
+      architecture: [
+        { layer: 'Presentation & 3D Layer', component: 'TypeScript + 3D Earth Visualization', description: 'Interactive globe canvas and environmental intelligence dashboards deployed on Vercel' },
+        { layer: 'Telemetry & Environmental Signals', component: 'Live Weather & Air Quality Feeds', description: 'Structured ingestion of live atmospheric and urban air quality indicators' },
+        { layer: 'Intelligence & Risk Layer', component: 'Explainable Risk Analytics & ML Modeling', description: 'Structured risk scoring paired with grounded AI decision support outputs' }
+      ],
+      challenges: [
+        {
+          challenge: 'Keeping 3D planetary visualization responsive alongside live environmental overlays and risk summaries.',
+          solution: 'Separated 3D visual scene rendering from structured telemetry panels so indicators stay legible and interactive.'
+        },
+        {
+          challenge: 'Presenting risk modeling outputs in a form reviewers can interpret quickly.',
+          solution: 'Paired ML modeling outputs with explainable risk framing and grounded AI decision support.'
+        }
+      ],
+      futureImprovements: [
+        'Expand regional telemetry comparisons and exportable environmental risk snapshots',
+        'Add automated historical trend comparisons across tracked urban zones'
+      ]
+    },
+    stackMetrics: {
+      stackDistribution: [
+        { label: 'Frontend & 3D UI', percentage: 45, color: 'bg-cyan-500', detail: 'TypeScript Interface & 3D Earth Visualization' },
+        { label: 'AI & ML Analytics', percentage: 30, color: 'bg-indigo-500', detail: 'Explainable Risk Analytics & Grounded AI Support' },
+        { label: 'Live Telemetry', percentage: 25, color: 'bg-emerald-500', detail: 'Live Weather & Air Quality Integration' }
+      ],
+      architecturePattern: 'Spatial Visualization + Grounded AI Platform',
+      apiSurface: 'Live Weather, AQI & AI Workflows',
+      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
+      latencyBenchmark: 'Last Pushed: 2026-12-19',
+      runtimeTier: 'AI-Augmented'
+    },
+    previewSnippets: [
+      {
+        id: 'aethergrid-overview',
+        title: 'Planetary Environmental Intelligence View',
+        subtitle: '3D Earth visualization paired with weather and air quality telemetry',
+        type: 'ui_screenshot',
+        badge: 'UI View',
+        image: '/assets/images/project_aethergrid.jpg'
+      },
+      {
+        id: 'aethergrid-schema',
+        title: 'Environmental Signal Model (Conceptual)',
+        subtitle: 'Typed domain schema covering live weather, AQI, and risk output',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual environmental telemetry model for AETHERGRID
+export interface RegionRiskSnapshot {
+  region: string;
+  observedAt: string;
+  airQualityIndex: number;
+  riskSummary: string;
+  groundedRecommendations: string[];
+}`
+      },
+      {
+        id: 'aethergrid-architecture',
+        title: 'Environmental Telemetry & Decision Flow',
+        subtitle: 'High-level layer mapping verified from project scope',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Layer Map',
+        codeSnippet: `[ Live Weather & Air Quality Signals ]
+                  │
+                  ▼
+[ Explainable Risk Analytics & ML Modeling ]
+                  │
+       ┌──────────┴──────────┐
+       ▼                     ▼
+[ 3D Earth Globe ]  [ Grounded AI Support ]`
+      }
+    ]
+  },
+  {
+    id: 'nexora-v3',
+    title: 'NEXORA V3',
+    tagline: 'AI-Powered Indian Multi-Vendor E-Commerce Marketplace',
+    description: 'An Indian multi-vendor e-commerce marketplace featuring the NOVA AI shopping concierge, customer/seller/admin portals, INR GST invoicing with PDF export, interactive Razorpay checkout simulation, and real-time BlueDart Express GPS order tracking.',
+    image: '/assets/images/project_nexora_v3.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/NEXORA-V3-AI-Multi-Vendor-Marketplace',
+    liveUrl: 'https://nexora-v3-ai-multi-vendor-marketpla.vercel.app',
+    technologies: ['TypeScript', 'React', 'AI Concierge', 'Multi-Vendor Portals', 'INR GST PDF', 'Razorpay Simulation', 'GPS Tracking'],
+    primaryTechnologies: ['TypeScript', 'React', 'Multi-Vendor Portals'],
+    category: 'E-commerce',
+    projectTypes: ['AI/ML', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'Role-separated customer, seller, and admin portals inside one marketplace app',
+      'NOVA AI shopping concierge assisting buyers with discovery and selection',
+      'INR GST invoicing with downloadable PDF export and interactive Razorpay checkout simulation',
+      'Real-time BlueDart Express GPS order tracking experience'
+    ],
+    highlights: ['NOVA AI Concierge', '3 Role Portals', 'GST PDF & GPS Tracking'],
+    caseStudy: {
+      overview: 'NEXORA V3 models an end-to-end Indian multi-vendor marketplace connecting buyers, sellers, and platform administrators with localized GST invoicing, checkout simulation, and live-style courier tracking.',
+      problem: 'Demo e-commerce projects often stop at a static product grid and skip seller operations, localized tax invoicing, checkout flows, and post-purchase tracking.',
+      role: 'Creator & Full Stack Developer — Designed and implemented the TypeScript marketplace portals, AI concierge flow, invoice export, checkout simulation, and Vercel deployment.',
+      architecture: [
+        { layer: 'Multi-Role Portals', component: 'Customer, Seller & Admin Workspaces', description: 'Tailored navigation and operational views for shoppers, vendors, and platform administrators' },
+        { layer: 'Commerce Workflows', component: 'INR GST Invoicing & Razorpay Simulation', description: 'Localized billing calculations with PDF export and interactive checkout flow' },
+        { layer: 'Discovery & Fulfillment', component: 'NOVA AI Concierge & BlueDart GPS Tracking', description: 'Guided shopping assistance paired with live-style order transit visibility' }
+      ],
+      challenges: [
+        {
+          challenge: 'Unifying customer shopping, seller management, and admin oversight without cluttering a single interface.',
+          solution: 'Structured distinct role-focused portal workflows inside one shared marketplace application.'
+        },
+        {
+          challenge: 'Representing India-specific commerce details cleanly in a browser-first demo.',
+          solution: 'Built INR GST invoice generation with PDF export alongside an interactive Razorpay checkout simulation and courier tracking view.'
+        }
+      ],
+      futureImprovements: [
+        'Connect live merchant sandbox webhooks and persistent multi-vendor order storage',
+        'Add vendor fulfillment SLA summaries and comparative payout reports'
+      ]
+    },
+    stackMetrics: {
+      stackDistribution: [
+        { label: 'Role Portals UI', percentage: 45, color: 'bg-indigo-500', detail: 'Customer, Seller & Admin Marketplace Views' },
+        { label: 'Commerce & PDF', percentage: 30, color: 'bg-emerald-500', detail: 'INR GST Invoicing, Razorpay Flow & GPS Tracking' },
+        { label: 'AI Concierge', percentage: 25, color: 'bg-cyan-500', detail: 'NOVA Shopping Assistant Workflow' }
+      ],
+      architecturePattern: 'Multi-Portal Commerce SPA + AI Concierge',
+      apiSurface: 'Customer · Seller · Admin Workflows',
+      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
+      latencyBenchmark: 'Last Pushed: 2026-12-03',
+      runtimeTier: 'Balanced Full-Stack'
+    },
+    previewSnippets: [
+      {
+        id: 'nexora-overview',
+        title: 'Multi-Vendor Marketplace & Tracking View',
+        subtitle: 'Vendor catalog, invoice summaries, and GPS delivery route layout',
+        type: 'ui_screenshot',
+        badge: 'UI View',
+        image: '/assets/images/project_nexora_v3.jpg'
+      },
+      {
+        id: 'nexora-schema',
+        title: 'Marketplace Order & GST Model (Conceptual)',
+        subtitle: 'Typed domain structure covering portals, INR GST billing, and tracking',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual marketplace order record for NEXORA V3
+export type PortalRole = 'customer' | 'seller' | 'admin';
+
+export interface MarketplaceOrder {
+  orderId: string;
+  currency: 'INR';
+  gstAmountInr: number;
+  paymentMode: 'razorpay_simulation';
+  carrier: 'BlueDart Express';
+  trackingStatus: string;
+}`
+      },
+      {
+        id: 'nexora-architecture',
+        title: 'Marketplace Order & Portal Flow',
+        subtitle: 'End-to-end buyer, vendor, invoicing, and tracking architecture',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Flow Map',
+        codeSnippet: `[ NOVA AI Concierge ] ──► [ Customer Portal ]
+                                  │
+                                  ▼
+[ Seller Portal ] ◄── [ Razorpay Simulation ]
+        │                         │
+        ▼                         ▼
+[ INR GST PDF Invoice ]   [ BlueDart GPS Track ]`
+      }
+    ]
+  },
+  {
+    id: 'tracenest',
+    title: 'TRACENEST',
+    tagline: 'AI-Powered Product Safety, Recall Intelligence & Inventory Platform',
+    description: 'AI-powered Product Safety, Recall Intelligence, and Personal Inventory Management Platform.',
+    image: '/assets/images/project_tracenest.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/TRACENEST',
+    liveUrl: 'https://tracenest.ai.studio',
+    technologies: ['TypeScript', 'React', 'AI Intelligence', 'Recall Monitoring', 'Inventory Management'],
+    primaryTechnologies: ['TypeScript', 'React', 'AI Intelligence'],
+    category: 'AI & Web',
+    projectTypes: ['AI/ML', 'Tools', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'Personal inventory workspace for cataloging owned household or gear products',
+      'Product safety overview focused on surfacing recall intelligence signals',
+      'AI-assisted safety analysis helping users review tracked items efficiently',
+      'Published TypeScript web application hosted on AI Studio'
+    ],
+    highlights: ['Product Safety Intel', 'Recall Monitoring', 'Personal Inventory Vault'],
+    caseStudy: {
+      overview: 'TRACENEST combines personal inventory tracking with AI-powered product safety and recall intelligence so owners can keep tabs on the items they rely on.',
+      problem: 'Households and buyers rarely cross-check their owned items against product safety notices or recalls once a purchase is completed.',
+      role: 'Creator & Full Stack Developer — Built the TypeScript inventory workflows, safety intelligence interface, and live hosted deployment.',
+      architecture: [
+        { layer: 'Inventory Workspace', component: 'TypeScript Item Catalog UI', description: 'Structured personal inventory management for organizing owned products' },
+        { layer: 'Safety Intelligence', component: 'Recall Intelligence Layer', description: 'Surfaces product safety context and recall awareness alongside cataloged items' },
+        { layer: 'AI Assistance', component: 'Guided Safety Review', description: 'Helps users evaluate safety notices and prioritize affected inventory entries' }
+      ],
+      challenges: [
+        {
+          challenge: 'Balancing structured inventory organization with prominent safety and recall visibility.',
+          solution: 'Elevated verification status and recall context directly into the product tracking workflow.'
+        },
+        {
+          challenge: 'Keeping safety insights easy to scan without overwhelming everyday inventory management.',
+          solution: 'Grouped safety signals alongside clean item records so action items stand out immediately.'
+        }
+      ],
+      futureImprovements: [
+        'Add recurring recall notice reminders and warranty timeline tracking',
+        'Support batch export of personal inventory safety records'
+      ]
+    },
+    stackMetrics: {
+      stackDistribution: [
+        { label: 'Inventory UI', percentage: 40, color: 'bg-emerald-500', detail: 'TypeScript Personal Catalog & Status Views' },
+        { label: 'Recall Intelligence', percentage: 35, color: 'bg-cyan-500', detail: 'Product Safety Context & Verification Flow' },
+        { label: 'AI Layer', percentage: 25, color: 'bg-indigo-500', detail: 'AI-Assisted Safety Evaluation' }
+      ],
+      architecturePattern: 'Inventory Vault + AI Safety Intelligence',
+      apiSurface: 'Recall & Inventory Workflows',
+      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
+      latencyBenchmark: 'Last Pushed: 2026-12-14',
+      runtimeTier: 'AI-Augmented'
+    },
+    previewSnippets: [
+      {
+        id: 'tracenest-overview',
+        title: 'Product Safety & Inventory Interface',
+        subtitle: 'Shielded recall monitoring paired with personal item tracking',
+        type: 'ui_screenshot',
+        badge: 'UI View',
+        image: '/assets/images/project_tracenest.jpg'
+      },
+      {
+        id: 'tracenest-schema',
+        title: 'Inventory Safety Record (Conceptual)',
+        subtitle: 'Typed domain model linking owned items with recall intelligence',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual product safety record for TRACENEST
+export interface InventorySafetyItem {
+  itemId: string;
+  productName: string;
+  recallStatus: 'clear' | 'review' | 'recalled';
+  safetyNotes: string;
+}`
+      },
+      {
+        id: 'tracenest-architecture',
+        title: 'Inventory to Safety Alert Flow',
+        subtitle: 'Verified functional pipeline across catalog and recall intelligence',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Flow Map',
+        codeSnippet: `[ Personal Inventory Catalog ]
+              │
+              ▼
+[ Recall Intelligence Check ]
+              │
+              ▼
+[ AI Safety Review & Action Summary ]`
+      }
+    ]
+  },
+  {
+    id: 'quizverse-nexus',
+    title: 'QuizVerse Nexus',
+    tagline: 'AI-Powered Quiz, Learning & Live Multiplayer Assessment Ecosystem',
+    description: 'AI-powered quiz, learning, and assessment ecosystem with live multiplayer arena, adaptive analytics, and verified certificates.',
+    image: '/assets/images/project_quizverse_nexus.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/QuizVerse-Nexus',
+    liveUrl: 'https://quiz-verse-nexus.vercel.app',
+    technologies: ['TypeScript', 'React', 'AI Quiz Generation', 'Multiplayer Arena', 'Adaptive Analytics', 'Certificates'],
+    primaryTechnologies: ['TypeScript', 'React', 'AI Quiz Generation'],
+    category: 'AI & Web',
+    projectTypes: ['AI/ML', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'AI-powered quiz creation, learning flows, and structured assessments',
+      'Live multiplayer arena designed for competitive real-time quiz sessions',
+      'Adaptive analytics tracking learner performance and topic progression',
+      'Verified certificate generation upon assessment completion'
+    ],
+    highlights: ['Live Multiplayer Arena', 'Adaptive Analytics', 'Verified Certificates'],
+    caseStudy: {
+      overview: 'QuizVerse Nexus unites AI-assisted assessments, competitive live multiplayer quiz rooms, adaptive learner analytics, and verified certificates in one TypeScript web platform.',
+      problem: 'Most practice quiz apps treat learning as isolated multiple-choice drills without adaptive analytics, collaborative competition, or shareable completion credentials.',
+      role: 'Creator & Full Stack Developer — Built the TypeScript frontend, assessment ecosystem, multiplayer arena experience, analytics views, and Vercel deployment.',
+      architecture: [
+        { layer: 'Learning & Arena UI', component: 'TypeScript Quiz & Multiplayer Interface', description: 'Supports solo assessments alongside live competitive arena sessions' },
+        { layer: 'Adaptive Analytics', component: 'Performance & Progression Tracking', description: 'Surfaces topic mastery patterns and learning feedback across attempts' },
+        { layer: 'Credentials Layer', component: 'Verified Certificate Workflows', description: 'Issues shareable completion certificates tied to finished assessments' }
+      ],
+      challenges: [
+        {
+          challenge: 'Connecting solo adaptive learning, live multiplayer sessions, and credentialing without fragmenting navigation.',
+          solution: 'Organized the platform into focused quiz, arena, analytics, and certificate modules under one unified ecosystem.'
+        },
+        {
+          challenge: 'Making assessment progress meaningful rather than showing only a raw final score.',
+          solution: 'Built adaptive analytics surfaces alongside verified certificate milestones.'
+        }
+      ],
+      futureImprovements: [
+        'Expand host moderation controls for larger classroom or club competitions',
+        'Add downloadable cohort analytics summaries for instructors'
+      ]
+    },
+    stackMetrics: {
+      stackDistribution: [
+        { label: 'Arena & Quiz UI', percentage: 45, color: 'bg-indigo-500', detail: 'TypeScript Learning Flows & Multiplayer Arena' },
+        { label: 'Adaptive Analytics', percentage: 30, color: 'bg-cyan-500', detail: 'Performance & Mastery Feedback Views' },
+        { label: 'Certificates & AI', percentage: 25, color: 'bg-emerald-500', detail: 'AI Assessment Tools & Verified Certificates' }
+      ],
+      architecturePattern: 'Assessment Ecosystem + Multiplayer Arena',
+      apiSurface: 'Solo, Arena & Certificate Flows',
+      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
+      latencyBenchmark: 'Last Pushed: 2026-12-02',
+      runtimeTier: 'AI-Augmented'
+    },
+    previewSnippets: [
+      {
+        id: 'quizverse-overview',
+        title: 'Multiplayer Arena & Adaptive Analytics View',
+        subtitle: 'Interactive quiz progression rings, rankings, and credential highlights',
+        type: 'ui_screenshot',
+        badge: 'UI View',
+        image: '/assets/images/project_quizverse_nexus.jpg'
+      },
+      {
+        id: 'quizverse-schema',
+        title: 'Assessment & Certificate Model (Conceptual)',
+        subtitle: 'Typed domain model covering arena sessions, analytics, and certificates',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual assessment summary for QuizVerse Nexus
+export interface AssessmentOutcome {
+  sessionId: string;
+  mode: 'solo' | 'multiplayer_arena';
+  adaptiveTopics: string[];
+  certificateIssued: boolean;
+}`
+      },
+      {
+        id: 'quizverse-architecture',
+        title: 'Assessment, Arena & Certificate Flow',
+        subtitle: 'Unified learning ecosystem verified from live repository metadata',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Flow Map',
+        codeSnippet: `[ AI Quiz & Learning Module ]
+              │
+       ┌──────┴──────┐
+       ▼             ▼
+[ Solo Practice ]  [ Live Multiplayer Arena ]
+       │             │
+       └──────┬──────┘
+              ▼
+[ Adaptive Analytics & Verified Certificate ]`
+      }
+    ]
   }
 ];
 
@@ -589,52 +990,52 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
   {
     title: 'Frontend Development',
     skills: [
-      { name: 'HTML5', description: 'Semantic structure, accessibility, modern standards' },
-      { name: 'CSS3', description: 'Flexbox, Grid, custom animations, responsive layouts' },
-      { name: 'JavaScript (ES6+)', description: 'Modern syntax, async/await, DOM manipulation' },
-      { name: 'React.js', description: 'Functional components, hooks, component architecture' },
-      { name: 'Tailwind CSS', description: 'Utility-first modern styling, responsive layouts' }
+      { name: 'HTML5', level: 'Used in projects', description: 'Semantic structure, accessibility, modern standards' },
+      { name: 'CSS3', level: 'Used in projects', description: 'Flexbox, Grid, custom animations, responsive layouts' },
+      { name: 'JavaScript (ES6+)', level: 'Used in projects', description: 'Modern syntax, async/await, DOM manipulation' },
+      { name: 'React.js', level: 'Used in projects', description: 'Functional components, hooks, component architecture' },
+      { name: 'Tailwind CSS', level: 'Used in projects', description: 'Utility-first modern styling, responsive layouts' }
     ]
   },
   {
     title: 'Backend Development',
     skills: [
-      { name: 'Node.js', description: 'Server-side runtime, event loop, asynchronous IO' },
-      { name: 'Express.js', description: 'RESTful routing, middleware pipelines, error handling' },
-      { name: 'REST APIs', description: 'Resource architecture, status codes, JSON payload design' }
+      { name: 'Node.js', level: 'Used in projects', description: 'Server-side runtime, event loop, asynchronous IO' },
+      { name: 'Express.js', level: 'Used in projects', description: 'RESTful routing, middleware pipelines, error handling' },
+      { name: 'REST APIs', level: 'Used in projects', description: 'Resource architecture, status codes, JSON payload design' }
     ]
   },
   {
     title: 'Databases',
     skills: [
-      { name: 'SQLite', description: 'File-based relational database, local embedded storage' },
-      { name: 'MongoDB', description: 'NoSQL document modeling, Mongoose ODM, collections' },
-      { name: 'SQL (Learning)', description: 'Relational queries, table joins, schema design' }
+      { name: 'SQLite', level: 'Used in projects', description: 'File-based relational database, local embedded storage' },
+      { name: 'MongoDB', level: 'Used in projects', description: 'NoSQL document modeling, Mongoose ODM, collections' },
+      { name: 'SQL', level: 'Currently learning', description: 'Relational queries, table joins, schema design' }
     ]
   },
   {
     title: 'Programming & Foundations',
     skills: [
-      { name: 'Python', description: 'Core programming, automation scripts, algorithms' },
-      { name: 'JavaScript', description: 'Full stack scripting, problem solving, asynchronous logic' },
-      { name: 'Data Structures & Algorithms (Learning)', description: 'Arrays, linked lists, sorting, complexity analysis' }
+      { name: 'TypeScript', level: 'Used in projects', description: 'Static typing, strict interfaces, primary language across live GitHub repositories' },
+      { name: 'Python', level: 'Familiar with', description: 'Core programming, automation scripts, profile tooling' },
+      { name: 'Data Structures & Algorithms', level: 'Currently learning', description: 'Arrays, linked lists, sorting, complexity analysis' }
     ]
   },
   {
     title: 'Developer Tools',
     skills: [
-      { name: 'Git', description: 'Version control, branching, merge conflict resolution' },
-      { name: 'GitHub', description: 'Remote repositories, pull requests, collaboration' },
-      { name: 'VS Code', description: 'Modern development environment, extensions, debugging' }
+      { name: 'Git', level: 'Demonstrated in verified work', description: 'Version control, branching, merge conflict resolution' },
+      { name: 'GitHub', level: 'Demonstrated in verified work', description: 'Remote repositories, pull requests, collaboration' },
+      { name: 'VS Code', level: 'Demonstrated in verified work', description: 'Modern development environment, extensions, debugging' }
     ]
   },
   {
     title: 'Additional Knowledge',
     skills: [
-      { name: 'AI Fundamentals', description: 'Machine learning concepts, prompt engineering, neural basics' },
-      { name: 'AI Coding Tools', description: 'Leveraging AI for rapid prototyping, debugging, and review' },
-      { name: 'Cloud Computing Fundamentals', description: 'Cloud architectures, deployment, storage basics' },
-      { name: 'Cybersecurity Fundamentals', description: 'Security best practices, auth principles, protection' }
+      { name: 'AI Fundamentals', level: 'Demonstrated in verified work', description: 'Machine learning concepts, prompt engineering, neural basics' },
+      { name: 'AI Coding Tools', level: 'Used in projects', description: 'Leveraging AI for rapid prototyping, debugging, and review' },
+      { name: 'Cloud Computing Fundamentals', level: 'Familiar with', description: 'Cloud architectures, deployment, storage basics' },
+      { name: 'Cybersecurity Fundamentals', level: 'Familiar with', description: 'Security best practices, auth principles, protection' }
     ]
   }
 ];
