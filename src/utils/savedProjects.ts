@@ -175,7 +175,11 @@ export function buildCompareShareUrl(origin: string, ids: string[]): string {
 }
 
 function escapeMarkdownCell(text: string): string {
-  return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ')
+    .trim();
 }
 
 export function buildComparisonMarkdown(

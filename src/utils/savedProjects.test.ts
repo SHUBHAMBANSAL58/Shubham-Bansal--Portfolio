@@ -143,6 +143,15 @@ describe('savedProjects utilities', () => {
     assert.match(md, /Share link: https:\/\/portfolio\.example\.com\/\?compare=alpha,beta#projects/);
   });
 
+  it('escapes Markdown backslashes before pipe characters', () => {
+    const projects = [
+      { ...MOCK_PROJECTS[0], title: 'Alpha \\ Platform' },
+      MOCK_PROJECTS[1],
+    ];
+    const md = buildComparisonMarkdown(projects, [{ label: 'Category', values: ['AI', 'Tools'] }]);
+    assert.ok(md.includes('Alpha \\\\ Platform'));
+  });
+
   it('parses and builds shareable ?arch= URLs cleanly', () => {
     assert.equal(parseArchIdFromSearch('?arch=alpha', ['alpha', 'beta']), 'alpha');
     assert.equal(parseArchIdFromSearch('?arch=missing', ['alpha', 'beta']), null);

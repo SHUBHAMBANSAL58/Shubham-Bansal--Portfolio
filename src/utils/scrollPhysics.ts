@@ -140,7 +140,16 @@ export function resolveCursorLabel(meta: CursorTargetMeta): string | null {
 
   if (/\bcopy\b/.test(combined)) return 'COPY';
   if (/live\s*preview|interactive\s*demo|preview\s*app/.test(combined)) return 'DEMO';
-  if (/github\.com|view\s*repository|\brepo\b/.test(combined) || href.includes('github.com')) {
+  let githubHost = false;
+  if (href) {
+    try {
+      const hostname = new URL(href, 'https://portfolio.invalid').hostname.toLowerCase();
+      githubHost = hostname === 'github.com' || hostname.endsWith('.github.com');
+    } catch {
+      githubHost = false;
+    }
+  }
+  if (/github\.com|view\s*repository|\brepo\b/.test(combined) || githubHost) {
     return 'REPO';
   }
   if (/case\s*study|inspect\s*project|architecture\s*explorer|open\s*project/.test(combined)) {

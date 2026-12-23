@@ -17,6 +17,8 @@ test('resolveCursorLabel prioritizes explicit labels and infers crisp domain cue
   assert.equal(resolveCursorLabel({ ariaLabel: 'Copy code snippet' }), 'COPY');
   assert.equal(resolveCursorLabel({ textContent: 'Live Preview' }), 'DEMO');
   assert.equal(resolveCursorLabel({ href: 'https://github.com/SHUBHAMBANSAL58/demo' }), 'REPO');
+  assert.equal(resolveCursorLabel({ href: 'https://evil-example.com/github.com' }), null);
+  assert.equal(resolveCursorLabel({ href: 'https://github.com.evil-example.com/demo' }), null);
   assert.equal(resolveCursorLabel({ ariaLabel: 'Inspect full case study' }), 'VIEW');
   assert.equal(resolveCursorLabel({ textContent: 'Recruiter Quick View' }), 'OPEN');
   assert.equal(resolveCursorLabel({ isExternalLink: true, href: 'https://example.com' }), 'OPEN');

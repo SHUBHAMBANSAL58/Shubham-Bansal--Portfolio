@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from 'express';
+import rateLimit from 'express-rate-limit';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs/promises';
@@ -94,6 +95,17 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 100,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      message: { error: 'Too many requests. Please try again later.' },
+    })
+  );
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     const reqId = randomUUID();
