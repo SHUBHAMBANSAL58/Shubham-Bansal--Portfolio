@@ -62,6 +62,7 @@ const DEFAULT_RESUME_PATH = path.resolve(__dirname, 'public', 'Shubham_Bansal_Re
 const chatLimiter = new SlidingWindowRateLimiter(30, 60_000);
 const contactLimiter = new SlidingWindowRateLimiter(15, 60_000);
 const adminActionLimiter = new SlidingWindowRateLimiter(30, 60_000);
+const apiLimiter = new SlidingWindowRateLimiter(100, 60_000);
 
 function validateRuntimeConfig() {
   if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.trim() === '') {
@@ -94,6 +95,23 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    // req.ip uses Express's configured trusted-proxy chain; do not trust a
+    // client-supplied X-Forwarded-For value directly.
+    const decision = apiLimiter.check(req.ip || req.socket.remoteAddress || 'anonymous');
+    res.setHeader('RateLimit-Policy', '100;w=60');
+    res.setHeader('RateLimit-Limit', '100');
+    res.setHeader('RateLimit-Remaining', String(decision.remaining));
+
+    if (!decision.allowed) {
+      res.setHeader('Retry-After', String(decision.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many requests. Please try again later.' });
+      return;
+    }
+
+    next();
+  });
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     const reqId = randomUUID();
