@@ -32,12 +32,12 @@ If you discover a vulnerability, privilege escalation, rule bypass, or misconfig
    - Optional `POST /api/admin/github/commit-asset` requires `requireAdmin`, enforces allowlisted folders and safe filenames, validates PDF/image binary headers, and never exposes `GITHUB_TOKEN` to clients.
 
 4. **Upload & Link Hardening**:
-   - Resume (`POST /api/admin/resume/upload`, max 8 MB) and image (`POST /api/admin/media/upload`, max 3 MB) endpoints enforce `requireAdmin`, verify binary file signatures (magic bytes: `%PDF-`, PNG, JPEG, WEBP, GIF), sanitize filenames against path traversal (`../`), serve uploads from disk with `nosniff` + `Content-Security-Policy: sandbox`, and store **no base64 blobs** inside Firestore.
+   - Resume (`POST /api/admin/resume/upload`, max 2 MB) and image (`POST /api/admin/media/upload`, max 1 MB) endpoints enforce `requireAdmin`, verify binary file signatures (magic bytes: `%PDF-`, PNG, JPEG, WEBP), sanitize filenames against path traversal (`../`), serve uploads from disk with `nosniff` + `Content-Security-Policy: sandbox`, and store **no base64 blobs** inside Firestore.
    - Public external links and LinkedIn post embeds pass strict `http:` / `https:` and LinkedIn URN allowlist checks (`src/utils/urlSanitizer.ts`)—blocking `javascript:` / `data:` URIs and untrusted iframe origins.
 
 5. **SEO & Crawler Isolation**:
    - `/admin` returns `X-Robots-Tag: noindex, nofollow` from Express alongside dynamic client `<meta name="robots" content="noindex, nofollow">` tags and is disallowed in `/public/robots.txt` and excluded from `/sitemap.xml`. Unpublished custom `/p/:slug` routes also emit `noindex, nofollow`.
 
 6. **Rate Limiting, Auditability & Recovery**:
-   - Public API routes (`/api/chat`, `/api/contact`) enforce strict schema validation, length caps, and sliding-window IP rate limiting (`src/utils/rateLimiter.ts`).
+   - API requests are limited to 100 per minute per Express-resolved client IP, with narrower in-process limits of 30 per minute for `/api/chat`, 15 per minute for `/api/contact`, and 30 per minute for owner actions. The limiter bounds its in-memory client map and does not trust a raw `X-Forwarded-For` value. These limits are per process, reset on restart, and are not a distributed quota across multiple instances. The chat and contact handlers also validate payload shape and apply input-length limits.
    - Owner mutations log persistent audit trail entries (`cmsAuditLogs`) and support soft-delete recovery (`cmsRecycleBin`).
