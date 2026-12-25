@@ -32,27 +32,30 @@ export const Certifications: React.FC = () => {
   if (certifications.length === 0) return null;
 
   return (
-    <section id="certificates" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="certificates" className="py-20 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
         {/* Section Header */}
-        <div className="max-w-2xl mb-16 space-y-3">
-          <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
-            Verified Credentials
+        <div className="max-w-2xl mb-12 space-y-3">
+          <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold block">
+            Certifications
           </span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Certifications & Industry Badges
+          <h2
+            className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-heading)' }}
+          >
+            Verified Credentials
           </h2>
-          <p className="text-sm text-slate-700 dark:text-slate-300">
-            Authenticated professional certifications from IBM, Google Skills, be10x, and Unstop in AI, cloud computing, and security.
+          <p className="text-[16px] leading-[1.6] text-[var(--text-body)]">
+            Authenticated certifications from IBM, Google Skills, be10x, and Unstop across AI, cloud, and security.
           </p>
         </div>
 
         {/* Certificate Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {certifications.map((cert) => (
             <TiltGlowCard
               key={cert.id}
-              maxTilt={3.8}
+              maxTilt={2}
               glowColor={cert.verificationUrl ? 'emerald' : 'cyan'}
               className="p-6 rounded-2xl theme-card-surface flex flex-col justify-between group"
             >

@@ -103,11 +103,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin, onOpenTerminal, onN
     currentPath === '/privacy-policy' ||
     currentPath === '/privacy-policy/';
 
+  const lastUpdatedLabel = new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric',
+  });
+
   return (
-    <footer className="no-print border-t border-slate-200 dark:border-[var(--border-subtle)] bg-slate-100 dark:bg-[var(--bg-canvas-subtle)] text-slate-600 dark:text-slate-400 pt-12 pb-24 sm:pb-12 relative z-10">
-      <div className="max-w-7xl mx-auto px-6 space-y-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-slate-200 dark:border-slate-800/60">
-          <div className="space-y-1">
+    <footer className="no-print border-t border-[var(--border-subtle)] bg-[var(--bg-canvas-subtle)] text-[var(--text-muted)] pt-14 pb-20 sm:pb-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 space-y-10">
+        {/* Compact Brand Header */}
+        <div className="pb-8 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-2">
             <a
               href={isCustomPage ? '/' : '#home'}
               onClick={(e) => {
@@ -116,18 +122,26 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin, onOpenTerminal, onN
                   onNavigate('/');
                 }
               }}
-              className="text-lg font-bold text-slate-900 dark:text-white hover:text-[var(--text-accent)] transition-colors"
+              className="inline-flex items-center gap-2.5 group"
             >
-              {profile.name}
+              <span className="theme-brand-mark w-8 h-8 rounded-lg font-bold text-xs tracking-wide inline-flex items-center justify-center shrink-0 shadow-sm">
+                SB
+              </span>
+              <span
+                className="text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-[var(--text-accent)] transition-colors"
+                style={{ fontFamily: 'var(--font-heading)' }}
+              >
+                {profile.name}
+              </span>
             </a>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              {profile.footerDescription || `${profile.role} · ${profile.location}`}
+            <p className="text-xs text-[var(--text-muted)] max-w-md">
+              {profile.footerDescription || `${profile.role} · ${profile.location}`} · Updated {lastUpdatedLabel}
             </p>
           </div>
 
           {/* Dynamic Social Icons */}
           {profile.footerShowSocials !== false && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {socialItems.map((soc) => {
                 const isMail = soc.platform === 'email' || soc.url.startsWith('mailto:');
                 return (
@@ -136,7 +150,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin, onOpenTerminal, onN
                     href={soc.url}
                     target={isMail ? undefined : '_blank'}
                     rel={isMail ? undefined : 'noreferrer'}
-                    className="p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:text-[var(--text-accent)] hover:border-[var(--border-accent)] transition-colors shadow-xs"
+                    className="w-9 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-accent)] hover:border-[var(--border-accent)] inline-flex items-center justify-center transition-colors"
                     aria-label={soc.label}
                     title={soc.label}
                   >
@@ -216,7 +230,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin, onOpenTerminal, onN
               <button
                 type="button"
                 onClick={scrollToTop}
-                className="theme-btn-secondary gap-1.5 text-xs font-medium py-1 px-2.5 rounded cursor-pointer"
+                className="theme-btn-secondary gap-1.5 text-xs font-medium py-1.5 px-3 rounded-lg cursor-pointer"
               >
                 <span>Back to top</span>
                 <ArrowUp className="w-3.5 h-3.5" />

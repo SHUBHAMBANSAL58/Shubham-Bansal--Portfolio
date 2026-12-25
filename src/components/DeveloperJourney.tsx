@@ -138,7 +138,7 @@ export const DeveloperJourney: React.FC = () => {
                 <TiltGlowCard
                   maxTilt={2.5}
                   glowColor="cyan"
-                  className="p-6 rounded-2xl theme-card-surface space-y-3 max-w-3xl"
+                  className="p-6 rounded-xl theme-card-surface space-y-3 max-w-3xl"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-xs font-mono font-bold theme-accent-soft px-2.5 py-1 rounded border w-fit">

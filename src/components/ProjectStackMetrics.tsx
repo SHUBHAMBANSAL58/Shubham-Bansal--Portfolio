@@ -23,7 +23,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
       case 'AI-Augmented':
         return 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70 border-purple-200 dark:border-purple-800/80';
       case 'Balanced Full-Stack':
-        return 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border-indigo-200 dark:border-indigo-800/80';
+        return 'theme-accent-soft border-[var(--border-accent)]';
       case 'Lightweight':
         return 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800/80';
       case 'Enterprise Scalable':
@@ -39,7 +39,7 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-mono text-[11px] uppercase tracking-wider font-semibold">
           <Cpu className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
-          <span>Technical Stack Weight & Profile</span>
+          <span>Architecture &amp; Stack Profile</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -112,12 +112,12 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
         )}
       </div>
 
-      {/* 4-Pillar At-a-Glance Telemetry Badges */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+      {/* Verified At-a-Glance Profile Badges */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
         {/* Architecture */}
-        <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
-            <Layers className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+        <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-[var(--text-muted)] mb-0.5">
+            <Layers className="w-3 h-3 theme-text-accent shrink-0" />
             <span className="uppercase tracking-wider truncate">Arch Pattern</span>
           </div>
           <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={architecturePattern}>
@@ -125,55 +125,61 @@ export const ProjectStackMetrics: React.FC<ProjectStackMetricsProps> = ({ metric
           </p>
         </div>
 
-        {/* API Surface */}
-        <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
-            <Network className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
-            <span className="uppercase tracking-wider truncate">API Surface</span>
+        {/* API Surface / Flows */}
+        {apiSurface && (
+          <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
+            <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
+              <Network className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
+              <span className="uppercase tracking-wider truncate">Core Flows</span>
+            </div>
+            <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={apiSurface}>
+              {apiSurface}
+            </p>
           </div>
-          <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={apiSurface}>
-            {apiSurface}
-          </p>
-        </div>
+        )}
 
-        {/* Footprint / Bundle */}
-        <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
-            <HardDrive className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="uppercase tracking-wider truncate">Footprint</span>
+        {/* Footprint / Repo */}
+        {bundleOrFootprint && (
+          <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
+            <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
+              <HardDrive className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="uppercase tracking-wider truncate">Repository</span>
+            </div>
+            <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={bundleOrFootprint}>
+              {bundleOrFootprint}
+            </p>
           </div>
-          <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={bundleOrFootprint}>
-            {bundleOrFootprint}
-          </p>
-        </div>
+        )}
 
-        {/* Latency Benchmark */}
-        <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
-          <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
-            <Gauge className="w-3 h-3 text-purple-600 dark:text-purple-400 shrink-0" />
-            <span className="uppercase tracking-wider truncate">Benchmark</span>
+        {/* Activity / Source */}
+        {latencyBenchmark && (
+          <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700/80 transition-colors">
+            <div className="flex items-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
+              <Gauge className="w-3 h-3 text-purple-600 dark:text-purple-400 shrink-0" />
+              <span className="uppercase tracking-wider truncate">Latest Activity</span>
+            </div>
+            <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={latencyBenchmark}>
+              {latencyBenchmark}
+            </p>
           </div>
-          <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 truncate font-mono" title={latencyBenchmark}>
-            {latencyBenchmark}
-          </p>
-        </div>
+        )}
       </div>
 
       {/* Expanded Breakdown Accordion Panel */}
       {isExpanded && (
-        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs space-y-2 animate-fadeIn">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
-            <span className="uppercase tracking-wider text-cyan-700 dark:text-cyan-300 font-semibold">Layer Breakdown Specification</span>
-            <span>Target: High Reliability</span>
+        <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs space-y-2 animate-fadeIn">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5">
+            <span className="uppercase tracking-wider theme-text-accent font-semibold">Approximate Layer Focus</span>
+            <span>Qualitative Breakdown</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
             {stackDistribution.map((seg, idx) => (
-              <div key={idx} className="flex items-start gap-2 p-1.5 rounded bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/60">
-                <span className={`w-2.5 h-2.5 rounded-sm ${seg.color} mt-0.5 shrink-0`} />
+              <div key={idx} className="flex items-start gap-2 p-1.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
+                <span className={`w-2.5 h-2.5 rounded-xl ${seg.color} mt-0.5 shrink-0`} />
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-semibold text-slate-900 dark:text-slate-200 text-[11px] font-mono">{seg.label}</span>
-                    <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400">{seg.percentage}%</span>
+                    <span className="font-semibold text-[var(--text-primary)] text-[11px] font-mono">{seg.label}</span>
+                    <span className="text-[10px] font-mono theme-text-accent">{seg.percentage}%</span>
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate font-sans">{seg.detail}</p>
                 </div>

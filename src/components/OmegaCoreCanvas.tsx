@@ -818,6 +818,7 @@ export const OmegaCoreCanvas: React.FC<OmegaCoreCanvasProps> = ({ className = ''
       if (disposed) return;
       setWebglStatus('ready');
       setFallbackReason('');
+      renderer?.render(scene, camera);
       startLoop();
     };
 

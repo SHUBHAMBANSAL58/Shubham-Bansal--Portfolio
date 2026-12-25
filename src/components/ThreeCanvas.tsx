@@ -818,11 +818,15 @@ export const ThreeCanvas: React.FC = () => {
     let targetY = 0;
     let pointerEnergy = 0;
 
+    let cachedRect = host.getBoundingClientRect();
+    const updateCachedRect = () => {
+      cachedRect = host.getBoundingClientRect();
+    };
+
     const handlePointerMove = (e: MouseEvent) => {
-      const rect = host.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      if (document.hidden || cachedRect.width <= 0 || cachedRect.height <= 0) return;
+      const x = ((e.clientX - cachedRect.left) / cachedRect.width) * 2 - 1;
+      const y = -(((e.clientY - cachedRect.top) / cachedRect.height) * 2 - 1);
       const nextTargetX = Math.max(-1, Math.min(1, x)) * 12;
       const nextTargetY = Math.max(-1, Math.min(1, y)) * 8;
       const delta = Math.hypot(nextTargetX - targetX, nextTargetY - targetY);
@@ -839,6 +843,7 @@ export const ThreeCanvas: React.FC = () => {
 
     const handleResize = () => {
       if (!host || !renderer) return;
+      updateCachedRect();
       const nextW = Math.max(320, host.clientWidth || window.innerWidth);
       const nextH = Math.max(320, host.clientHeight || 640);
       coreBase = getCoreBase(nextW);
@@ -872,6 +877,7 @@ export const ThreeCanvas: React.FC = () => {
 
     const handleScroll = () => {
       scrollYRef.current = window.scrollY || 0;
+      updateCachedRect();
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
 
@@ -942,15 +948,29 @@ export const ThreeCanvas: React.FC = () => {
       });
     };
 
+    const stopAnimation = () => {
+      loopScheduled = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (syncTimer !== null) {
+        window.clearTimeout(syncTimer);
+        syncTimer = null;
+      }
+    };
+
     const handleContextLost = (event: Event) => {
       event.preventDefault();
-      loopScheduled = false;
-      if (rafId) cancelAnimationFrame(rafId);
+      stopAnimation();
+      setWebglStatus('static');
     };
 
     const handleContextRestored = () => {
       if (!disposed) {
+        setWebglStatus('ready');
         renderer?.render(scene, camera);
+        resumeAnimationIfNeeded();
       }
     };
 
@@ -1114,6 +1134,8 @@ export const ThreeCanvas: React.FC = () => {
               isInView = entry.isIntersecting;
               if (isInView) {
                 resumeAnimationIfNeeded();
+              } else {
+                stopAnimation();
               }
             },
             { threshold: 0.05 }
@@ -1127,6 +1149,8 @@ export const ThreeCanvas: React.FC = () => {
       isTabVisible = !document.hidden;
       if (isTabVisible) {
         resumeAnimationIfNeeded();
+      } else {
+        stopAnimation();
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);

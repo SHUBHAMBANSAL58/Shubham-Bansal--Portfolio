@@ -199,25 +199,25 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12, transition: { duration: 0.18, ease: 'easeIn' } }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-[#090d1c] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Bar */}
-            <div className="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
+            <div className="p-4 sm:px-6 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
               <div className="space-y-0.5 pr-4">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-cyan-700 dark:text-cyan-400">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono theme-text-accent">
                   <span className="font-semibold">{displayProject.category}</span>
-                  <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-800 dark:text-cyan-300">
-                    <Eye className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--text-secondary)]">
+                    <Eye className="w-3 h-3 theme-text-accent" />
                     <span>Live Verified Dossier</span>
                   </span>
                   {(displayProject.dateCompleted || displayProject.timeline) && (
                     <span
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xl text-[11px] font-mono text-[var(--text-secondary)] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] whitespace-nowrap"
                       title={displayProject.timeline ? `Timeline: ${displayProject.timeline}` : `Date Completed: ${displayProject.dateCompleted}`}
                     >
-                      <Calendar className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <Calendar className="w-3 h-3 theme-text-accent shrink-0" />
                       <span>{displayProject.timeline || displayProject.dateCompleted}</span>
                     </span>
                   )}
@@ -228,10 +228,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       src={displayProject.logoUrl}
                       alt=""
                       onError={() => setLogoImgError(true)}
-                      className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      className="w-7 h-7 rounded-xl object-cover border border-[var(--border-subtle)] shrink-0"
                     />
                   )}
-                  <h2 id="modal-project-title" className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                  <h2 id="modal-project-title" className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
                     {displayProject.title}
                   </h2>
                 </div>
@@ -239,7 +239,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {canNavigateProjects && prevProject && nextProject && onSelectProject && (
-                  <div className="hidden sm:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 overflow-hidden mr-0.5">
+                  <div className="hidden sm:inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden mr-0.5">
                     <button
                       type="button"
                       data-testid="modal-prev-project"
@@ -271,10 +271,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   aria-pressed={isSaved}
                   onClick={() => toggleSaved(displayProject.id)}
                   title={isSaved ? 'Remove from saved shortlist' : 'Save project to shortlist'}
-                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                     isSaved
                       ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-amber-400/60 hover:text-amber-700 dark:hover:text-amber-300'
+                      : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-amber-400/60 hover:text-amber-700 dark:hover:text-amber-300'
                   }`}
                 >
                   {isSaved ? (
@@ -290,10 +290,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   onClick={handleCopyShareLink}
                   title="Copy direct link to this case study"
                   aria-label={shareCopied ? 'Project link copied' : `Copy share link for ${displayProject.title}`}
-                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-accent)] ${
                     shareCopied
                       ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-indigo-400/60 hover:text-indigo-700 dark:hover:text-indigo-300'
+                      : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-accent)] hover:text-[var(--text-accent)]'
                   }`}
                 >
                   {shareCopied ? (
@@ -303,6 +303,29 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   )}
                   <span className="hidden sm:inline">{shareCopied ? 'Copied!' : 'Share'}</span>
                 </button>
+                <button
+                  type="button"
+                  data-testid="modal-ask-ai-btn"
+                  onClick={() => {
+                    const target = displayProject;
+                    onClose();
+                    window.dispatchEvent(
+                      new CustomEvent('nexus:ask-ai-project', {
+                        detail: {
+                          projectId: target.id,
+                          title: target.title,
+                          prompt: `Walk me through ${target.title} (${target.category}): what problem does it solve, how is it architected, and which technologies power it?`,
+                        },
+                      })
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold theme-accent-soft border border-[var(--border-accent)] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-accent)] cursor-pointer"
+                  title={`Ask Gemini AI about ${displayProject.title}`}
+                  aria-label={`Ask AI about ${displayProject.title}`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 theme-text-accent" />
+                  <span className="hidden sm:inline">Ask AI</span>
+                </button>
                 {onOpenArchitectureExplorer && (
                   <button
                     type="button"
@@ -310,10 +333,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       onClose();
                       onOpenArchitectureExplorer(displayProject.id);
                     }}
-                    className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-800 dark:text-cyan-300 hover:text-cyan-950 dark:hover:text-white bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 border border-cyan-200 dark:border-cyan-800/60 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
+                    className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--text-accent)] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-accent)] cursor-pointer"
                     title="Launch interactive 4-tier system architecture explorer"
                   >
-                    <Layers className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                    <Layers className="w-3.5 h-3.5 theme-text-accent" />
                     <span>Architecture</span>
                   </button>
                 )}
@@ -323,15 +346,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   rel="noreferrer"
                   title={`View Repository: ${displayProject.title}`}
                   aria-label={`View ${displayProject.title} repository on GitHub`}
-                  className="theme-btn-secondary gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+                  className="theme-btn-secondary gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
                 >
-                  <Github className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+                  <Github className="w-3.5 h-3.5 theme-text-accent" />
                   <span className="hidden sm:inline">Repo</span>
                 </a>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] transition-colors cursor-pointer"
                   aria-label="Close project modal"
                 >
                   <X className="w-5 h-5" />
@@ -340,56 +363,56 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             </div>
 
             {/* Tab Navigation */}
-            <div className="flex items-center gap-2 px-6 pt-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-100/60 dark:bg-slate-950/40 text-xs font-medium shrink-0">
+            <div className="flex items-center gap-4 px-6 pt-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs font-mono shrink-0 overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className={`pb-2.5 transition-colors relative cursor-pointer ${
-                  activeTab === 'overview' ? 'text-indigo-600 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`pb-2.5 transition-colors relative cursor-pointer whitespace-nowrap ${
+                  activeTab === 'overview' ? 'theme-text-accent font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Overview & Features
                 {activeTab === 'overview' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--text-accent)]" />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('architecture')}
-                className={`pb-2.5 transition-colors relative cursor-pointer ${
-                  activeTab === 'architecture' ? 'text-indigo-600 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`pb-2.5 transition-colors relative cursor-pointer whitespace-nowrap ${
+                  activeTab === 'architecture' ? 'theme-text-accent font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Architecture Diagram
                 {activeTab === 'architecture' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--text-accent)]" />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('challenges')}
-                className={`pb-2.5 transition-colors relative cursor-pointer ${
-                  activeTab === 'challenges' ? 'text-indigo-600 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`pb-2.5 transition-colors relative cursor-pointer whitespace-nowrap ${
+                  activeTab === 'challenges' ? 'theme-text-accent font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Challenges & Solutions
                 {activeTab === 'challenges' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--text-accent)]" />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('roadmap')}
-                className={`pb-2.5 transition-colors relative cursor-pointer ${
-                  activeTab === 'roadmap' ? 'text-indigo-600 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`pb-2.5 transition-colors relative cursor-pointer whitespace-nowrap ${
+                  activeTab === 'roadmap' ? 'theme-text-accent font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Future Improvements
                 {activeTab === 'roadmap' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--text-accent)]" />
                 )}
               </button>
             </div>
@@ -402,7 +425,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               {activeTab === 'overview' && (
                 <div className="space-y-6">
                   {/* Image Preview */}
-                  <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 group">
+                  <div className="relative aspect-video rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] group">
                     {displayProject.image && !modalImgError ? (
                       <button
                         type="button"
@@ -418,29 +441,29 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           onError={() => setModalImgError(true)}
                           className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
                         />
-                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/75 text-white text-[11px] font-mono opacity-90 group-hover:opacity-100 transition-opacity border border-white/15">
+                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/80 text-white text-[11px] font-mono opacity-90 group-hover:opacity-100 transition-opacity border border-white/15">
                           <Maximize2 className="w-3 h-3" />
                           <span>Expand Image</span>
                         </span>
                       </button>
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 flex flex-col items-center justify-center p-6 text-center">
-                        <Layers className="w-10 h-10 text-indigo-400 mb-2" />
-                        <p className="text-sm font-bold text-white">{displayProject.title}</p>
-                        <p className="text-xs text-slate-300 mt-1">{displayProject.tagline}</p>
+                      <div className="w-full h-full bg-[var(--bg-surface)] flex flex-col items-center justify-center p-6 text-center">
+                        <Layers className="w-10 h-10 theme-text-accent mb-2" />
+                        <p className="text-sm font-bold text-[var(--text-primary)]">{displayProject.title}</p>
+                        <p className="text-xs text-[var(--text-muted)] mt-1">{displayProject.tagline}</p>
                       </div>
                     )}
                   </div>
 
                   {/* Problem & Role Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <span className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 uppercase font-semibold">Problem Solved</span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{displayProject.caseStudy.problem}</p>
+                    <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
+                      <span className="text-[11px] font-mono theme-text-accent uppercase font-semibold">Problem Solved</span>
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{displayProject.caseStudy.problem}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <span className="text-[11px] font-mono text-cyan-700 dark:text-cyan-400 uppercase font-semibold">My Role & Contribution</span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
+                      <span className="text-[11px] font-mono text-[var(--text-primary)] uppercase font-semibold">My Role & Contribution</span>
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                         {displayProject.myContribution || displayProject.caseStudy.role}
                       </p>
                     </div>
@@ -451,7 +474,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 uppercase font-semibold">
                         Delivered Solution & Outcome
                       </span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                         {displayProject.solution}
                       </p>
                     </div>
@@ -479,7 +502,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           return (
                             <div
                               key={`${displayProject.id}-gal-${idx}`}
-                              className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 group relative"
+                              className="rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] group relative"
                             >
                               {!isBroken ? (
                                 <button
@@ -497,14 +520,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                                     }
                                     className="w-full h-44 object-cover group-hover:scale-[1.02] transition-transform duration-300"
                                   />
-                                  <span className="absolute bottom-2 right-2 p-1.5 rounded-md bg-slate-950/75 text-white border border-white/15">
+                                  <span className="absolute bottom-2 right-2 p-1.5 rounded-xl bg-black/80 text-white border border-white/15">
                                     <Maximize2 className="w-3 h-3" />
                                   </span>
                                 </button>
                               ) : (
-                                <div className="w-full h-44 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 flex flex-col items-center justify-center p-4 text-center">
-                                  <Layers className="w-6 h-6 text-indigo-400 mb-1.5" />
-                                  <span className="text-[11px] font-mono text-slate-300">
+                                <div className="w-full h-44 bg-[var(--bg-surface)] flex flex-col items-center justify-center p-4 text-center">
+                                  <Layers className="w-6 h-6 theme-text-accent mb-1.5" />
+                                  <span className="text-[11px] font-mono text-[var(--text-muted)]">
                                     Preview Unavailable
                                   </span>
                                 </div>
@@ -543,7 +566,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           .map((tech) => (
                             <span
                               key={tech.id}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-medium rounded-lg border ${tech.badgeStyle}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-medium rounded-xl border ${tech.badgeStyle}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${tech.dotColor}`} />
                               {tech.icon}
@@ -554,14 +577,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                      <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
                         Full Tech Stack:
                       </span>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-slate-700 dark:text-slate-200">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[var(--text-primary)]">
                         {displayProject.technologies.map((tech, idx) => (
                           <React.Fragment key={tech}>
-                            {idx > 0 && <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>}
-                            <span className="text-indigo-700 dark:text-indigo-300 font-medium">{tech}</span>
+                            {idx > 0 && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
+                            <span className="theme-text-accent font-medium">{tech}</span>
                           </React.Fragment>
                         ))}
                       </div>
@@ -575,13 +598,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   {relatedProjects.length > 0 && onSelectProject && (
                     <div
                       data-testid="related-projects-section"
-                      className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3"
+                      className="pt-5 border-t border-[var(--border-subtle)] space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold">
+                        <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                           Related Engineering Case Studies
                         </h3>
-                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
                           Matched by stack &amp; domain
                         </span>
                       </div>
@@ -591,24 +614,24 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                             key={rel.id}
                             type="button"
                             onClick={() => onSelectProject(rel)}
-                            className="group text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 transition-colors flex flex-col justify-between gap-2.5 cursor-pointer"
+                            className="group text-left p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors flex flex-col justify-between gap-2.5 cursor-pointer"
                           >
                             <div className="space-y-1">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-mono text-cyan-700 dark:text-cyan-400 font-semibold truncate">
+                                <span className="text-[10px] font-mono theme-text-accent font-semibold truncate">
                                   {rel.category}
                                 </span>
-                                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-cyan-400 shrink-0 transition-colors" />
+                                <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-accent)] shrink-0 transition-colors" />
                               </div>
-                              <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors line-clamp-1">
+                              <div className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--text-accent)] transition-colors line-clamp-1">
                                 {rel.title}
                               </div>
-                              <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-snug">
+                              <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2 leading-snug">
                                 {rel.tagline}
                               </p>
                             </div>
                             {sharedTechnologies.length > 0 && (
-                              <div className="text-[10px] font-mono text-indigo-700 dark:text-indigo-300 truncate pt-1 border-t border-slate-200/80 dark:border-slate-800/80">
+                              <div className="text-[10px] font-mono theme-text-accent truncate pt-1 border-t border-[var(--border-subtle)]">
                                 Shared: {sharedTechnologies.slice(0, 3).join(' · ')}
                               </div>
                             )}
@@ -624,18 +647,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <div className="space-y-6">
                   {/* Architecture Explorer CTA Banner */}
                   {onOpenArchitectureExplorer && (
-                    <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-cyan-50 via-indigo-50 to-purple-50 dark:from-cyan-950/40 dark:via-indigo-950/40 dark:to-purple-950/30 border border-cyan-200 dark:border-cyan-800/60 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="p-4 sm:p-5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-accent)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                          <span className="text-xs font-mono font-semibold text-cyan-800 dark:text-cyan-300 uppercase tracking-wider">
+                          <Sparkles className="w-4 h-4 theme-text-accent" />
+                          <span className="text-xs font-mono font-semibold theme-text-accent uppercase tracking-wider">
                             Interactive 4-Tier Visualizer
                           </span>
-                          <span className="px-2 py-0.5 text-[10px] font-mono text-cyan-800 dark:text-cyan-300 bg-cyan-100 dark:bg-cyan-950/80 border border-cyan-300 dark:border-cyan-700/60 rounded">
+                          <span className="px-2 py-0.5 text-[10px] font-mono theme-accent-soft border border-[var(--border-accent)] rounded-xl">
                             Full Stack Trace
                           </span>
                         </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-300">
+                        <p className="text-xs text-[var(--text-secondary)]">
                           Explore live frontend, API gateway, backend logic, and database persistence with end-to-end request tracing.
                         </p>
                       </div>
@@ -645,9 +668,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           onClose();
                           onOpenArchitectureExplorer(displayProject.id);
                         }}
-                        className="theme-btn-primary gap-2 px-4 py-2 text-xs font-semibold rounded-lg shrink-0 shadow-sm cursor-pointer"
+                        className="theme-btn-primary gap-2 px-4 py-2 text-xs font-semibold rounded-xl shrink-0 cursor-pointer"
                       >
-                        <Layers className="w-4 h-4 text-cyan-200" />
+                        <Layers className="w-4 h-4" />
                         <span>Launch 4-Tier Explorer</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
@@ -655,10 +678,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   )}
 
                   <div className="space-y-2">
-                    <h3 className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold">
+                    <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                       System Architecture Flow
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       Layer-by-layer architectural breakdown illustrating request routing, state management, controller logic, and persistence.
                     </p>
                   </div>
@@ -668,17 +691,17 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     {displayProject.caseStudy.architecture.map((node, idx) => (
                       <div
                         key={idx}
-                        className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="p-4 sm:p-5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono text-cyan-700 dark:text-cyan-400 font-semibold">Layer {idx + 1}:</span>
-                            <span className="text-sm font-bold text-slate-900 dark:text-white">{node.layer}</span>
+                            <span className="text-xs font-mono theme-text-accent font-semibold">Layer {idx + 1}:</span>
+                            <span className="text-sm font-bold text-[var(--text-primary)]">{node.layer}</span>
                           </div>
-                          <p className="text-xs text-slate-700 dark:text-slate-300">{node.description}</p>
+                          <p className="text-xs text-[var(--text-secondary)]">{node.description}</p>
                         </div>
 
-                        <div className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono text-indigo-700 dark:text-indigo-300 shrink-0 w-fit">
+                        <div className="px-3 py-1.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono theme-text-accent shrink-0 w-fit">
                           {node.component}
                         </div>
                       </div>
@@ -700,21 +723,21 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
                   <div className="space-y-4">
                     {displayProject.caseStudy.challenges.map((c, idx) => (
-                      <div key={idx} className="p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                      <div key={idx} className="p-5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-3">
                         <div className="space-y-1">
                           <span className="text-[11px] font-mono text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1.5">
                             <AlertCircle className="w-3.5 h-3.5" />
                             Challenge #{idx + 1}
                           </span>
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{c.challenge}</p>
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">{c.challenge}</p>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1">
+                        <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1">
                           <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Engineering Solution
                           </span>
-                          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{c.solution}</p>
+                          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{c.solution}</p>
                         </div>
                       </div>
                     ))}
@@ -725,18 +748,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               {activeTab === 'roadmap' && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h3 className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold">
+                    <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                       Future Roadmap & Scalability Improvements
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       Planned architectural iterations, integration expansion, and production optimizations.
                     </p>
                   </div>
 
                   <ul className="space-y-3">
                     {displayProject.caseStudy.futureImprovements.map((imp, idx) => (
-                      <li key={idx} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
-                        <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
+                      <li key={idx} className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-start gap-3 text-xs sm:text-sm text-[var(--text-primary)]">
+                        <Sparkles className="w-4 h-4 theme-text-accent shrink-0 mt-0.5" />
                         <span>{imp}</span>
                       </li>
                     ))}
@@ -746,8 +769,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             </div>
 
             {/* Footer Bar */}
-            <div className="p-4 sm:px-6 bg-slate-50 dark:bg-slate-950/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-              <div className="flex items-center gap-4">
+            <div className="p-4 sm:px-6 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
+              <div className="flex flex-wrap items-center gap-4">
                 {displayProject.liveUrl && (
                   <a
                     href={displayProject.liveUrl}
@@ -763,7 +786,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   href={displayProject.githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
+                  className="inline-flex items-center gap-2 text-xs font-semibold theme-text-accent hover:underline transition-colors"
                 >
                   <span>Explore Code on GitHub</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -775,7 +798,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       onClose();
                       onOpenArchitectureExplorer(displayProject.id);
                     }}
-                    className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-700 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-cyan-300 transition-colors cursor-pointer"
+                    className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--text-accent)] transition-colors cursor-pointer"
                   >
                     <Layers className="w-3.5 h-3.5" />
                     <span>Open 4-Tier Explorer</span>
@@ -788,7 +811,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       onClose();
                       onOpenLivePreview(displayProject);
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold theme-text-accent hover:underline transition-colors cursor-pointer"
                   >
                     <MonitorPlay className="w-3.5 h-3.5" />
                     <span>Simulated Live Preview</span>
@@ -798,7 +821,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="theme-btn-secondary px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+                className="theme-btn-secondary px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer"
               >
                 Close Dossier
               </button>

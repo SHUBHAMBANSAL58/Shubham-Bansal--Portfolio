@@ -167,6 +167,72 @@ export function resolveOmegaCorePalette(options: ResolveOmegaCoreOptions): Omega
     };
   }
 
+  if (themeVariant === 'signal') {
+    return {
+      corePrimary: '#181C24',
+      coreSecondary: '#FF5B2E',
+      coreAccent: '#F3F1EA',
+      heartColor: '#FF5B2E',
+      heartEmissive: '#CC3E18',
+      ringOuter: '#F3F1EA',
+      ringMid: '#FF5B2E',
+      ringInner: '#7CF4D2',
+      facetColor: '#E2DFD6',
+      wireframeColor: '#8B8F99',
+      tickColor: '#FF5B2E',
+      ribbonColorA: '#FF5B2E',
+      ribbonColorB: '#F3F1EA',
+      satelliteColors: ['#FF5B2E', '#F3F1EA', '#7CF4D2'],
+      particleColorA: '#F3F1EA',
+      particleColorB: '#FF5B2E',
+      keyLightColor: '#FFF7F2',
+      rimLightColor: '#FF5B2E',
+      fillLightColor: '#7CF4D2',
+      keyIntensity: 1.55,
+      rimIntensity: 1.15,
+      fillIntensity: 0.55,
+      coreOpacity: 0.72,
+      ringRoughnessOuter: 0.24,
+      ringMetalnessOuter: 0.88,
+      ringRoughnessMid: 0.36,
+      ringMetalnessMid: 0.78,
+      ambientBoost: 0.35,
+    };
+  }
+
+  if (themeVariant === 'paper') {
+    return {
+      corePrimary: '#2E323A',
+      coreSecondary: '#FF5B2E',
+      coreAccent: '#0B0C0F',
+      heartColor: '#FF5B2E',
+      heartEmissive: '#B93814',
+      ringOuter: '#0B0C0F',
+      ringMid: '#FF5B2E',
+      ringInner: '#0E6B56',
+      facetColor: '#1B1E24',
+      wireframeColor: '#595D66',
+      tickColor: '#B93814',
+      ribbonColorA: '#FF5B2E',
+      ribbonColorB: '#0B0C0F',
+      satelliteColors: ['#FF5B2E', '#0B0C0F', '#0E6B56'],
+      particleColorA: '#0B0C0F',
+      particleColorB: '#B93814',
+      keyLightColor: '#FFFDF8',
+      rimLightColor: '#FF5B2E',
+      fillLightColor: '#0E6B56',
+      keyIntensity: 1.45,
+      rimIntensity: 0.9,
+      fillIntensity: 0.55,
+      coreOpacity: 0.76,
+      ringRoughnessOuter: 0.28,
+      ringMetalnessOuter: 0.78,
+      ringRoughnessMid: 0.4,
+      ringMetalnessMid: 0.72,
+      ambientBoost: 0.42,
+    };
+  }
+
   if (themeVariant === 'monochrome') {
     return {
       corePrimary: '#27272a',

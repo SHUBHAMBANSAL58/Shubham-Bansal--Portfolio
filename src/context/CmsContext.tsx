@@ -139,21 +139,34 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentUser && isOwnerAdminEmail(currentUser.email, currentUser.emailVerified)
   );
 
+  const contextValue = useMemo<CmsContextValue>(
+    () => ({
+      portfolio,
+      refreshPublicPortfolio,
+      authReady,
+      currentUser,
+      isOwnerAdmin,
+      visitorPreferences,
+      updateVisitorPreferences,
+      resetVisitorPreferences,
+      effectiveDesignSettings,
+      effectiveAnimationIntensity: effectiveDesignSettings.effectiveAnimationIntensity,
+    }),
+    [
+      portfolio,
+      refreshPublicPortfolio,
+      authReady,
+      currentUser,
+      isOwnerAdmin,
+      visitorPreferences,
+      updateVisitorPreferences,
+      resetVisitorPreferences,
+      effectiveDesignSettings,
+    ]
+  );
+
   return (
-    <CmsContext.Provider
-      value={{
-        portfolio,
-        refreshPublicPortfolio,
-        authReady,
-        currentUser,
-        isOwnerAdmin,
-        visitorPreferences,
-        updateVisitorPreferences,
-        resetVisitorPreferences,
-        effectiveDesignSettings,
-        effectiveAnimationIntensity: effectiveDesignSettings.effectiveAnimationIntensity,
-      }}
-    >
+    <CmsContext.Provider value={contextValue}>
       {children}
     </CmsContext.Provider>
   );

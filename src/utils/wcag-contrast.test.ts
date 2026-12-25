@@ -253,3 +253,69 @@ for (const themeName of ['midnight', 'aurora', 'cosmic-blue', 'monochrome'] as c
   });
 }
 
+test('WCAG 2.2 AA Contrast Compliance: signal (default dark) Engineering Console Theme', () => {
+  const match = cssContent.match(
+    /html\.dark\[data-theme="signal"\]\s*\{([\s\S]*?)\n\s*\}/
+  );
+  assert.ok(match, 'CSS block for data-theme="signal" must exist');
+  const tokens = { ...darkTokens, ...extractCssTokens(match[1]) };
+  const canvas = tokens['--bg-canvas'];
+  const card = tokens['--bg-card'];
+  const surface = tokens['--bg-surface'];
+
+  for (const tokenName of ['--text-primary', '--text-secondary', '--text-body', '--text-muted', '--text-subtle', '--text-accent', '--text-cyan-accent', '--text-cyan-deep']) {
+    const fg = tokens[tokenName];
+    assert.ok(fg, `signal token ${tokenName} must exist`);
+    assert.ok(calculateContrastAny(fg, canvas, canvas) >= 4.5, `signal ${tokenName} on canvas failed AA`);
+    assert.ok(calculateContrastAny(fg, card, canvas) >= 4.5, `signal ${tokenName} on card failed AA`);
+    assert.ok(calculateContrastAny(fg, surface, canvas) >= 4.5, `signal ${tokenName} on surface failed AA`);
+  }
+
+  for (const [label, fgKey, bgKey] of [
+    ['btn-primary default', '--btn-primary-text', '--btn-primary-bg'],
+    ['btn-primary hover', '--btn-primary-text', '--btn-primary-hover-bg'],
+    ['btn-secondary default', '--btn-secondary-text', '--btn-secondary-bg'],
+    ['btn-secondary hover', '--btn-secondary-text', '--btn-secondary-hover-bg'],
+    ['btn-ghost default', '--btn-ghost-text', '--btn-ghost-bg'],
+    ['btn-cyan default', '--btn-cyan-text', '--btn-cyan-bg'],
+    ['nav default', '--nav-text', '--nav-bg'],
+    ['nav active', '--nav-text-active', '--nav-bg'],
+  ] as const) {
+    const ratio = calculateContrastAny(tokens[fgKey], tokens[bgKey], canvas);
+    assert.ok(ratio >= 4.5, `signal ${label} failed AA (${ratio}:1 < 4.5:1)`);
+  }
+});
+
+test('WCAG 2.2 AA Contrast Compliance: paper (light counterpart) Engineering Console Theme', () => {
+  const match = cssContent.match(
+    /html\.light\[data-theme="paper"\]\s*\{([\s\S]*?)\n\s*\}/
+  );
+  assert.ok(match, 'CSS block for data-theme="paper" must exist');
+  const tokens = { ...lightTokens, ...extractCssTokens(match[1]) };
+  const canvas = tokens['--bg-canvas'];
+  const card = tokens['--bg-card'];
+  const surface = tokens['--bg-surface'];
+
+  for (const tokenName of ['--text-primary', '--text-secondary', '--text-body', '--text-muted', '--text-subtle', '--text-accent', '--text-cyan-accent', '--text-cyan-deep']) {
+    const fg = tokens[tokenName];
+    assert.ok(fg, `paper token ${tokenName} must exist`);
+    assert.ok(calculateContrastAny(fg, canvas, canvas) >= 4.5, `paper ${tokenName} on canvas failed AA`);
+    assert.ok(calculateContrastAny(fg, card, canvas) >= 4.5, `paper ${tokenName} on card failed AA`);
+    assert.ok(calculateContrastAny(fg, surface, canvas) >= 4.5, `paper ${tokenName} on surface failed AA`);
+  }
+
+  for (const [label, fgKey, bgKey] of [
+    ['btn-primary default', '--btn-primary-text', '--btn-primary-bg'],
+    ['btn-primary hover', '--btn-primary-text', '--btn-primary-hover-bg'],
+    ['btn-secondary default', '--btn-secondary-text', '--btn-secondary-bg'],
+    ['btn-secondary hover', '--btn-secondary-text', '--btn-secondary-hover-bg'],
+    ['btn-ghost default', '--btn-ghost-text', '--btn-ghost-bg'],
+    ['btn-cyan default', '--btn-cyan-text', '--btn-cyan-bg'],
+    ['nav default', '--nav-text', '--nav-bg'],
+    ['nav active', '--nav-text-active', '--nav-bg'],
+  ] as const) {
+    const ratio = calculateContrastAny(tokens[fgKey], tokens[bgKey], canvas);
+    assert.ok(ratio >= 4.5, `paper ${label} failed AA (${ratio}:1 < 4.5:1)`);
+  }
+});
+

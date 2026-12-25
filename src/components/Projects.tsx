@@ -7,8 +7,12 @@ import { CmsProject } from '../types/cms';
 import { ProjectStackMetrics } from './ProjectStackMetrics';
 import { ProjectPreviewCarousel } from './ProjectPreviewCarousel';
 import { ScrollLinkedProjectCard } from './ScrollLinkedProjectCard';
-import { ProjectGalaxyView } from './ProjectGalaxyView';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+
+const ProjectGalaxyView = lazyWithRetry(
+  () => import('./ProjectGalaxyView').then((m) => ({ default: m.ProjectGalaxyView })),
+  'ProjectGalaxyView'
+);
 
 const ProjectModal = lazyWithRetry(
   () => import('./ProjectModal').then((m) => ({ default: m.ProjectModal })),
@@ -77,6 +81,8 @@ import {
   parseCompareIdsFromSearch,
   parseArchIdFromSearch,
   parseProjectIdFromSearch,
+  parseProjectFiltersFromSearch,
+  buildProjectFilterShareUrl,
   writeSavedProjectIds,
 } from '../utils/savedProjects';
 import { filterProjects } from '../utils/validation';
@@ -149,6 +155,7 @@ export const Projects: React.FC<ProjectsProps> = ({
   const [isShortlistOpen, setIsShortlistOpen] = useState<boolean>(false);
   const [shortlistCopied, setShortlistCopied] = useState<boolean>(false);
   const [shortlistLinkCopied, setShortlistLinkCopied] = useState<boolean>(false);
+  const [filterLinkCopied, setFilterLinkCopied] = useState<boolean>(false);
   const hydratedSavedUrlRef = useRef<boolean>(false);
   const quickFeedbackTimerRef = useRef<number | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'galaxy'>('cards');
@@ -215,7 +222,27 @@ export const Projects: React.FC<ProjectsProps> = ({
     const compareUrlIds = parseCompareIdsFromSearch(window.location.search, validIds);
     const archUrlId = parseArchIdFromSearch(window.location.search, validIds);
     const projectUrlId = parseProjectIdFromSearch(window.location.search, validIds);
+    const filterUrlState = parseProjectFiltersFromSearch(window.location.search);
     hydratedSavedUrlRef.current = true;
+    const hasFilterUrl =
+      Boolean(filterUrlState.category) ||
+      Boolean(filterUrlState.tech) ||
+      Boolean(filterUrlState.tags?.length) ||
+      Boolean(filterUrlState.q) ||
+      Boolean(filterUrlState.sort) ||
+      Boolean(filterUrlState.view);
+    if (filterUrlState.category) setSelectedCategory(filterUrlState.category);
+    if (filterUrlState.tech) setSelectedTech(filterUrlState.tech);
+    if (filterUrlState.tags) {
+      setSelectedTags(filterUrlState.tags);
+      setShowExtraFilters(true);
+    }
+    if (filterUrlState.tech && filterUrlState.tech !== 'All') {
+      setShowExtraFilters(true);
+    }
+    if (filterUrlState.q) setSearchQuery(filterUrlState.q);
+    if (filterUrlState.sort) setSortBy(filterUrlState.sort);
+    if (filterUrlState.view) setViewMode(filterUrlState.view);
     if (urlIds.length > 0) {
       writeSavedProjectIds(urlIds);
       setSelectedCategory('All');
@@ -238,12 +265,93 @@ export const Projects: React.FC<ProjectsProps> = ({
         incrementProjectView(targetProj.id);
       }
     }
-    if (urlIds.length > 0 || compareUrlIds.length >= 2 || archUrlId || projectUrlId) {
+    if (urlIds.length > 0 || compareUrlIds.length >= 2 || archUrlId || projectUrlId || hasFilterUrl) {
       window.setTimeout(() => {
         document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
       }, 120);
     }
   }, [projects]);
+
+  // Keep shareable deep-link query params in sync with active project filters and modals
+  useEffect(() => {
+    if (!hydratedSavedUrlRef.current || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+
+    if (selectedCategory && selectedCategory !== 'All') {
+      params.set('category', selectedCategory);
+    } else {
+      params.delete('category');
+    }
+
+    if (selectedTech && selectedTech !== 'All') {
+      params.set('tech', selectedTech);
+    } else {
+      params.delete('tech');
+    }
+
+    if (selectedTags.length > 0) {
+      params.set('tags', selectedTags.slice(0, 6).join(','));
+    } else {
+      params.delete('tags');
+    }
+
+    const cleanQ = searchQuery.trim().slice(0, 80);
+    if (cleanQ) {
+      params.set('q', cleanQ);
+    } else {
+      params.delete('q');
+    }
+
+    if (sortBy !== 'featured') {
+      params.set('sort', sortBy);
+    } else {
+      params.delete('sort');
+    }
+
+    if (viewMode === 'galaxy') {
+      params.set('view', 'galaxy');
+    } else {
+      params.delete('view');
+    }
+
+    if (activeModalProject?.id) {
+      params.set('project', activeModalProject.id);
+    } else {
+      params.delete('project');
+    }
+
+    if (isArchitectureModalOpen && selectedArchitectureProjectId) {
+      params.set('arch', selectedArchitectureProjectId);
+    } else {
+      params.delete('arch');
+    }
+
+    if (isCompareModalOpen && compareIds.length >= 2) {
+      params.set('compare', compareIds.slice(0, 3).join(','));
+    } else {
+      params.delete('compare');
+    }
+
+    const nextQuery = params.toString();
+    const nextUrl = `${url.pathname}${nextQuery ? `?${nextQuery}` : ''}${url.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [
+    selectedCategory,
+    selectedTech,
+    selectedTags,
+    searchQuery,
+    sortBy,
+    viewMode,
+    activeModalProject,
+    isArchitectureModalOpen,
+    selectedArchitectureProjectId,
+    isCompareModalOpen,
+    compareIds,
+  ]);
 
   const toggleAudioFx = () => {
     const next = !soundActive;
@@ -419,6 +527,25 @@ export const Projects: React.FC<ProjectsProps> = ({
     }
   };
 
+  const handleCopyFilterLink = async () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const shareUrl = buildProjectFilterShareUrl(origin, {
+      category: selectedCategory,
+      tech: selectedTech,
+      tags: selectedTags,
+      q: searchQuery,
+      sort: sortBy,
+      view: viewMode,
+    });
+    if (!shareUrl) return;
+    const copied = await copyTextWithFallback(shareUrl);
+    if (copied) {
+      playProjectCardClickSound();
+      setFilterLinkCopied(true);
+      window.setTimeout(() => setFilterLinkCopied(false), 2000);
+    }
+  };
+
   const handleAttachShortlistToInquiry = () => {
     setIsShortlistOpen(false);
     window.dispatchEvent(new CustomEvent('nexus:attach-saved-projects'));
@@ -574,20 +701,23 @@ export const Projects: React.FC<ProjectsProps> = ({
   const savedProjects = resolveSavedProjects(projects, savedProjectIds);
 
   return (
-    <section id="projects" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="projects" className="py-20 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
         {/* Section Header */}
         <div className="mb-10 space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="max-w-xl space-y-3">
-              <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
-                Featured Engineering
+            <div className="max-w-2xl space-y-3">
+              <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold block">
+                Featured Projects
               </span>
-              <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Selected Software Projects
+              <h2
+                className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]"
+                style={{ fontFamily: 'var(--font-heading)' }}
+              >
+                Selected Work
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Verified software products, AI platforms, and full-stack solutions built with modern production standards.
+              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[var(--text-body)]">
+                Shipped full-stack applications, AI-powered workflows, and real-time engineering tools.
               </p>
             </div>
 
@@ -596,17 +726,17 @@ export const Projects: React.FC<ProjectsProps> = ({
               <div
                 role="group"
                 aria-label="Project layout view mode"
-                className="inline-flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-slate-900/75 text-xs font-mono shadow-xs"
+                className="inline-flex items-center p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-mono"
               >
                 <button
                   type="button"
                   data-testid="projects-view-cards"
                   aria-pressed={viewMode === 'cards'}
                   onClick={() => setViewMode('cards')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     viewMode === 'cards'
-                      ? 'theme-accent-active font-semibold shadow-sm'
-                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                      ? 'theme-accent-active font-semibold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -617,10 +747,10 @@ export const Projects: React.FC<ProjectsProps> = ({
                   data-testid="projects-view-galaxy"
                   aria-pressed={viewMode === 'galaxy'}
                   onClick={() => setViewMode('galaxy')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     viewMode === 'galaxy'
-                      ? 'theme-accent-active font-semibold shadow-sm'
-                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                      ? 'theme-accent-active font-semibold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Orbit className="w-3.5 h-3.5" aria-hidden="true" />
@@ -633,10 +763,10 @@ export const Projects: React.FC<ProjectsProps> = ({
                 onClick={toggleAudioFx}
                 title={soundActive ? 'Mute interactive card hover sound effects' : 'Enable interactive card hover sound effects'}
                 aria-label={soundActive ? 'Mute card hover sound effects' : 'Enable card hover sound effects'}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono rounded-xl transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono rounded-lg transition-colors border cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
                   soundActive
-                    ? 'theme-accent-soft shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
+                    ? 'theme-accent-soft'
+                    : 'text-[var(--text-muted)] bg-[var(--bg-card)] hover:text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-medium)]'
                 }`}
               >
                 {soundActive ? (
@@ -646,7 +776,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                   </>
                 ) : (
                   <>
-                    <VolumeX className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
+                    <VolumeX className="w-3.5 h-3.5 shrink-0" />
                     <span className="hidden sm:inline text-[11px] font-medium">Sound: Off</span>
                   </>
                 )}
@@ -655,7 +785,7 @@ export const Projects: React.FC<ProjectsProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenArchitecture()}
-                className="theme-btn-cyan inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer"
+                className="theme-btn-cyan inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 theme-text-secondary-accent" />
                 <span>Architecture Explorer</span>
@@ -734,12 +864,31 @@ export const Projects: React.FC<ProjectsProps> = ({
                 </div>
               </div>
 
-              {/* Active Filter Clear & Count */}
-              {(selectedCategory !== 'All' || selectedTech !== 'All' || selectedTags.length > 0 || searchQuery.trim() !== '' || sortBy !== 'featured') && (
+              {/* Active Filter Share, Clear & Count */}
+              {(selectedCategory !== 'All' || selectedTech !== 'All' || selectedTags.length > 0 || searchQuery.trim() !== '' || sortBy !== 'featured' || viewMode === 'galaxy') && (
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                   <span className="text-[11px] font-mono theme-text-accent">
                     Showing {filtered.length} of {projects.length}
                   </span>
+                  <button
+                    type="button"
+                    data-testid="projects-copy-filter-link"
+                    onClick={handleCopyFilterLink}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors cursor-pointer"
+                    title="Copy shareable link for this view"
+                  >
+                    {filterLinkCopied ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-500" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-3 h-3 theme-text-accent" />
+                        <span>Copy link</span>
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={handleResetFilters}
@@ -984,16 +1133,24 @@ export const Projects: React.FC<ProjectsProps> = ({
           </div>
         )}
 
-        {/* Project Galaxy Interactive View */}
+        {/* Project Galaxy Interactive View (lazy-loaded on demand) */}
         {filtered.length > 0 && viewMode === 'galaxy' && (
-          <ProjectGalaxyView
-            projects={filtered}
-            compareIds={compareIds}
-            onToggleCompare={handleToggleCompare}
-            onInspectProject={handleInspectProject}
-            onOpenLivePreview={handleOpenLivePreview}
-            onOpenArchitecture={handleOpenArchitecture}
-          />
+          <Suspense
+            fallback={
+              <div className="theme-card-surface p-12 text-center text-xs font-mono text-slate-600 dark:text-slate-400">
+                Loading interactive Galaxy view...
+              </div>
+            }
+          >
+            <ProjectGalaxyView
+              projects={filtered}
+              compareIds={compareIds}
+              onToggleCompare={handleToggleCompare}
+              onInspectProject={handleInspectProject}
+              onOpenLivePreview={handleOpenLivePreview}
+              onOpenArchitecture={handleOpenArchitecture}
+            />
+          </Suspense>
         )}
 
         {/* Projects List with Alternating High-Fidelity Cards */}
@@ -1021,7 +1178,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                     role="toolbar"
                     aria-label={`Quick actions for ${project.title}`}
                     data-testid={`project-quick-toolbar-${project.id}`}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-[var(--bg-card-elevated)]/95 backdrop-blur-md border border-[var(--border-accent)]/60 shadow-lg dark:shadow-black/50"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-[var(--bg-card-elevated)]/95 border border-[var(--border-accent)]/60 shadow-lg dark:shadow-black/50"
                   >
                     <button
                       type="button"
@@ -1189,7 +1346,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                         ? 'Live deployment available — click to open'
                         : 'Public GitHub repository — click to inspect'
                     }
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border backdrop-blur-md transition-transform hover:scale-105 ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border transition-transform hover:scale-105 ${
                       hasLiveDemo
                         ? 'bg-emerald-500/12 border-emerald-500/45 text-emerald-700 dark:text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.28)]'
                         : 'bg-cyan-500/12 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 shadow-[0_0_14px_rgba(6,182,212,0.22)]'
@@ -1213,9 +1370,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                   </a>
                 </div>
 
-                <div className={`relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center px-6 pb-6 pt-12 sm:px-8 sm:pb-8 sm:pt-14 ${
-                  isReversed ? 'lg:flex-row-reverse' : ''
-                }`}>
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start px-6 pb-6 pt-12 sm:px-8 sm:pb-8 sm:pt-14">
                   {/* Visual Preview Side with Interactive Carousel (col-span-7) */}
                   <div className={`lg:col-span-7 ${isReversed ? 'lg:order-2' : 'lg:order-1'}`}>
                     <ProjectPreviewCarousel
@@ -1303,7 +1458,10 @@ export const Projects: React.FC<ProjectsProps> = ({
                           <img
                             src={project.logoUrl}
                             alt={`${project.title} logo`}
+                            width={32}
+                            height={32}
                             loading="lazy"
+                            decoding="async"
                             onError={() =>
                               setBrokenLogos((prev) => ({ ...prev, [project.id]: true }))
                             }
@@ -1401,7 +1559,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                       <div className="grid grid-rows-[0fr] group-hover/card:grid-rows-[1fr] transition-all duration-500 ease-out">
                         <div className="overflow-hidden">
                           <div className="pt-1">
-                            <div className="p-3.5 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-accent)] space-y-3 shadow-md dark:shadow-xl dark:shadow-black/50 backdrop-blur-md">
+                            <div className="p-3.5 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-accent)] space-y-3 shadow-md dark:shadow-xl dark:shadow-black/50">
                               {/* Problem Solved Block */}
                               <div className="space-y-1">
                                 <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-800 dark:text-amber-300 font-semibold">
@@ -1510,6 +1668,38 @@ export const Projects: React.FC<ProjectsProps> = ({
                       >
                         <span>Full Case Study</span>
                         <ArrowUpRight className="w-3.5 h-3.5 theme-text-accent" />
+                      </button>
+
+                      <a
+                        href={`/work/${project.id}`}
+                        className="theme-btn-ghost inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] shadow-2xs"
+                        aria-label={`Open dedicated case study page for ${project.title}`}
+                        title={`Dedicated page: /work/${project.id}`}
+                      >
+                        <span>Page</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        data-testid={`project-ask-ai-${project.id}`}
+                        onClick={() => {
+                          playProjectCardClickSound();
+                          window.dispatchEvent(
+                            new CustomEvent('nexus:ask-ai-project', {
+                              detail: {
+                                projectId: project.id,
+                                title: project.title,
+                                prompt: `Walk me through ${project.title} (${project.category}): what problem does it solve, how is it architected, and which technologies power it?`,
+                              },
+                            })
+                          );
+                        }}
+                        className="theme-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer shadow-2xs"
+                        title={`Ask Gemini AI about ${project.title}`}
+                        aria-label={`Ask AI about ${project.title}`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5 theme-text-accent" />
+                        <span>Ask AI</span>
                       </button>
 
                       <button

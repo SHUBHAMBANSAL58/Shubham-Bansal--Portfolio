@@ -123,11 +123,11 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
       {/* Top Progress & Deck Bar */}
       <div className="px-4 sm:px-8 py-4 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 shrink-0">
             <Presentation className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-indigo-300 font-semibold">
               Presentation Mode · Slide {currentIndex + 1} of {slides.length}
             </div>
             <div className="text-xs text-slate-400 truncate">
@@ -176,28 +176,29 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
       </div>
 
       {/* Slim Progress Track */}
-      <div className="h-1 w-full bg-slate-900 shrink-0">
+      <div className="h-1 w-full bg-slate-800 shrink-0">
         <div
-          className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-300"
+          className="h-full theme-accent-underline transition-all duration-300"
           style={{ width: `${progressPct}%` }}
         />
       </div>
 
       {/* Main Slide Canvas */}
       <div className="flex-1 overflow-y-auto flex items-center justify-center p-4 sm:p-8 lg:p-12">
-        <div className="w-full max-w-5xl rounded-2xl bg-slate-900/75 border border-slate-800/90 shadow-2xl p-6 sm:p-10 space-y-8">
+        <div className="w-full max-w-5xl rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-2xl p-6 sm:p-10 space-y-8">
           <div className={`grid grid-cols-1 ${hasImage ? 'lg:grid-cols-12' : ''} gap-8 items-center`}>
             <div className={`${hasImage ? 'lg:col-span-7' : ''} space-y-4`}>
-              <span className="inline-block text-xs font-mono uppercase tracking-widest text-cyan-300 font-semibold">
+              <span className="inline-block text-xs font-mono uppercase tracking-widest text-cyan-400 font-semibold">
                 {slide.eyebrow}
               </span>
               <h2
                 id="presentation-slide-title"
                 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight"
+                style={{ fontFamily: 'var(--font-heading)' }}
               >
                 {slide.title}
               </h2>
-              <p className="text-sm sm:text-base font-medium text-indigo-300">
+              <p className="text-sm sm:text-base font-medium text-indigo-200">
                 {slide.subtitle}
               </p>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
@@ -206,7 +207,7 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
             </div>
 
             {hasImage && (
-              <div className="lg:col-span-5 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 aspect-video lg:aspect-square max-h-72 lg:max-h-none mx-auto w-full">
+              <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 aspect-video lg:aspect-square max-h-72 lg:max-h-none mx-auto w-full">
                 <img
                   src={slide.imageUrl}
                   alt={slide.title}
@@ -225,7 +226,7 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
               {slide.stats.map((st, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800"
+                  className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800"
                 >
                   <div className="text-xl sm:text-2xl font-bold font-mono text-white tabular-nums">
                     {st.value}
@@ -238,7 +239,7 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
 
           {/* Key Highlights */}
           {slide.highlights.length > 0 && (
-            <div className="space-y-3 pt-2 border-t border-slate-800/80">
+            <div className="space-y-3 pt-2 border-t border-slate-800">
               <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
                 Key Takeaways
               </div>
@@ -246,9 +247,9 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
                 {slide.highlights.map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs sm:text-sm text-slate-200"
+                    className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-xs sm:text-sm text-slate-200"
                   >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </div>
                 ))}
@@ -291,7 +292,7 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
               <button
                 type="button"
                 onClick={handleJumpToTarget}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 cursor-pointer shadow-md shadow-indigo-500/20"
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>{slide.kind === 'project' ? 'Inspect Case Study' : 'Jump to Section'}</span>
@@ -303,7 +304,7 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
       </div>
 
       {/* Bottom Slide Switcher & Controls */}
-      <div className="px-4 sm:px-8 py-4 border-t border-slate-800/80 bg-slate-950/90 flex items-center justify-between gap-4 shrink-0">
+      <div className="px-4 sm:px-8 py-4 border-t border-slate-800 bg-slate-950/90 flex items-center justify-between gap-4 shrink-0">
         <button
           type="button"
           data-testid="presentation-prev"
@@ -326,13 +327,13 @@ export const PresentationModeModal: React.FC<PresentationModeModalProps> = ({
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
                 aria-label={`Go to slide ${idx + 1}: ${s.title}${dotSaved ? ' (Saved)' : ''}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
                   active
                     ? dotSaved
-                      ? 'w-7 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]'
-                      : 'w-7 bg-cyan-400'
+                      ? 'w-7 bg-amber-400'
+                      : 'w-7 bg-indigo-400'
                     : dotSaved
-                      ? 'w-2 bg-amber-400/80 shadow-[0_0_6px_rgba(251,191,36,0.55)] hover:bg-amber-300'
+                      ? 'w-2 bg-amber-400/70 hover:bg-amber-300'
                       : 'w-2 bg-slate-700 hover:bg-slate-500'
                 }`}
               />

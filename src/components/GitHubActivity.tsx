@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Github,
   Star,
@@ -22,7 +22,7 @@ import type { NormalizedGithubRepo } from '../types/cms';
 import { TiltGlowCard } from './ui/TiltGlowCard';
 
 const LANG_COLORS: Record<string, string> = {
-  TypeScript: 'bg-indigo-500',
+  TypeScript: 'bg-[var(--text-accent)]',
   JavaScript: 'bg-amber-400',
   Python: 'bg-cyan-500',
   HTML: 'bg-orange-500',
@@ -46,11 +46,16 @@ export const GitHubActivity: React.FC = () => {
   const [languageFilter, setLanguageFilter] = useState('All');
   const [showAll, setShowAll] = useState(false);
 
-  const fetchGitHubData = useCallback(async (signal?: { active: boolean }) => {
+  const fetchControllerRef = useRef<AbortController | null>(null);
+
+  const fetchGitHubData = useCallback(async () => {
+    fetchControllerRef.current?.abort();
+    const controller = new AbortController();
+    fetchControllerRef.current = controller;
     setLoading(true);
     try {
-      const res = await fetch('/api/github/repos');
-      if (res.ok && (!signal || signal.active)) {
+      const res = await fetch('/api/github/repos', { signal: controller.signal });
+      if (res.ok && !controller.signal.aborted) {
         const data = await res.json();
         if (Array.isArray(data?.repos) && data.repos.length > 0) {
           const visible = data.repos.filter(
@@ -64,22 +69,22 @@ export const GitHubActivity: React.FC = () => {
           setLastSyncedAt(data.lastSyncedAt || '');
         }
       }
-    } catch {
-      if (!signal || signal.active) {
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      if (!controller.signal.aborted) {
         setAllVisibleRepos(FALLBACK_GITHUB_REPOS);
         setSyncStatus('fallback');
         setIsComplete(false);
       }
     } finally {
-      if (!signal || signal.active) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const signal = { active: true };
-    void fetchGitHubData(signal);
+    void fetchGitHubData();
     return () => {
-      signal.active = false;
+      fetchControllerRef.current?.abort();
     };
   }, [fetchGitHubData]);
 
@@ -147,7 +152,7 @@ export const GitHubActivity: React.FC = () => {
               onClick={() => void fetchGitHubData()}
               disabled={loading}
               aria-label="Refresh GitHub repository catalog"
-              className="theme-btn-secondary gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg shadow-xs disabled:opacity-60 cursor-pointer"
+              className="theme-btn-secondary gap-2 px-3.5 py-2 text-xs font-mono font-semibold rounded-xl disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
@@ -157,7 +162,7 @@ export const GitHubActivity: React.FC = () => {
               href={portfolio.profile.github}
               target="_blank"
               rel="noreferrer"
-              className="theme-btn-secondary gap-2 px-4 py-2 text-xs font-semibold rounded-lg shadow-xs"
+              className="theme-btn-secondary gap-2 px-4 py-2 text-xs font-mono font-semibold rounded-xl"
             >
               <Github className="w-4 h-4" />
               <span>Visit GitHub Profile</span>
@@ -170,7 +175,7 @@ export const GitHubActivity: React.FC = () => {
         {analytics.totalVisibleRepos > 0 && (
           <div
             data-testid="github-analytics-bar"
-            className="mb-8 p-5 rounded-2xl theme-card-surface space-y-4"
+            className="mb-8 p-5 rounded-xl theme-card-surface space-y-4"
           >
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
               <div>
@@ -248,7 +253,7 @@ export const GitHubActivity: React.FC = () => {
                       href={repo.htmlUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex flex-col gap-0.5 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/70 hover:border-[var(--border-accent)] transition-colors min-w-0"
+                      className="flex flex-col gap-0.5 p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors min-w-0"
                     >
                       <span className="font-semibold text-slate-900 dark:text-white truncate">
                         {repo.repoName}
@@ -275,7 +280,7 @@ export const GitHubActivity: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search repositories, topics, or languages..."
                 aria-label="Search GitHub repositories"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-color)]"
+                className="w-full pl-9 pr-3 py-2 text-xs font-mono rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-color)]"
               />
             </div>
 
@@ -285,10 +290,10 @@ export const GitHubActivity: React.FC = () => {
                   key={lang}
                   type="button"
                   onClick={() => setLanguageFilter(lang)}
-                  className={`px-2.5 py-1.5 text-[11px] font-mono rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1.5 text-[11px] font-mono rounded-xl border transition-colors cursor-pointer ${
                     languageFilter === lang
                       ? 'theme-accent-active font-semibold'
-                      : 'bg-white/70 dark:bg-slate-900/60 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[var(--border-accent)]'
+                      : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-accent)]'
                   }`}
                 >
                   {lang}
@@ -305,7 +310,7 @@ export const GitHubActivity: React.FC = () => {
               key={repo.id}
               maxTilt={3.2}
               glowColor={repo.isLinkedToProject ? 'emerald' : repo.homepageUrl ? 'cyan' : 'accent'}
-              className="theme-card-surface p-6 rounded-2xl flex flex-col justify-between group"
+              className="theme-card-surface p-6 rounded-xl flex flex-col justify-between group"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-4">
@@ -408,7 +413,7 @@ export const GitHubActivity: React.FC = () => {
         </div>
 
         {filteredRepos.length === 0 && (
-          <div className="theme-card-surface p-8 rounded-2xl text-center text-xs text-slate-600 dark:text-slate-400 mt-4">
+          <div className="theme-card-surface p-8 rounded-xl text-center text-xs text-[var(--text-muted)] mt-4">
             No public repositories match &ldquo;{searchQuery}&rdquo; ({languageFilter}).
           </div>
         )}

@@ -25,20 +25,23 @@ export const AchievementsSection: React.FC = () => {
   return (
     <section
       id="achievements"
-      className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative"
+      className="py-20 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative"
     >
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold block">
-              Honors &amp; Impact
+              Recognition
             </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Achievements &amp; Recognition
+            <h2
+              className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]"
+              style={{ fontFamily: 'var(--font-heading)' }}
+            >
+              Achievements &amp; Honors
             </h2>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Engineering team leadership, national campus ambassadorship, verified credentials, and milestone accomplishments.
+            <p className="text-[16px] leading-[1.6] text-[var(--text-body)]">
+              Engineering team leadership, national campus ambassadorship, and milestone accomplishments.
             </p>
           </div>
 

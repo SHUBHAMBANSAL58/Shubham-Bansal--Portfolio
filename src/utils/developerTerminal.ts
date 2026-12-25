@@ -101,7 +101,7 @@ export function evaluateTerminalCommand(
           '  status           Show live portfolio content summary',
           '  resume           Open active resume document',
           '  contact          Navigate to contact pipeline',
-          '  theme [mode]     Toggle or set light|dark|omega-dark|neural-light|midnight|aurora|monochrome',
+          '  theme [mode]     Toggle or set signal|paper|omega-dark|neural-light|midnight|aurora|cosmic-blue|monochrome',
           '  tour             Launch Guided Portfolio Tour',
           '  presentation     Launch interactive Presentation Deck',
           '  map              Open Portfolio Knowledge Map',

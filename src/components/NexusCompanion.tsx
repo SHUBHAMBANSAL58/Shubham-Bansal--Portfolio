@@ -183,20 +183,28 @@ export const NexusCompanion: React.FC<NexusCompanionProps> = ({ enabled, onDisab
     let lastMs = performance.now();
 
     const scheduleFrame = () => {
-      if (!rafId) {
+      if (!rafId && !document.hidden) {
         lastMs = performance.now();
         rafId = window.requestAnimationFrame(drawFrame);
       }
     };
     scheduleFrameRef.current = scheduleFrame;
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+    let cachedCx = 53;
+    let cachedCy = window.innerHeight - 53;
+    const updateCenter = () => {
       const rect = canvas.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = (e.clientX - cx) / Math.max(120, window.innerWidth * 0.35);
-      const dy = (e.clientY - cy) / Math.max(120, window.innerHeight * 0.35);
+      if (rect.width > 0 && rect.height > 0) {
+        cachedCx = rect.left + rect.width / 2;
+        cachedCy = rect.top + rect.height / 2;
+      }
+    };
+    updateCenter();
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || document.hidden) return;
+      const dx = (e.clientX - cachedCx) / Math.max(120, window.innerWidth * 0.35);
+      const dy = (e.clientY - cachedCy) / Math.max(120, window.innerHeight * 0.35);
       targetLookRef.current = { x: dx, y: dy };
       scheduleFrame();
     };
@@ -284,13 +292,24 @@ export const NexusCompanion: React.FC<NexusCompanionProps> = ({ enabled, onDisab
       }
     };
 
+    const onVisibility = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('resize', updateCenter, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
     scheduleFrame();
 
     return () => {
       scheduleFrameRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('resize', updateCenter);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [shouldRender]);
 

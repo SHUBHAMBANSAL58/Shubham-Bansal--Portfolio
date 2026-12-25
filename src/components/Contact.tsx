@@ -44,6 +44,8 @@ export const Contact: React.FC = () => {
   const [emailCopied, setEmailCopied] = useState(false);
   const [activeInquiryPreset, setActiveInquiryPreset] = useState<string | null>(null);
   const [shortlistAttached, setShortlistAttached] = useState<boolean>(false);
+  const [honeypotWebsite, setHoneypotWebsite] = useState<string>('');
+  const [formStartedAt] = useState<number>(() => Date.now());
   const { savedIds } = useSavedProjects();
   const savedProjects = resolveSavedProjects(portfolio.projects, savedIds);
 
@@ -150,6 +152,11 @@ export const Contact: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Silent honeypot protection against automated spam bots
+    if (honeypotWebsite.trim().length > 0) {
+      setSubmitSuccess(true);
+      return;
+    }
     const validationErrors = validateContactForm(formData);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -203,7 +210,11 @@ export const Contact: React.FC = () => {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          website: honeypotWebsite,
+          startedAt: formStartedAt,
+        }),
       });
       if (response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -236,33 +247,45 @@ export const Contact: React.FC = () => {
   };
 
   return (
-    <section id="contact" className="pt-24 pb-28 sm:pb-24 border-t border-slate-200 dark:border-slate-800/60 relative">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="contact" className="pt-20 pb-24 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
         {/* Section Header */}
-        <div className="max-w-2xl mb-16 space-y-3">
-          <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
-            Get In Touch
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Let's Build Something Great Together.
+        <div className="max-w-3xl mb-14 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
+              Contact
+            </span>
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--btn-cyan-border)] bg-[var(--btn-cyan-bg)] text-[var(--text-cyan-accent)] text-xs font-medium">
+              <span
+                aria-hidden="true"
+                className="inline-block w-2 h-2 rounded-full bg-[var(--text-cyan-accent)]"
+              />
+              <span>Open to internships</span>
+            </span>
+          </div>
+          <h2
+            className="text-3xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-heading)' }}
+          >
+            Let&apos;s build something.
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed text-pretty">
+          <p className="text-[17px] leading-[1.6] text-[var(--text-body)] max-w-[58ch]">
             {profile.contactIntro ||
-              "Have an opportunity, project idea, or collaboration in mind? I'd love to connect and discuss how we can create something meaningful."}
+              "Have an internship opportunity, product idea, or engineering collaboration in mind? Send a message directly or copy my email below."}
           </p>
         </div>
 
         {/* 2-Column Contact Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left Column: Direct Contact Info (col-span-5) */}
-          <div className="lg:col-span-5 space-y-8">
+          <div className="lg:col-span-5 space-y-6">
             <TiltGlowCard
-              maxTilt={2.2}
+              maxTilt={1.5}
               glowColor="accent"
               className="theme-card-surface p-6 rounded-2xl space-y-6"
             >
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                Contact Information
+              <h3 className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-muted)] font-semibold">
+                Direct Channels
               </h3>
 
               <div className="space-y-4">
@@ -283,14 +306,15 @@ export const Contact: React.FC = () => {
                       <button
                         type="button"
                         data-testid="contact-copy-email-btn"
+                        data-cursor-label="COPY"
                         onClick={() => void handleCopyEmail()}
                         aria-label={emailCopied ? 'Email copied to clipboard' : 'Copy email address'}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:border-[var(--border-accent)] transition-colors cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-accent)] transition-colors cursor-pointer shrink-0 min-h-[32px]"
                       >
                         {emailCopied ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                            <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                            <Check className="w-3 h-3 text-[var(--text-cyan-accent)]" />
+                            <span className="text-[var(--text-cyan-accent)]">Copied</span>
                           </>
                         ) : (
                           <>
@@ -299,6 +323,9 @@ export const Contact: React.FC = () => {
                           </>
                         )}
                       </button>
+                      <span className="sr-only" aria-live="polite">
+                        {emailCopied ? `${profile.email} copied to clipboard.` : ''}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -371,7 +398,7 @@ export const Contact: React.FC = () => {
           </div>
 
           {/* Right Column: Functional Contact Form (col-span-7) */}
-          <div className="theme-card-surface lg:col-span-7 p-6 sm:p-8 rounded-2xl backdrop-blur-sm">
+          <div className="theme-card-surface lg:col-span-7 p-6 sm:p-8 rounded-2xl">
             {submitError && (
               <div role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 text-sm flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -423,6 +450,19 @@ export const Contact: React.FC = () => {
             )}
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {/* Hidden honeypot input for anti-spam */}
+              <div aria-hidden="true" className="hidden">
+                <label htmlFor="contact-website">Leave this field blank</label>
+                <input
+                  id="contact-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypotWebsite}
+                  onChange={(e) => setHoneypotWebsite(e.target.value)}
+                />
+              </div>
               {/* Role Inquiry Presets */}
               <div className="space-y-2 pb-1">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold block">

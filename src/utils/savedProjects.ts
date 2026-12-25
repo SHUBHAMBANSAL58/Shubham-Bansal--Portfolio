@@ -248,6 +248,107 @@ export function buildProjectShareUrl(origin: string, projectId: string): string 
   return `${base}/?project=${encodeURIComponent(cleanId)}#projects`;
 }
 
+export interface ProjectFilterDeepLinkState {
+  category: string;
+  tech: string;
+  tags: string[];
+  q: string;
+  sort: 'featured' | 'title' | 'stack_depth';
+  view: 'cards' | 'galaxy';
+}
+
+const VALID_SORT_OPTIONS = new Set<'featured' | 'title' | 'stack_depth'>([
+  'featured',
+  'title',
+  'stack_depth',
+]);
+
+export function parseProjectFiltersFromSearch(
+  search: string
+): Partial<ProjectFilterDeepLinkState> {
+  if (!search) return {};
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const result: Partial<ProjectFilterDeepLinkState> = {};
+
+  const category = params.get('category')?.trim();
+  if (category && category.length <= 40) {
+    result.category = category;
+  }
+
+  const tech = params.get('tech')?.trim();
+  if (tech && tech.length <= 40) {
+    result.tech = tech;
+  }
+
+  const rawTags = params.get('tags');
+  if (rawTags) {
+    const seen = new Set<string>();
+    const tags: string[] = [];
+    for (const part of rawTags.split(',')) {
+      const clean = part.trim().slice(0, 40);
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        tags.push(clean);
+        if (tags.length >= 6) break;
+      }
+    }
+    if (tags.length > 0) {
+      result.tags = tags;
+    }
+  }
+
+  const q = params.get('q')?.trim();
+  if (q) {
+    result.q = q.slice(0, 80);
+  }
+
+  const sort = params.get('sort')?.trim() as 'featured' | 'title' | 'stack_depth' | undefined;
+  if (sort && VALID_SORT_OPTIONS.has(sort)) {
+    result.sort = sort;
+  }
+
+  const view = params.get('view')?.trim();
+  if (view === 'galaxy' || view === 'cards') {
+    result.view = view;
+  }
+
+  return result;
+}
+
+export function buildProjectFilterShareUrl(
+  origin: string,
+  state: ProjectFilterDeepLinkState
+): string {
+  const base = origin.replace(/\/$/, '');
+  const params = new URLSearchParams();
+  if (state.category && state.category !== 'All') {
+    params.set('category', state.category.trim().slice(0, 40));
+  }
+  if (state.tech && state.tech !== 'All') {
+    params.set('tech', state.tech.trim().slice(0, 40));
+  }
+  if (state.tags.length > 0) {
+    const cleanTags = Array.from(
+      new Set(state.tags.map((t) => t.trim().slice(0, 40)).filter(Boolean))
+    ).slice(0, 6);
+    if (cleanTags.length > 0) {
+      params.set('tags', cleanTags.join(','));
+    }
+  }
+  const cleanQ = state.q.trim().slice(0, 80);
+  if (cleanQ) {
+    params.set('q', cleanQ);
+  }
+  if (state.sort && state.sort !== 'featured' && VALID_SORT_OPTIONS.has(state.sort)) {
+    params.set('sort', state.sort);
+  }
+  if (state.view === 'galaxy') {
+    params.set('view', 'galaxy');
+  }
+  const qs = params.toString();
+  return qs ? `${base}/?${qs}#projects` : `${base}/#projects`;
+}
+
 export function readSavedProjectIds(): string[] {
   if (typeof window === 'undefined') return [];
   try {

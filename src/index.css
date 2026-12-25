@@ -5,11 +5,13 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-heading: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --cms-card-radius: 1rem;
     --cms-btn-radius: 0.5rem;
-    --cms-section-py: 5.75rem;
+    --cms-section-py: 5.5rem;
+    --console-signal: #FF5B2E;
+    --console-mint: #7CF4D2;
 
     /* Base Surfaces - Light Mode (Soft off-white canvas, crisp surfaces, high-contrast typography) */
     --bg-canvas: #f8fafc;
@@ -175,9 +177,10 @@
     --signal-stroke: rgba(34, 211, 238, 0.55);
 
     /* Semantic Brand & Atmosphere Tokens - Omega Dark */
-    --brand-grad-from: #818cf8;
-    --brand-grad-via: #c4b5fd;
-    --brand-grad-to: #22d3ee;
+    --brand-grad-from: #22d3ee;
+    --brand-grad-via: #818cf8;
+    --brand-grad-to: #c4b5fd;
+    --brand-mark-to: #22d3ee;
     --accent-solid-bg: #4f46e5;
     --accent-solid-border: #6366f1;
     --accent-solid-text: #ffffff;
@@ -499,6 +502,180 @@
     --signal-stroke: rgba(14, 116, 144, 0.36);
   }
 
+  /* SIGNAL — Engineering Console Default Dark (#07080B bg, #0E1116 surface, #FF5B2E signal, #7CF4D2 live mint) */
+  html.dark[data-theme="signal"] {
+    color-scheme: dark;
+    --bg-canvas: #07080B;
+    --bg-canvas-subtle: #0B0D12;
+    --bg-card: #0E1116;
+    --bg-card-subtle: #0B0E13;
+    --bg-card-elevated: #12161D;
+    --bg-surface: #141820;
+    --bg-surface-elevated: #181D26;
+
+    --text-primary: #F3F1EA;
+    --text-secondary: #E2DFD6;
+    --text-body: #CBC8BF;
+    --text-muted: #969AA4;
+    --text-subtle: #8B8F99;
+    --text-accent: #FF5B2E;
+    --text-cyan-accent: #7CF4D2;
+    --text-cyan-deep: #5CE8C1;
+
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-medium: rgba(255, 255, 255, 0.16);
+    --border-strong: rgba(255, 255, 255, 0.28);
+    --border-accent: rgba(255, 91, 46, 0.55);
+
+    --shadow-soft: none;
+    --shadow-elevated: none;
+
+    --btn-primary-bg: #FF5B2E;
+    --btn-primary-hover-bg: #FF714A;
+    --btn-primary-text: #07080B;
+    --btn-primary-border: #FF5B2E;
+    --btn-primary-shadow: none;
+
+    --btn-secondary-bg: #0E1116;
+    --btn-secondary-hover-bg: #181D26;
+    --btn-secondary-text: #F3F1EA;
+    --btn-secondary-border: rgba(255, 255, 255, 0.18);
+    --btn-secondary-hover-border: #FF5B2E;
+    --btn-secondary-shadow: none;
+
+    --btn-ghost-bg: #12161D;
+    --btn-ghost-hover-bg: #1A1F29;
+    --btn-ghost-text: #E2DFD6;
+    --btn-ghost-border: rgba(255, 255, 255, 0.12);
+
+    --btn-cyan-bg: #0C1F1B;
+    --btn-cyan-hover-bg: #112D27;
+    --btn-cyan-text: #7CF4D2;
+    --btn-cyan-border: rgba(124, 244, 210, 0.35);
+
+    --card-bg: #0E1116;
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-hover-border: rgba(255, 91, 46, 0.65);
+    --card-shadow: none;
+    --card-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    --nav-bg: rgba(7, 8, 11, 0.92);
+    --nav-border: rgba(255, 255, 255, 0.08);
+    --nav-text: #CBC8BF;
+    --nav-text-hover: #F3F1EA;
+    --nav-text-active: #FF5B2E;
+
+    --spotlight-color-1: rgba(255, 91, 46, 0.06);
+    --spotlight-color-2: rgba(124, 244, 210, 0.03);
+    --vignette-color: rgba(7, 8, 11, 0.45);
+    --contour-stroke: rgba(255, 255, 255, 0.08);
+    --signal-stroke: rgba(255, 91, 46, 0.55);
+
+    --brand-grad-from: #F3F1EA;
+    --brand-grad-via: #F3F1EA;
+    --brand-grad-to: #FF5B2E;
+    --accent-solid-bg: #FF5B2E;
+    --accent-solid-border: #FF5B2E;
+    --accent-solid-text: #07080B;
+    --accent-soft-bg: rgba(255, 91, 46, 0.12);
+    --accent-soft-border: rgba(255, 91, 46, 0.42);
+    --accent-soft-text: #FF8A68;
+    --focus-ring-color: #FF5B2E;
+    --glow-orb-1: rgba(255, 91, 46, 0.05);
+    --glow-orb-2: rgba(124, 244, 210, 0.025);
+    --glow-orb-3: rgba(255, 255, 255, 0.02);
+    --grid-line-color: rgba(255, 255, 255, 0.06);
+    --grid-line-color-alt: rgba(255, 91, 46, 0.14);
+    --horizon-beam: linear-gradient(90deg, transparent, rgba(255, 91, 46, 0.65), transparent);
+  }
+
+  /* PAPER — Engineering Console Light Counterpart (#F5F2EA bg, #0B0C0F ink, #FF5B2E signal) */
+  html.light[data-theme="paper"] {
+    color-scheme: light;
+    --bg-canvas: #F5F2EA;
+    --bg-canvas-subtle: #EDE9DF;
+    --bg-card: #FFFDF8;
+    --bg-card-subtle: #F0ECE2;
+    --bg-card-elevated: #FFFFFF;
+    --bg-surface: #EBE7DD;
+    --bg-surface-elevated: #FFFDF8;
+
+    --text-primary: #0B0C0F;
+    --text-secondary: #1B1E24;
+    --text-body: #2E323A;
+    --text-muted: #4E525B;
+    --text-subtle: #595D66;
+    --text-accent: #B93814;
+    --text-cyan-accent: #0E6B56;
+    --text-cyan-deep: #0B5645;
+
+    --border-subtle: rgba(11, 12, 15, 0.12);
+    --border-medium: rgba(11, 12, 15, 0.24);
+    --border-strong: rgba(11, 12, 15, 0.42);
+    --border-accent: rgba(255, 91, 46, 0.58);
+
+    --shadow-soft: none;
+    --shadow-elevated: none;
+
+    --btn-primary-bg: #FF5B2E;
+    --btn-primary-hover-bg: #FF714A;
+    --btn-primary-text: #0B0C0F;
+    --btn-primary-border: #D94218;
+    --btn-primary-shadow: none;
+
+    --btn-secondary-bg: #FFFDF8;
+    --btn-secondary-hover-bg: #EBE7DD;
+    --btn-secondary-text: #0B0C0F;
+    --btn-secondary-border: rgba(11, 12, 15, 0.24);
+    --btn-secondary-hover-border: #0B0C0F;
+    --btn-secondary-shadow: none;
+
+    --btn-ghost-bg: #EBE7DD;
+    --btn-ghost-hover-bg: #DFDAD0;
+    --btn-ghost-text: #1B1E24;
+    --btn-ghost-border: rgba(11, 12, 15, 0.16);
+
+    --btn-cyan-bg: #E1F5EE;
+    --btn-cyan-hover-bg: #C9EDE0;
+    --btn-cyan-text: #0B5645;
+    --btn-cyan-border: rgba(14, 107, 86, 0.35);
+
+    --card-bg: #FFFDF8;
+    --card-border: rgba(11, 12, 15, 0.12);
+    --card-hover-border: #0B0C0F;
+    --card-shadow: none;
+    --card-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+    --nav-bg: rgba(245, 242, 234, 0.94);
+    --nav-border: rgba(11, 12, 15, 0.12);
+    --nav-text: #2E323A;
+    --nav-text-hover: #0B0C0F;
+    --nav-text-active: #B93814;
+
+    --spotlight-color-1: rgba(255, 91, 46, 0.05);
+    --spotlight-color-2: rgba(11, 12, 15, 0.02);
+    --vignette-color: rgba(235, 231, 221, 0.35);
+    --contour-stroke: rgba(11, 12, 15, 0.08);
+    --signal-stroke: rgba(255, 91, 46, 0.45);
+
+    --brand-grad-from: #0B0C0F;
+    --brand-grad-via: #0B0C0F;
+    --brand-grad-to: #B93814;
+    --accent-solid-bg: #FF5B2E;
+    --accent-solid-border: #D94218;
+    --accent-solid-text: #0B0C0F;
+    --accent-soft-bg: rgba(255, 91, 46, 0.1);
+    --accent-soft-border: rgba(185, 56, 20, 0.35);
+    --accent-soft-text: #9E2E0F;
+    --focus-ring-color: #FF5B2E;
+    --glow-orb-1: rgba(255, 91, 46, 0.04);
+    --glow-orb-2: rgba(11, 12, 15, 0.02);
+    --glow-orb-3: rgba(14, 107, 86, 0.02);
+    --grid-line-color: rgba(11, 12, 15, 0.07);
+    --grid-line-color-alt: rgba(185, 56, 20, 0.14);
+    --horizon-beam: linear-gradient(90deg, transparent, rgba(185, 56, 20, 0.45), transparent);
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
@@ -632,7 +809,7 @@
     background-image: linear-gradient(
       to top right,
       var(--btn-primary-bg),
-      var(--brand-grad-to)
+      var(--brand-mark-to, var(--brand-grad-to))
     );
     color: var(--btn-primary-text);
   }
@@ -1196,6 +1373,192 @@ html.light .nexus-chroma-hover::after {
   animation: none !important;
 }
 
+/* ============================================================================
+   Engineering Console ("signal" / "paper") Utilities
+   Hairline grid, crisp focus rings, marquee, duotone portrait, view transitions
+   ============================================================================ */
+
+/* Global keyboard accessibility focus ring matching active theme */
+:is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring-color, #6366f1);
+  outline-offset: 2px;
+}
+
+.console-hairline-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.console-index-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.console-display-hero {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(2rem, 4.2vw, 3.7rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+.console-display-section {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 3.3vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.console-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html.light[data-theme="paper"] .console-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Duotone portrait that reveals full natural color on hover/focus */
+.console-duotone-frame {
+  position: relative;
+  overflow: hidden;
+  background-color: #141820;
+  border: 1px solid var(--border-medium);
+  border-radius: 2px;
+}
+
+.console-duotone-img {
+  filter: grayscale(1) contrast(1.08) brightness(0.95);
+  transition: filter 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.console-duotone-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 91, 46, 0.36), rgba(7, 8, 11, 0.16));
+  mix-blend-mode: color;
+  opacity: 0.9;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.console-duotone-frame:hover .console-duotone-img,
+.console-duotone-frame:focus-within .console-duotone-img {
+  filter: grayscale(0) contrast(1.02) brightness(1);
+  transform: scale(1.025);
+}
+
+.console-duotone-frame:hover .console-duotone-tint,
+.console-duotone-frame:focus-within .console-duotone-tint {
+  opacity: 0;
+}
+
+/* Tech Marquee — continuous horizontal loop, paused on hover, static on reduced motion */
+@keyframes consoleMarquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.console-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: consoleMarquee 36s linear infinite;
+  will-change: transform;
+}
+
+.console-marquee-wrap:hover .console-marquee-track,
+.console-marquee-wrap:focus-within .console-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+  .nexus-film-grain {
+    display: none !important;
+  }
+}
+
+[data-motion-intensity="off"] .console-marquee-track,
+[data-low-power="true"] .console-marquee-track,
+[data-accessibility-view="true"] .console-marquee-track {
+  animation: none !important;
+  transform: none !important;
+}
+
+[data-low-power="true"] .nexus-film-grain {
+  display: none !important;
+}
+
+[data-low-power="true"] .omega-contour-drift,
+[data-low-power="true"] .omega-signal-trace,
+[data-low-power="true"] .omega-signal-trace-delay,
+[data-low-power="true"] .aurora-drift-layer,
+[data-low-power="true"] .holographic-prism-layer,
+[data-low-power="true"] .crystal-caustic-layer,
+[data-low-power="true"] .hero-visual-shell::before,
+[data-low-power="true"] .hero-visual-shell::after,
+[data-low-power="true"] .hero-floating-chip,
+[data-low-power="true"] .ambient-orb,
+[data-low-power="true"] .ambient-ring--small,
+[data-low-power="true"] .ambient-sweep,
+[data-low-power="true"] .animate-ping {
+  animation: none !important;
+}
+
+/* Live status mint pulse */
+@keyframes consoleMintPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+}
+
+.console-mint-dot {
+  animation: consoleMintPulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-mint-dot {
+    animation: none !important;
+  }
+}
+
+/* View Transitions API crossfade + shared image continuity */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Sticky horizontal work track hides scrollbar cleanly */
+.console-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.console-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Print optimizations — clean printable portfolio & Recruiter Dossier */
 @media print {
   @page {
@@ -1295,11 +1658,10 @@ html.dark .ambient-scene::before {
 
 .ambient-orb {
   position: absolute;
-  width: clamp(20rem, 43vw, 42rem);
+  width: clamp(24rem, 48vw, 48rem);
   aspect-ratio: 1;
   border-radius: 9999px;
-  filter: blur(100px);
-  opacity: 0.12;
+  opacity: 0.16;
   will-change: transform;
   transform: translate3d(0, 0, 0);
   animation: ambient-drift 25s ease-in-out infinite alternate;
@@ -1399,8 +1761,7 @@ html.dark .ambient-grid {
 }
 
 html.dark .ambient-orb {
-  opacity: 0.18;
-  filter: blur(115px);
+  opacity: 0.22;
 }
 
 html.dark .ambient-ring {
@@ -1488,8 +1849,8 @@ html.dark .hero-visual-card {
 }
 
 @keyframes hero-role-enter {
-  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes hero-frame-float {
@@ -1504,7 +1865,7 @@ html.dark .hero-visual-card {
 
 @media (max-width: 640px) {
   .ambient-grid { background-size: 38px 38px; opacity: .22; }
-  .ambient-orb { filter: blur(72px); opacity: .11; }
+  .ambient-orb { opacity: .11; }
   .ambient-ring { opacity: .22; }
   .hero-visual-shell::before { inset: -6px; }
   .hero-visual-shell::after { inset: -11px; }
@@ -1524,8 +1885,6 @@ html.dark .hero-visual-card {
 
 /* Refined interaction language shared by portfolio cards and controls. */
 .theme-card-surface {
-  backdrop-filter: blur(12px) saturate(125%);
-  -webkit-backdrop-filter: blur(12px) saturate(125%);
   transition:
     background-color 220ms cubic-bezier(.2,.7,.2,1),
     border-color 220ms cubic-bezier(.2,.7,.2,1),

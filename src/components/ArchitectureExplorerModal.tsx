@@ -134,11 +134,11 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
       key: 'api' as const,
       tier: currentProject.tiers.api,
       icon: Network,
-      color: 'text-indigo-700 dark:text-indigo-400',
-      borderColor: 'border-indigo-300 dark:border-indigo-500/30',
-      activeBorder: 'border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/20',
-      bgColor: 'bg-indigo-50/70 dark:bg-indigo-950/20',
-      accentBg: 'bg-indigo-100 dark:bg-indigo-500/10'
+      color: 'theme-text-accent',
+      borderColor: 'border-[var(--border-accent)]',
+      activeBorder: 'border-[var(--border-accent)] ring-1 ring-[var(--border-accent)]',
+      bgColor: 'bg-[var(--bg-surface)]',
+      accentBg: 'theme-accent-soft'
     },
     {
       key: 'backend' as const,
@@ -223,25 +223,25 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12, transition: { duration: 0.18, ease: 'easeIn' } }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-5xl max-h-[92vh] flex flex-col rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Header Bar */}
-            <div className="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
+            <div className="p-4 sm:px-6 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <div className="w-9 h-9 rounded-xl theme-accent-soft border border-[var(--border-accent)] flex items-center justify-center">
                   <Layers className="w-5 h-5" />
                 </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-semibold">
+                <span className="text-[10px] font-mono uppercase tracking-wider theme-text-accent font-semibold">
                   System Architecture Explorer
                 </span>
-                <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono text-cyan-800 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800/60 rounded">
+                <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono text-[var(--text-secondary)] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-xl">
                   4-Tier Stack
                 </span>
               </div>
-              <h2 id="architecture-explorer-title" className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              <h2 id="architecture-explorer-title" className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
                 Tech Stack Architecture Diagram
               </h2>
             </div>
@@ -253,10 +253,10 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
               data-testid="arch-bookmark-btn"
               aria-pressed={savedIds.includes(currentProject.projectId)}
               onClick={() => toggleSaved(currentProject.projectId)}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                 savedIds.includes(currentProject.projectId)
                   ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-amber-400/60 hover:text-amber-700 dark:hover:text-amber-300'
+                  : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-amber-400/60 hover:text-amber-700 dark:hover:text-amber-300'
               }`}
             >
               {savedIds.includes(currentProject.projectId) ? (
@@ -304,7 +304,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   window.setTimeout(() => setLinkCopied(false), 2000);
                 }
               }}
-              className="theme-btn-cyan gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-cyan gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
             >
               {linkCopied ? (
                 <>
@@ -325,7 +325,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
               type="button"
               onClick={onClose}
               aria-label="Close architecture explorer"
-              className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 cursor-pointer"
+              className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-accent)] cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -333,9 +333,9 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
         </div>
 
         {/* Project Selector Pills */}
-        <div className="p-3 sm:px-6 bg-slate-100/70 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div className="p-3 sm:px-6 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono text-slate-600 dark:text-slate-400 shrink-0 hidden lg:inline">
+            <span className="text-xs font-mono text-[var(--text-muted)] shrink-0 hidden lg:inline">
               Select Project:
             </span>
             {PROJECT_ARCHITECTURES.map((p) => {
@@ -348,15 +348,15 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                     setSelectedProjectId(p.projectId);
                     setActiveDataFlowStep(1);
                   }}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer border ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 border border-indigo-400/40'
-                      : 'bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800'
+                      ? 'theme-btn-primary'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
                   }`}
                 >
                   <span>{p.projectTitle}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                    isSelected ? 'bg-indigo-700 text-indigo-100' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-xl font-mono ${
+                    isSelected ? 'bg-black/20 text-current' : 'bg-[var(--bg-canvas)] text-[var(--text-muted)]'
                   }`}>
                     {p.category}
                   </span>
@@ -366,14 +366,14 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
           </div>
 
           {/* View Mode Toggle: Diagram vs Flow */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900/90 p-1 rounded-lg border border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-1 rounded-xl border border-[var(--border-subtle)] shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('diagram')}
-              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'diagram'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'theme-accent-soft font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -382,10 +382,10 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
             <button
               type="button"
               onClick={() => setActiveTab('dataflow')}
-              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'dataflow'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'theme-accent-soft font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Workflow className="w-3.5 h-3.5" />
@@ -395,26 +395,26 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
         </div>
 
         {/* Scrollable Main Content Area */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-slate-700 dark:text-slate-300">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-[var(--text-secondary)]">
           {/* Active Project Dossier Strip */}
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                <span className="text-indigo-600 dark:text-indigo-400 font-semibold">{currentProject.category}</span>
-                <span aria-hidden="true" className="text-slate-400 dark:text-slate-700">·</span>
-                <span className="text-slate-600 dark:text-slate-400">{currentProject.architecturePattern}</span>
+                <span className="theme-text-accent font-semibold">{currentProject.category}</span>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="text-[var(--text-muted)]">{currentProject.architecturePattern}</span>
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
                 {currentProject.projectTitle}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
                 {currentProject.tagline}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <div className="text-xs font-mono px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
-                <span className="text-slate-600 dark:text-slate-400">DB: </span>
+              <div className="text-xs font-mono px-3 py-1.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <span className="text-[var(--text-muted)]">DB: </span>
                 <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{currentProject.databaseEngine}</span>
               </div>
 
@@ -422,11 +422,11 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                 href={currentProject.githubUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="theme-btn-secondary gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg"
+                className="theme-btn-secondary gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl"
               >
                 <Github className="w-3.5 h-3.5" />
                 <span>GitHub Repo</span>
-                <ExternalLink className="w-3 h-3 text-slate-600 dark:text-slate-400" />
+                <ExternalLink className="w-3 h-3 text-[var(--text-muted)]" />
               </a>
             </div>
           </div>
@@ -434,7 +434,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
           {/* Search & Diagram Zoom Controls Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={archSearch}
@@ -442,14 +442,14 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                 data-testid="arch-search-input"
                 placeholder="Search tiers, stack, or flow steps (e.g. JWT, Firestore)..."
                 aria-label="Filter architecture components"
-                className="w-full pl-8 pr-8 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="w-full pl-8 pr-8 py-1.5 text-xs rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-accent)]"
               />
               {archSearch && (
                 <button
                   type="button"
                   onClick={() => setArchSearch('')}
                   aria-label="Clear filter"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -458,7 +458,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
 
             {activeTab === 'diagram' && (
               <div className="flex items-center gap-1.5 self-start sm:self-auto">
-                <span className="hidden lg:inline text-[11px] font-mono text-slate-500 dark:text-slate-400 mr-1">
+                <span className="hidden lg:inline text-[11px] font-mono text-[var(--text-muted)] mr-1">
                   Drag or scroll stage to pan
                 </span>
                 <button
@@ -466,11 +466,11 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   data-testid="arch-zoom-out"
                   onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
                   aria-label="Zoom out diagram"
-                  className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-accent)] cursor-pointer"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[11px] font-mono px-2 py-1 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 tabular-nums min-w-[46px] text-center">
+                <span className="text-[11px] font-mono px-2 py-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] tabular-nums min-w-[46px] text-center">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
@@ -478,7 +478,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   data-testid="arch-zoom-in"
                   onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
                   aria-label="Zoom in diagram"
-                  className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-accent)] cursor-pointer"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
@@ -487,7 +487,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   data-testid="arch-zoom-reset"
                   onClick={resetView}
                   aria-label="Reset zoom and pan"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-accent)] cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Reset</span>
@@ -527,7 +527,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                 onPointerCancel={() => {
                   dragStateRef.current.active = false;
                 }}
-                className="overflow-x-auto overflow-y-hidden touch-pan-y rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-100/40 dark:bg-slate-950/50 p-3 sm:p-4 select-none cursor-grab active:cursor-grabbing"
+                className="overflow-x-auto overflow-y-hidden touch-pan-y rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 sm:p-4 select-none cursor-grab active:cursor-grabbing"
               >
                 <div
                   style={{
@@ -555,16 +555,16 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                           }}
                           className={`text-left w-full cursor-pointer rounded-xl p-4 transition-all duration-200 border flex flex-col justify-between relative group ${
                             t.bgColor
-                          } ${isSelected ? t.activeBorder : `${t.borderColor} hover:border-slate-400 dark:hover:border-slate-600`} ${
+                          } ${isSelected ? t.activeBorder : `${t.borderColor} hover:border-[var(--border-accent)]`} ${
                             normalizedQuery && !isMatched ? 'opacity-40' : 'opacity-100'
-                          } ${normalizedQuery && isMatched ? 'ring-1 ring-indigo-500/40' : ''}`}
+                          } ${normalizedQuery && isMatched ? 'ring-1 ring-[var(--border-accent)]' : ''}`}
                         >
                           <div className="space-y-3 w-full">
                             <div className="flex items-center justify-between gap-2">
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${t.accentBg} ${t.color}`}>
+                              <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${t.accentBg} ${t.color}`}>
                                 <Icon className="w-4 h-4" />
                               </div>
-                              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                                 Tier {idx + 1}
                               </span>
                             </div>
@@ -573,28 +573,28 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                               <span className={`text-xs font-mono uppercase tracking-wider font-semibold ${t.color}`}>
                                 {t.tier.name}
                               </span>
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 mt-0.5">
+                              <h4 className="text-sm font-bold text-[var(--text-primary)] line-clamp-1 mt-0.5">
                                 {t.tier.title}
                               </h4>
                             </div>
 
                             {/* Technology List (Unboxed dot separated per zero-pill) */}
-                            <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 leading-relaxed pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                            <div className="text-[11px] font-mono text-[var(--text-muted)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
                               {t.tier.technologies.slice(0, 3).map((tech, tIdx) => (
                                 <span key={tech}>
-                                  {tIdx > 0 && <span className="mx-1 text-slate-400 dark:text-slate-600">·</span>}
-                                  <span className="text-slate-800 dark:text-slate-300">{tech}</span>
+                                  {tIdx > 0 && <span className="mx-1 text-[var(--text-muted)]">·</span>}
+                                  <span className="text-[var(--text-primary)]">{tech}</span>
                                 </span>
                               ))}
                             </div>
                           </div>
 
-                          <div className="pt-3 mt-3 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between text-[11px] w-full">
-                            <span className="text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors">
+                          <div className="pt-3 mt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] w-full">
+                            <span className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors">
                               {isSelected ? 'Inspecting Tier' : 'Click to inspect'}
                             </span>
                             <ArrowRight className={`w-3.5 h-3.5 transition-transform ${
-                              isSelected ? `${t.color} translate-x-1` : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
+                              isSelected ? `${t.color} translate-x-1` : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
                             }`} />
                           </div>
                         </button>
@@ -603,10 +603,10 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   </div>
 
                   {/* Data Flow Directional Indicators */}
-                  <div className="hidden md:flex items-center justify-around px-8 text-xs font-mono text-slate-600 dark:text-slate-400">
+                  <div className="hidden md:flex items-center justify-around px-8 text-xs font-mono text-[var(--text-muted)]">
                     <div className="flex items-center gap-1.5">
                       <span>Client Request</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <ArrowRight className="w-3.5 h-3.5 theme-text-accent" />
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span>Routing & Auth</span>
@@ -621,8 +621,8 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
               </div>
 
               {/* Deep-Dive Tier Inspector Card */}
-              <div className={`rounded-xl border p-5 sm:p-6 transition-all bg-slate-50/90 dark:bg-slate-950/90 ${activeTierConfig.borderColor}`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div className={`rounded-xl border p-5 sm:p-6 transition-all bg-[var(--bg-surface)] ${activeTierConfig.borderColor}`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${activeTierConfig.accentBg} ${activeTierConfig.color}`}>
                       <activeTierConfig.icon className="w-5 h-5" />
@@ -663,25 +663,25 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs font-mono text-indigo-700 dark:text-indigo-300 font-semibold">
-                        <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <div className="p-3.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] space-y-1">
+                      <div className="flex items-center gap-1.5 text-xs font-mono theme-text-accent font-semibold">
+                        <ShieldCheck className="w-3.5 h-3.5 theme-text-accent" />
                         <span>Security & Performance Rationale:</span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                         {activeTierConfig.tier.securityOrOptimization}
                       </p>
                     </div>
 
                     <div>
-                      <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+                      <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                         Technologies Deployed
                       </span>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-slate-700 dark:text-slate-200 mt-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[var(--text-secondary)] mt-1">
                         {activeTierConfig.tier.technologies.map((t, idx) => (
                           <span key={t}>
-                            {idx > 0 && <span className="text-slate-400 dark:text-slate-600 mr-2">·</span>}
-                            <span className="text-slate-900 dark:text-white font-medium">{t}</span>
+                            {idx > 0 && <span className="text-[var(--text-muted)] mr-2">·</span>}
+                            <span className="text-[var(--text-primary)] font-medium">{t}</span>
                           </span>
                         ))}
                       </div>
@@ -689,7 +689,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                   </div>
 
                   {/* Right Column: Key Components & Handlers (5 cols) */}
-                  <div className="lg:col-span-5 space-y-3 bg-white dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
+                  <div className="lg:col-span-5 space-y-3 bg-[var(--bg-canvas)] p-4 rounded-xl border border-[var(--border-subtle)]">
                     <span className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold flex items-center gap-1.5">
                       <Code2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                       <span>Key Architectural Components</span>
@@ -713,15 +713,15 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-semibold">
+                  <span className="text-xs font-mono uppercase tracking-wider theme-text-accent font-semibold">
                     End-to-End Request & Response Pipeline
                   </span>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     Step-by-step trace showing how user interactions travel through each architectural tier.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 shrink-0">
+                <div className="flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] shrink-0">
                   <span data-testid="arch-step-counter">
                     Step {activeStep.step} of {currentProject.dataFlowSteps.length}
                   </span>
@@ -731,10 +731,10 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
               {/* Pipeline Progress Track */}
               <div
                 aria-hidden="true"
-                className="h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+                className="h-1 w-full bg-[var(--border-subtle)] overflow-hidden"
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-emerald-500 transition-all duration-300 ease-out"
+                  className="h-full bg-[var(--text-accent)] transition-all duration-300 ease-out"
                   style={{
                     width: `${Math.round((activeStep.step / Math.max(1, currentProject.dataFlowSteps.length)) * 100)}%`
                   }}
@@ -751,19 +751,19 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                       key={s.step}
                       type="button"
                       onClick={() => setActiveDataFlowStep(s.step)}
-                      className={`p-2.5 rounded-lg text-left transition-all border cursor-pointer ${
+                      className={`p-2.5 rounded-xl text-left transition-all border cursor-pointer ${
                         isActive
-                          ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-900 dark:text-white shadow-xs'
-                          : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900'
+                          ? 'theme-accent-soft border-[var(--border-accent)]'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-accent)]'
                       } ${normalizedQuery && !stepMatched ? 'opacity-40' : 'opacity-100'}`}
                     >
                       <div className="flex items-center justify-between">
                         <span className={`text-[10px] font-mono font-bold ${
-                          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-600 dark:text-slate-400'
+                          isActive ? 'theme-text-accent' : 'text-[var(--text-muted)]'
                         }`}>
                           0{s.step}
                         </span>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />}
+                        {isActive && <span className="w-1.5 h-1.5 bg-[var(--text-accent)]" />}
                       </div>
                       <span className="text-[11px] font-semibold block truncate mt-1">
                         {s.source.split(' ')[0]} → {s.target.split(' ')[0]}
@@ -774,51 +774,51 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
               </div>
 
               {/* Active Step Card */}
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800/80">
+              <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-600/20 border border-indigo-300 dark:border-indigo-500/40 flex items-center justify-center text-indigo-700 dark:text-indigo-400 font-mono font-bold text-xs">
+                    <div className="w-8 h-8 rounded-xl theme-accent-soft border border-[var(--border-accent)] flex items-center justify-center font-mono font-bold text-xs">
                       {activeStep.step}
                     </div>
-                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                      <span className="text-cyan-700 dark:text-cyan-400 font-mono">{activeStep.source}</span>
-                      <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                    <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                      <span className="theme-text-accent font-mono">{activeStep.source}</span>
+                      <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" />
                       <span className="text-purple-700 dark:text-purple-400 font-mono">{activeStep.target}</span>
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-1 text-xs font-mono bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 rounded border border-slate-200 dark:border-slate-800">
+                  <span className="px-2.5 py-1 text-xs font-mono bg-[var(--bg-canvas)] theme-text-accent rounded-xl border border-[var(--border-subtle)]">
                     {activeStep.payloadType}
                   </span>
                 </div>
 
                 <div className="space-y-3">
                   <div>
-                    <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+                    <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                       Action Executed
                     </span>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white mt-1 leading-relaxed">
+                    <p className="text-sm font-medium text-[var(--text-primary)] mt-1 leading-relaxed">
                       {activeStep.action}
                     </p>
                   </div>
 
                   <div>
-                    <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+                    <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                       Architectural Handling Rationale
                     </span>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">
                       {activeStep.description}
                     </p>
                   </div>
                 </div>
 
                 {/* Stepper Controls */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
+                <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setActiveDataFlowStep((prev) => Math.max(1, prev - 1))}
                     disabled={activeDataFlowStep === 1}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-300 dark:border-slate-800 transition-colors cursor-pointer"
+                    className="theme-btn-secondary px-3 py-1.5 text-xs font-semibold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     Previous Step
                   </button>
@@ -831,7 +831,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
                       )
                     }
                     disabled={activeDataFlowStep === currentProject.dataFlowSteps.length}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-colors cursor-pointer"
+                    className="theme-btn-primary px-3 py-1.5 text-xs font-semibold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     Next Step
                   </button>
@@ -842,9 +842,9 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:px-6 bg-slate-50 dark:bg-slate-950/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400">
-            <Info className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+        <div className="p-4 sm:px-6 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)]">
+            <Info className="w-3.5 h-3.5 theme-text-accent shrink-0" />
             <span className="hidden sm:inline">
               Architecture represents real implementation in Shubham's GitHub repositories.
             </span>
@@ -856,7 +856,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
               href={currentProject.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="theme-btn-secondary gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+              className="theme-btn-secondary gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0"
             >
               <Github className="w-3.5 h-3.5" />
               <span>Inspect Source</span>
@@ -865,7 +865,7 @@ export const ArchitectureExplorerModal: React.FC<ArchitectureExplorerModalProps>
             <button
               type="button"
               onClick={onClose}
-              className="theme-btn-primary px-4 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="theme-btn-primary px-4 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
             >
               Done Exploring
             </button>

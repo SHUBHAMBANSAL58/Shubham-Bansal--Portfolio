@@ -160,23 +160,23 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-4xl max-h-[90vh] rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-600/20 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+            <div className="w-9 h-9 rounded-xl theme-accent-soft border border-[var(--border-accent)] flex items-center justify-center">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <h3 className="text-base font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
                 <span>Professional README.md Generator</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-700/60 text-indigo-700 dark:text-indigo-300">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-xl theme-accent-soft border border-[var(--border-accent)]">
                   Markdown v2.0
                 </span>
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Generate production-ready GitHub documentation with badges, stack specs, and setup instructions.
               </p>
             </div>
@@ -185,7 +185,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] transition-colors cursor-pointer"
             aria-label="Close README generator"
           >
             <X className="w-5 h-5" />
@@ -193,9 +193,9 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
         </div>
 
         {/* Project Selector & Mode Switch */}
-        <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/90 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold mr-1">
+            <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold mr-1">
               Select Project Template:
             </span>
             {savedProjects.length > 0 && (
@@ -203,9 +203,9 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
                 type="button"
                 data-testid="readme-shortlist-mode"
                 onClick={() => setMode('shortlist')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-lg border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-xl border transition-all cursor-pointer ${
                   shortlistMode
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm font-semibold'
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 font-semibold'
                     : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/50 hover:bg-amber-100 dark:hover:bg-amber-500/25'
                 }`}
               >
@@ -223,10 +223,10 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
                     setSelectedProjectId(p.id);
                     setMode('project');
                   }}
-                  className={`px-3 py-1 text-xs font-mono rounded-lg border transition-all cursor-pointer ${
+                  className={`px-3 py-1 text-xs font-mono rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm font-semibold'
-                      : 'bg-white dark:bg-slate-950/60 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
+                      ? 'theme-btn-primary font-semibold'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
                   }`}
                 >
                   {p.title}
@@ -236,10 +236,10 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <button
               type="button"
               onClick={() => setMode('custom')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-lg border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-xl border transition-all cursor-pointer ${
                 customMode
-                  ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm font-semibold'
-                  : 'bg-white dark:bg-slate-950/60 text-cyan-800 dark:text-cyan-400 hover:text-cyan-950 dark:hover:text-white border-cyan-200 dark:border-cyan-800/60'
+                  ? 'theme-accent-soft border-[var(--border-accent)] font-semibold'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
               }`}
             >
               <Sparkles className="w-3 h-3" />
@@ -252,7 +252,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <button
               type="button"
               onClick={handleCopy}
-              className="theme-btn-secondary gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-secondary gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
             >
               {copied ? (
                 <>
@@ -261,7 +261,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <Copy className="w-3.5 h-3.5 theme-text-accent" />
                   <span>Copy Markdown</span>
                 </>
               )}
@@ -270,7 +270,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
             <button
               type="button"
               onClick={handleDownload}
-              className="theme-btn-primary gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-primary gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download .md</span>
@@ -280,47 +280,47 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
 
         {/* Custom Edit Inputs if in Custom Mode */}
         {customMode && (
-          <div className="px-6 py-3 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="px-6 py-3 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-400 mb-1">Project Title</label>
+              <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">Project Title</label>
               <input
                 type="text"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-xs focus:outline-none focus:border-indigo-500 shadow-2xs"
+                className="w-full px-2.5 py-1.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs focus:outline-none focus:border-[var(--border-accent)]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-400 mb-1">Tagline / Subtitle</label>
+              <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">Tagline / Subtitle</label>
               <input
                 type="text"
                 value={customTagline}
                 onChange={(e) => setCustomTagline(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-xs focus:outline-none focus:border-indigo-500 shadow-2xs"
+                className="w-full px-2.5 py-1.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs focus:outline-none focus:border-[var(--border-accent)]"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-400 mb-1">Technologies (comma-separated)</label>
+              <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">Technologies (comma-separated)</label>
               <input
                 type="text"
                 value={customTech}
                 onChange={(e) => setCustomTech(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-xs focus:outline-none focus:border-indigo-500 shadow-2xs"
+                className="w-full px-2.5 py-1.5 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs focus:outline-none focus:border-[var(--border-accent)]"
               />
             </div>
           </div>
         )}
 
         {/* Markdown Preview Area */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-100/60 dark:bg-slate-950/40">
-          <pre className="text-xs font-mono text-slate-800 dark:text-slate-300 whitespace-pre-wrap select-all leading-relaxed bg-white dark:bg-[#060914] p-5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-inner">
+        <div className="flex-1 overflow-y-auto p-6 bg-[var(--bg-canvas)]">
+          <pre className="text-xs font-mono text-[var(--text-primary)] whitespace-pre-wrap select-all leading-relaxed bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)]">
             {generatedMarkdown}
           </pre>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 font-mono">
-          <span className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-medium">
+        <div className="px-6 py-3 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)] font-mono">
+          <span className="flex items-center gap-1.5 theme-text-accent font-medium">
             <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>
               {shortlistMode
@@ -328,7 +328,7 @@ export const ReadmeGeneratorModal: React.FC<ReadmeGeneratorModalProps> = ({
                 : 'Ready to place in repository root as README.md'}
             </span>
           </span>
-          <span className="text-[11px] text-slate-600 dark:text-slate-400">
+          <span className="text-[11px] text-[var(--text-muted)]">
             {generatedMarkdown.length} characters
           </span>
         </div>

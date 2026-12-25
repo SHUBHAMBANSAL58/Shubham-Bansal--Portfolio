@@ -15,6 +15,8 @@ import {
   buildArchitectureShareUrl,
   parseProjectIdFromSearch,
   buildProjectShareUrl,
+  parseProjectFiltersFromSearch,
+  buildProjectFilterShareUrl,
 } from './savedProjects.js';
 import type { Project } from '../types/portfolio.js';
 
@@ -172,5 +174,45 @@ describe('savedProjects utilities', () => {
       'https://portfolio.example.com/?project=alpha#projects'
     );
     assert.equal(buildProjectShareUrl('https://portfolio.example.com', ''), '');
+  });
+
+  it('parses and builds shareable project filter, sort, search, and view URLs', () => {
+    const parsed = parseProjectFiltersFromSearch(
+      '?category=AI%20%26%20Web&tech=React&tags=AI,3D,AI&q=AETHERGRID&sort=title&view=galaxy'
+    );
+    assert.deepEqual(parsed, {
+      category: 'AI & Web',
+      tech: 'React',
+      tags: ['AI', '3D'],
+      q: 'AETHERGRID',
+      sort: 'title',
+      view: 'galaxy',
+    });
+
+    assert.deepEqual(parseProjectFiltersFromSearch('?sort=bogus&view=list'), {});
+
+    assert.equal(
+      buildProjectFilterShareUrl('https://portfolio.example.com/', {
+        category: 'AI & Web',
+        tech: 'React',
+        tags: ['AI', '3D', 'AI'],
+        q: 'AETHERGRID',
+        sort: 'title',
+        view: 'galaxy',
+      }),
+      'https://portfolio.example.com/?category=AI+%26+Web&tech=React&tags=AI%2C3D&q=AETHERGRID&sort=title&view=galaxy#projects'
+    );
+
+    assert.equal(
+      buildProjectFilterShareUrl('https://portfolio.example.com/', {
+        category: 'All',
+        tech: 'All',
+        tags: [],
+        q: '',
+        sort: 'featured',
+        view: 'cards',
+      }),
+      'https://portfolio.example.com/#projects'
+    );
   });
 });

@@ -156,7 +156,7 @@ export const ActivityTimelineSection: React.FC = () => {
                 return (
                   <article
                     key={post.id}
-                    className="theme-card-surface rounded-2xl p-6 flex flex-col justify-between gap-4"
+                    className="theme-card-surface rounded-xl p-6 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
@@ -187,7 +187,7 @@ export const ActivityTimelineSection: React.FC = () => {
                       </p>
 
                       {post.imageUrl && !safeEmbedUrl && (
-                        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-52 bg-slate-100 dark:bg-slate-900">
+                        <div className="rounded-xl overflow-hidden border border-[var(--border-subtle)] max-h-52 bg-[var(--bg-surface)]">
                           <img
                             src={post.imageUrl}
                             alt={post.title}
@@ -198,7 +198,7 @@ export const ActivityTimelineSection: React.FC = () => {
                       )}
 
                       {safeEmbedUrl && (
-                        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white">
+                        <div className="rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-white">
                           <iframe
                             src={safeEmbedUrl}
                             title={post.title}
@@ -274,10 +274,10 @@ export const ActivityTimelineSection: React.FC = () => {
                       setActiveFilter(opt.id);
                       setShowAllTimeline(false);
                     }}
-                    className={`px-3 py-1.5 text-xs font-mono rounded-lg border transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-mono rounded-xl border transition-colors cursor-pointer ${
                       isActive
-                        ? 'theme-accent-active font-semibold shadow-xs'
-                        : 'bg-white dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700'
+                        ? 'theme-accent-active font-semibold'
+                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-medium)]'
                     }`}
                   >
                     {opt.label}
@@ -288,17 +288,17 @@ export const ActivityTimelineSection: React.FC = () => {
           </div>
 
           {filteredEvents.length === 0 ? (
-            <div className="theme-card-surface rounded-2xl p-8 text-center text-sm text-slate-600 dark:text-slate-400">
+            <div className="theme-card-surface rounded-xl p-8 text-center text-sm text-[var(--text-muted)]">
               No published events match the selected filter yet.
             </div>
           ) : (
-            <div className="relative border-l border-slate-200 dark:border-slate-800 ml-3 sm:ml-6 space-y-5 pl-6 sm:pl-8">
+            <div className="relative border-l border-[var(--border-medium)] ml-3 sm:ml-6 space-y-5 pl-6 sm:pl-8">
               {filteredEvents.map((ev) => {
                 const Icon = getIcon(ev.sourceType);
                 const safeExternal = sanitizeHttpUrl(ev.externalUrl);
                 return (
                   <div key={ev.id} className="relative group">
-                    <div className="absolute -left-[35px] sm:-left-[43px] top-4 w-6 h-6 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-accent)] flex items-center justify-center theme-text-accent shadow-[0_0_8px_-2px_rgba(99,102,241,0.4)] group-hover:shadow-[0_0_12px_rgba(6,182,212,0.5)] transition-shadow">
+                    <div className="absolute -left-[35px] sm:-left-[43px] top-4 w-6 h-6 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-accent)] flex items-center justify-center theme-text-accent">
                       <Icon className="w-3 h-3" />
                     </div>
 
@@ -354,7 +354,7 @@ export const ActivityTimelineSection: React.FC = () => {
                           href={safeExternal}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="theme-btn-secondary px-3 py-1.5 text-xs font-mono font-semibold rounded-lg gap-1.5 shrink-0 w-fit"
+                          className="theme-btn-secondary px-3 py-1.5 text-xs font-mono font-semibold rounded-xl gap-1.5 shrink-0 w-fit"
                         >
                           <span>Open</span>
                           <ExternalLink className="w-3 h-3" />
@@ -372,7 +372,7 @@ export const ActivityTimelineSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAllTimeline((prev) => !prev)}
-                className="theme-btn-secondary px-5 py-2 text-xs font-mono font-semibold rounded-lg cursor-pointer"
+                className="theme-btn-secondary px-5 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
               >
                 {showAllTimeline
                   ? 'Show Fewer Activity Items'

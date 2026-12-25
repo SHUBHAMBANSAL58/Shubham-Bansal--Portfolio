@@ -208,7 +208,7 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="print-dossier-sheet relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] shadow-2xl p-6 sm:p-8 space-y-6"
+        className="print-dossier-sheet relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-medium)] p-6 sm:p-8 space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -216,21 +216,21 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close recruiter quick view"
-          className="no-print absolute top-5 right-5 p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          className="no-print absolute top-5 right-5 p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Modal Header */}
         <div className="space-y-3 pr-8">
-          <div className="flex items-center gap-2 text-xs font-mono theme-text-secondary-accent">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] theme-text-accent">
             <Award className="w-3.5 h-3.5" />
             <span>Role-Tailored Candidate Dossier</span>
           </div>
-          <h2 id="recruiter-modal-title" className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h2 id="recruiter-modal-title" className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>
             {profile.name} — {lensConfig.label}
           </h2>
-          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <p className="text-sm text-[var(--text-body)] leading-relaxed">
             {lensConfig.pitchHeadline}
           </p>
 
@@ -238,7 +238,7 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
           <div
             role="tablist"
             aria-label="Tailor candidate dossier by target role"
-            className="no-print inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800"
+            className="no-print inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
           >
             {LENS_ORDER.map((lensId) => {
               const cfg = RECRUITER_ROLE_LENSES[lensId];
@@ -251,10 +251,10 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
                   aria-selected={isSelected}
                   data-testid={`recruiter-lens-${lensId}`}
                   onClick={() => setActiveLens(lensId)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition-colors cursor-pointer ${
                     isSelected
-                      ? 'theme-btn-primary shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'theme-btn-primary'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {cfg.label}
@@ -265,28 +265,28 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
         </div>
 
         {/* Executive Quick Stats Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 font-mono text-xs">
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Case Studies</span>
-            <span className="font-bold text-slate-900 dark:text-white">
+        <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border-subtle)] bg-[var(--bg-card)] rounded-xl divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)] font-mono text-xs">
+          <div className="p-3.5">
+            <span className="text-[var(--text-muted)] block text-[11px]">Case Studies</span>
+            <span className="font-bold text-[var(--text-primary)]">
               {projects.filter((p) => !p.status || p.status === 'published').length} Published
             </span>
           </div>
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Education</span>
-            <span className="font-bold text-slate-900 dark:text-white line-clamp-1">
+          <div className="p-3.5">
+            <span className="text-[var(--text-muted)] block text-[11px]">Education</span>
+            <span className="font-bold text-[var(--text-primary)] line-clamp-1">
               {primaryEdu ? primaryEdu.degree : 'B.Tech CSE'}
             </span>
           </div>
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Verified Roles</span>
-            <span className="font-bold text-slate-900 dark:text-white">
+          <div className="p-3.5">
+            <span className="text-[var(--text-muted)] block text-[11px]">Verified Roles</span>
+            <span className="font-bold text-[var(--text-primary)]">
               {experiences.length} Positions
             </span>
           </div>
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Certifications</span>
-            <span className="font-bold text-emerald-700 dark:text-emerald-400">
+          <div className="p-3.5">
+            <span className="text-[var(--text-muted)] block text-[11px]">Certifications</span>
+            <span className="font-bold theme-text-secondary-accent">
               {portfolio.certifications.length} Verified
             </span>
           </div>
@@ -295,11 +295,11 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
         {/* Prioritized Deliverables for Selected Role */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold">
+            <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)] font-semibold">
               Top Matched Projects · {lensConfig.label}
             </h3>
             {onSelectProject && (
-              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
                 Click any project to inspect full case study
               </span>
             )}
@@ -308,10 +308,10 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
             {rankedProjects.map(({ project: proj, matchTag }) => (
               <div
                 key={proj.id}
-                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 hover:border-[var(--border-accent)] transition-colors space-y-2 flex flex-col justify-between"
+                className="p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors space-y-2 flex flex-col justify-between"
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-2 font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-start justify-between gap-2 font-bold text-[var(--text-primary)]">
                     {onSelectProject ? (
                       <button
                         type="button"
@@ -328,11 +328,11 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
                       {matchTag}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
+                  <p className="text-[11px] text-[var(--text-body)] leading-snug line-clamp-2">
                     {proj.tagline}
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
                   <span className="text-[10px] font-mono theme-text-accent truncate">
                     {proj.technologies.slice(0, 3).join(' · ')}
                   </span>
@@ -342,7 +342,7 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
                         href={proj.liveUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline"
+                        className="inline-flex items-center gap-1 theme-text-secondary-accent hover:underline"
                       >
                         <Globe className="w-3 h-3" />
                         <span>Live</span>
@@ -352,7 +352,7 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
                       href={proj.githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 theme-text-secondary-accent hover:underline"
+                      className="inline-flex items-center gap-1 theme-text-accent hover:underline"
                     >
                       <span>GitHub</span>
                       <ExternalLink className="w-3 h-3" />
@@ -366,14 +366,14 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
 
         {/* Prioritized Core Stack Snapshot */}
         <div className="space-y-2">
-          <h3 className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold">
+          <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)] font-semibold">
             Relevant Technical Stack
           </h3>
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+          <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2 text-xs">
             {orderedSkillCategories.slice(0, 5).map((cat) => (
               <div key={cat.title} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-slate-600 dark:text-slate-400 font-mono">{cat.title}:</span>
-                <span className="text-slate-900 dark:text-white font-medium">
+                <span className="text-[var(--text-muted)] font-mono">{cat.title}:</span>
+                <span className="text-[var(--text-primary)] font-medium">
                   {cat.skills.map((s) => s.name).join(', ')}
                 </span>
               </div>
@@ -385,14 +385,14 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
         {savedShortlistProjects.length > 0 && (
           <div
             data-testid="recruiter-saved-shortlist"
-            className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/35 space-y-2.5"
+            className="p-4 rounded-xl theme-accent-soft border space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-amber-800 dark:text-amber-300">
-                <BookmarkCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold">
+                <BookmarkCheck className="w-3.5 h-3.5" />
                 <span>Bookmarked Shortlist ({savedShortlistProjects.length})</span>
               </div>
-              <span className="no-print text-[10px] font-mono text-amber-700/80 dark:text-amber-300/80">
+              <span className="no-print text-[10px] font-mono opacity-80">
                 Included in Share &amp; Print
               </span>
             </div>
@@ -407,15 +407,15 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
                       onSelectProject(proj.id);
                     }
                   }}
-                  className="text-left p-2.5 rounded-lg bg-white/85 dark:bg-slate-900/75 border border-amber-200/60 dark:border-amber-500/25 hover:border-amber-400/70 transition-colors cursor-pointer"
+                  className="text-left p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                       {proj.title}
                     </span>
-                    <ArrowUpRight className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <ArrowUpRight className="w-3 h-3 theme-text-accent shrink-0" />
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                  <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                     {proj.tagline}
                   </p>
                 </button>
@@ -426,12 +426,12 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
 
         {/* Education Snapshot */}
         {primaryEdu && (
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-start gap-2.5">
               <GraduationCap className="w-4 h-4 theme-text-accent shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold text-slate-900 dark:text-white">{primaryEdu.degree}</div>
-                <div className="text-slate-600 dark:text-slate-400">
+                <div className="font-bold text-[var(--text-primary)]">{primaryEdu.degree}</div>
+                <div className="text-[var(--text-muted)]">
                   {primaryEdu.institution}{primaryEdu.affiliation ? ` · ${primaryEdu.affiliation}` : ''}
                 </div>
               </div>
@@ -444,20 +444,20 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
 
         {/* Verified Internships Summary */}
         <div className="space-y-2">
-          <h3 className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold">
+          <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)] font-semibold">
             Verified Internship &amp; Engineering Experience
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             {experiences.slice(0, 4).map((exp) => (
-              <div key={exp.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 space-y-1">
-                <div className="flex justify-between items-baseline gap-2 font-bold text-slate-900 dark:text-white">
+              <div key={exp.id} className="p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1">
+                <div className="flex justify-between items-baseline gap-2 font-bold text-[var(--text-primary)]">
                   <span className="truncate">{exp.organization}</span>
-                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 shrink-0">
+                  <span className="text-[10px] font-mono theme-text-secondary-accent shrink-0">
                     {exp.period}
                   </span>
                 </div>
                 <div className="theme-text-accent font-medium">{exp.role}</div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">
+                <p className="text-[11px] text-[var(--text-muted)] line-clamp-2">
                   {exp.description}
                 </p>
               </div>
@@ -466,22 +466,22 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
         </div>
 
         {/* Contact & Share Actions Footer */}
-        <div className="no-print pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="recruiter-copy-share-link"
               onClick={handleCopyShareLink}
-              className="theme-btn-secondary gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-secondary gap-1.5 px-3 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
             >
-              {copiedShareLink ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
+              {copiedShareLink ? <Check className="w-3.5 h-3.5 theme-text-secondary-accent" /> : <Link2 className="w-3.5 h-3.5" />}
               <span>{copiedShareLink ? 'Link Copied!' : 'Copy Share Link'}</span>
             </button>
             <button
               type="button"
               data-testid="recruiter-copy-dossier"
               onClick={handleCopyDossier}
-              className="theme-btn-cyan gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-cyan gap-1.5 px-3 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
             >
               {copiedDossier ? <Check className="w-3.5 h-3.5" /> : <ClipboardCheck className="w-3.5 h-3.5" />}
               <span>{copiedDossier ? 'Summary Copied!' : 'Copy Role Summary'}</span>
@@ -489,14 +489,14 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="theme-btn-ghost gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-ghost gap-1.5 px-3 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
             >
-              {copiedEmail ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedEmail ? <Check className="w-3.5 h-3.5 theme-text-secondary-accent" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedEmail ? 'Email Copied!' : 'Copy Email'}</span>
             </button>
             <a
               href={`mailto:${profile.email}`}
-              className="theme-btn-primary gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-primary gap-1.5 px-3 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>Email {profile.name.split(' ')[0]}</span>
@@ -508,9 +508,9 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
               type="button"
               data-testid="recruiter-print-dossier"
               onClick={() => window.print()}
-              className="theme-btn-ghost gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-ghost gap-1.5 px-3 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Print</span>
             </button>
             <button
@@ -519,7 +519,7 @@ export const RecruiterModal: React.FC<RecruiterModalProps> = ({
                 onClose();
                 onOpenResume(activeLens);
               }}
-              className="theme-btn-secondary gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-secondary gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold rounded-xl cursor-pointer"
             >
               <FileDown className="w-3.5 h-3.5 theme-text-accent" />
               <span>Full CV</span>

@@ -115,7 +115,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
   onOpenAdmin,
 }) => {
   const { portfolio } = useCmsPortfolio();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, setTheme } = useTheme();
   const profile = portfolio.profile;
   const ownerName = profile.name || 'Shubham Bansal';
   const contactEmail = profile.email || 'bansalshubham182@gmail.com';
@@ -218,16 +218,43 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <span className="hidden sm:inline">Print</span>
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              data-testid="privacy-theme-toggle"
-              className="p-2 rounded-lg border border-slate-200 dark:border-[var(--border-subtle)] bg-slate-50 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[var(--border-accent)] hover:text-[var(--text-accent)] transition-colors cursor-pointer"
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            <div
+              role="group"
+              aria-label="Theme mode"
+              data-testid="privacy-theme-group"
+              className="inline-flex items-center p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs"
             >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+              <button
+                type="button"
+                data-testid="privacy-theme-light"
+                onClick={() => setTheme('light')}
+                aria-label="Light mode"
+                aria-pressed={!isDark}
+                title="Switch to Light Mode"
+                className={`w-8 h-8 rounded-md inline-flex items-center justify-center transition-all cursor-pointer ${
+                  !isDark
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                }`}
+              >
+                <Sun className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-testid="privacy-theme-dark"
+                onClick={() => setTheme('dark')}
+                aria-label="Dark mode"
+                aria-pressed={isDark}
+                title="Switch to Dark Mode"
+                className={`w-8 h-8 rounded-md inline-flex items-center justify-center transition-all cursor-pointer ${
+                  isDark
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                }`}
+              >
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -279,7 +306,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     key={item.id}
                     href={`#${item.id}`}
                     onClick={(e) => handleAnchorClick(e, item.id)}
-                    className="text-xs text-slate-700 dark:text-slate-300 hover:text-[var(--text-accent)] py-1 px-2 -mx-2 rounded-md hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition-colors"
+                    className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-accent)] py-1 px-2 -mx-2 rounded-xl hover:bg-[var(--bg-surface)] transition-colors"
                   >
                     {item.label}
                   </a>
@@ -348,7 +375,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     </span>
                   </li>
                 </ul>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-4 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed flex items-start gap-2.5">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5">
                   <Info className="w-4 h-4 theme-text-accent shrink-0 mt-0.5" />
                   <span>
                     <strong className="font-semibold text-slate-900 dark:text-white">What is not collected:</strong> This website does not run advertisements, sell visitor data, collect payment information, build cross-site tracking profiles, or require public visitors to sign in with Google or LinkedIn.
@@ -407,10 +434,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   For public visitors, this website does <strong className="font-semibold text-slate-900 dark:text-white">not</strong> set advertising cookies, marketing trackers, or cross-site analytics cookies. Instead, it uses browser <code className="font-mono text-xs">localStorage</code> and <code className="font-mono text-xs">sessionStorage</code> strictly for local preferences, shortlists, and performance:
                 </p>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
-                      <tr className="bg-slate-100/90 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+                      <tr className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
                         <th className="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                           Key
                         </th>
@@ -480,7 +507,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                       AI Portfolio Assistant (Optional)
                     </h3>
                     <p>
-                      The AI Assistant is optional and only runs when you send a prompt. Your prompt and conversation history are sent through this app&rsquo;s server-side proxy to Google Gemini models (<code className="font-mono text-xs">gemini-4-hydrogen</code> or <code className="font-mono text-xs">gemini-3.5-flash-lite</code>), with optional Google Search grounding when enabled in the modal. Your messages are saved locally in <code className="font-mono text-xs">localStorage</code>, and session metadata is written to Firestore (<code className="font-mono text-xs bg-slate-100 dark:bg-slate-800/80 px-1 py-0.5 rounded">chatSessions/&#123;sessionId&#125;</code>) containing: the random <code className="font-mono text-xs">sessionId</code>, selected assistant <code className="font-mono text-xs">role</code>, <code className="font-mono text-xs">model</code>, <code className="font-mono text-xs">messagesCount</code>, <code className="font-mono text-xs">lastMessageSnippet</code> (up to 150 characters of your latest prompt), and <code className="font-mono text-xs">updatedAt</code>. Please avoid entering passwords or sensitive personal information into the assistant.
+                      The AI Assistant is optional and only runs when you send a prompt. Your prompt and conversation history are sent through this app&rsquo;s server-side proxy to Google Gemini models (<code className="font-mono text-xs">gemini-3.5-flash-lite</code> by default, with optional <code className="font-mono text-xs">gemini-4-hydrogen</code> selection and automatic failover to <code className="font-mono text-xs">gemini-helium</code> or <code className="font-mono text-xs">gemini-3.5-flash-lite</code> when needed), with optional Google Search grounding when enabled in the modal. Your messages are saved locally in <code className="font-mono text-xs">localStorage</code>, and session metadata is written to Firestore (<code className="font-mono text-xs bg-slate-100 dark:bg-slate-800/80 px-1 py-0.5 rounded">chatSessions/&#123;sessionId&#125;</code>) containing: the random <code className="font-mono text-xs">sessionId</code>, selected assistant <code className="font-mono text-xs">role</code>, <code className="font-mono text-xs">model</code>, <code className="font-mono text-xs">messagesCount</code>, <code className="font-mono text-xs">lastMessageSnippet</code> (up to 150 characters of your latest prompt), and <code className="font-mono text-xs">updatedAt</code>. Please avoid entering passwords or sensitive personal information into the assistant.
                     </p>
                   </div>
                 </div>
@@ -497,7 +524,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     6. LinkedIn OAuth &amp; Profile-Data Handling
                   </h2>
                 </div>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-4 text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm text-[var(--text-primary)] leading-relaxed">
                   <strong>Important distinction:</strong> LinkedIn OAuth is implemented <strong>strictly for the site owner</strong> inside the protected <code className="font-mono text-xs">/admin</code> dashboard. Public visitors do <strong>not</strong> log in with LinkedIn, and this site never accesses or collects visitors&rsquo; LinkedIn accounts or profile data.
                 </div>
                 <ul className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed list-disc pl-5">
@@ -607,7 +634,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 <div className="pt-3 flex flex-wrap items-center gap-3">
                   <a
                     href={`mailto:${contactEmail}?subject=Privacy%20Policy%20Question`}
-                    className="theme-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold"
+                    className="theme-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold"
                   >
                     <Mail className="w-4 h-4" />
                     <span>Email {contactEmail}</span>
@@ -616,7 +643,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('/')}
-                    className="theme-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold cursor-pointer"
+                    className="theme-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back to Portfolio</span>

@@ -10,6 +10,7 @@ import {
   shouldEnableSmoothScroll,
   writeLiveScrollVelocity,
 } from '../utils/scrollPhysics';
+import { detectLowPowerDevice } from '../utils/lowPower';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -43,13 +44,15 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       Boolean(mqlCoarse?.matches) ||
       (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && !window.matchMedia?.('(pointer: fine)').matches);
 
-    const enabled = shouldEnableSmoothScroll({
-      reducedMotion: Boolean(mqlReduced?.matches),
-      isTouchDevice: hasTouch,
-      animationIntensity: effectiveAnimationIntensity,
-      highContrastMode: Boolean(effectiveDesignSettings.highContrastMode),
-      scrollEffectsEnabled: effectiveDesignSettings.effectiveEnableScrollEffects,
-    });
+    const enabled =
+      !detectLowPowerDevice() &&
+      shouldEnableSmoothScroll({
+        reducedMotion: Boolean(mqlReduced?.matches),
+        isTouchDevice: hasTouch,
+        animationIntensity: effectiveAnimationIntensity,
+        highContrastMode: Boolean(effectiveDesignSettings.highContrastMode),
+        scrollEffectsEnabled: effectiveDesignSettings.effectiveEnableScrollEffects,
+      });
 
     if (!enabled) {
       resetVelocityVars();
@@ -107,8 +110,13 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       scheduleIdleDecay();
     });
 
+    let scrollLocked = false;
     const tick = (time: number) => {
+      if (document.hidden || scrollLocked) return;
       lenis.raf(time * 1000);
+
+      // Skip decay math completely when idle
+      if (latestRawVelocity === 0 && smoothedVelocity === 0) return;
 
       // Decay toward live velocity cleanly with zero React state updates
       smoothedVelocity += (latestRawVelocity - smoothedVelocity) * 0.16;
@@ -134,10 +142,10 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
 
     // Pause Lenis automatically whenever any modal locks document.body.style.overflow
     const syncBodyScrollLock = () => {
-      const overflowLocked =
+      scrollLocked =
         document.body.style.overflow === 'hidden' ||
         document.documentElement.style.overflow === 'hidden';
-      if (overflowLocked) {
+      if (scrollLocked) {
         lenis.stop();
         resetVelocityVars();
       } else {

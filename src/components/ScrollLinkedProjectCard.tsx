@@ -38,6 +38,7 @@ export const ScrollLinkedProjectCard: React.FC<ScrollLinkedProjectCardProps> = (
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const tiltLayerRef = useRef<HTMLDivElement>(null);
+  const tiltRectRef = useRef<DOMRect | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocusedWithin, setIsFocusedWithin] = useState(false);
   const systemReduced = useReducedMotion();
@@ -115,7 +116,8 @@ export const ScrollLinkedProjectCard: React.FC<ScrollLinkedProjectCardProps> = (
       return;
     }
     const target = tiltLayerRef.current;
-    const rect = target.getBoundingClientRect();
+    const rect = tiltRectRef.current ?? target.getBoundingClientRect();
+    tiltRectRef.current = rect;
     if (rect.width <= 0 || rect.height <= 0) return;
 
     const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -134,15 +136,30 @@ export const ScrollLinkedProjectCard: React.FC<ScrollLinkedProjectCardProps> = (
 
   const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse') {
+      tiltRectRef.current = tiltLayerRef.current?.getBoundingClientRect() ?? null;
       setIsHovered(true);
     }
   };
 
   const handlePointerLeave = () => {
+    tiltRectRef.current = null;
     setIsHovered(false);
     pointerX.set(0);
     pointerY.set(0);
   };
+
+  useEffect(() => {
+    if (!isHovered) return;
+    const clearRect = () => {
+      tiltRectRef.current = null;
+    };
+    window.addEventListener('scroll', clearRect, { passive: true });
+    window.addEventListener('resize', clearRect, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', clearRect);
+      window.removeEventListener('resize', clearRect);
+    };
+  }, [isHovered]);
 
   const handleFocus = () => {
     setIsFocusedWithin(true);
@@ -159,7 +176,7 @@ export const ScrollLinkedProjectCard: React.FC<ScrollLinkedProjectCardProps> = (
       ref={containerRef}
       id={id}
       style={{ opacity, scale: scrollScale, y: scrollY, perspective: 1200 }}
-      className={`relative will-change-transform ${className}`}
+      className={`relative ${!reduceMotion && isActive ? 'will-change-transform' : ''} ${className}`}
       data-testid="scroll-linked-project-card"
       data-card-index={index}
       data-hovered={isActive ? 'true' : 'false'}

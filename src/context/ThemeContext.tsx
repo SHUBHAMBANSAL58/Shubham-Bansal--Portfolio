@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ThemeMode,
   ThemeVariant,
@@ -7,6 +7,7 @@ import {
   applyThemeVariantToDocument,
   getInitialThemeVariant,
   getSavedLastDarkVariant,
+  getSavedLastLightVariant,
   getThemeModeForVariant,
   isDarkThemeVariant,
   isValidThemeVariant,
@@ -46,8 +47,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toggleTheme = useCallback(() => {
     const nextVariant: ThemeVariant = isDarkThemeVariant(themeVariant)
-      ? 'neural-light'
-      : getSavedLastDarkVariant();
+      ? themeVariant === 'signal'
+        ? 'paper'
+        : getSavedLastLightVariant()
+      : themeVariant === 'paper'
+        ? 'signal'
+        : getSavedLastDarkVariant();
     setThemeVariantState(nextVariant);
     saveThemeVariantPreference(nextVariant);
     trackEvent('theme_toggle_clicked', {
@@ -58,7 +63,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const setTheme = useCallback((newTheme: ThemeMode) => {
     const nextVariant: ThemeVariant =
-      newTheme === 'light' ? 'neural-light' : getSavedLastDarkVariant();
+      newTheme === 'light' ? 'neural-light' : 'omega-dark';
     setThemeVariantState(nextVariant);
     saveThemeVariantPreference(nextVariant);
     trackEvent('theme_set', { theme: newTheme, variant: nextVariant });
@@ -74,6 +79,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (savedLegacy === 'light' || savedLegacy === 'dark') {
         return;
       }
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        if (
+          window.matchMedia('(prefers-color-scheme: light)').matches ||
+          window.matchMedia('(prefers-color-scheme: dark)').matches
+        ) {
+          return;
+        }
+      }
     } catch {
       // Ignore storage failures
     }
@@ -85,18 +98,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const theme = getThemeModeForVariant(themeVariant);
   const isDark = theme === 'dark';
 
+  const contextValue = useMemo<ThemeContextType>(
+    () => ({
+      theme,
+      themeVariant,
+      isDark,
+      toggleTheme,
+      setTheme,
+      setThemeVariant,
+      syncDefaultTheme,
+    }),
+    [theme, themeVariant, isDark, toggleTheme, setTheme, setThemeVariant, syncDefaultTheme]
+  );
+
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        themeVariant,
-        isDark,
-        toggleTheme,
-        setTheme,
-        setThemeVariant,
-        syncDefaultTheme,
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

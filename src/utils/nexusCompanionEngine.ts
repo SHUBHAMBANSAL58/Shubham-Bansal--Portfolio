@@ -91,6 +91,10 @@ export function resolveCompanionPalette(themeVariant: string): {
   glow: string;
 } {
   switch (themeVariant) {
+    case 'signal':
+      return { shell: '#0e1116', edge: '#ff5b2e', core: '#7cf4d2', glow: 'rgba(255, 91, 46, 0.24)' };
+    case 'paper':
+      return { shell: '#fffdf8', edge: '#b93814', core: '#0e6b56', glow: 'rgba(185, 56, 20, 0.16)' };
     case 'aurora':
       return { shell: '#0b2523', edge: '#2dd4bf', core: '#5eead4', glow: 'rgba(45, 212, 191, 0.34)' };
     case 'cosmic-blue':

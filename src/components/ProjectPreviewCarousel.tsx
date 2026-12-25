@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { PrimaryTechConfig } from '../utils/projectBadges';
 import { playProjectCardClickSound } from '../utils/soundEffects';
-import { portfolioImageCache } from '../utils/imageCache';
+import { getProjectWebpSrcSet } from '../utils/responsiveImage';
 
 interface ProjectPreviewCarouselProps {
   project: Project;
@@ -58,11 +58,6 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
   useEffect(() => {
     setImgError(false);
   }, [activeImgSrc]);
-
-  useEffect(() => {
-    const urls = [project.image, ...snippets.map((s) => s.image)];
-    void portfolioImageCache.preloadMany(urls);
-  }, [project.id, project.image, snippets]);
 
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -120,13 +115,13 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
         return <Layers className="w-3 h-3 text-purple-600 dark:text-purple-400" />;
       case 'ui_screenshot':
       default:
-        return <Layout className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />;
+        return <Layout className="w-3 h-3 theme-text-accent" />;
     }
   };
 
   return (
     <div
-      className="group/carousel relative aspect-video rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/70 bg-slate-100 dark:bg-slate-950 shadow-inner select-none"
+      className="group/carousel relative aspect-video rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] select-none"
       onKeyDown={handleKeyDown}
       tabIndex={0}
       role="region"
@@ -149,25 +144,37 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
             title={`Click to inspect case study of ${project.title}`}
           >
             {activeImgSrc && !imgError ? (
-              <img
-                src={activeImgSrc}
-                alt={`Preview of ${project.title}`}
-                decoding="async"
-                onError={() => setImgError(true)}
-                className="w-full h-full object-cover group-hover/carousel:scale-[1.03] transition-transform duration-700 ease-out"
-              />
+              <picture className="block w-full h-full">
+                {getProjectWebpSrcSet(activeImgSrc) && (
+                  <source
+                    type="image/webp"
+                    srcSet={getProjectWebpSrcSet(activeImgSrc)}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 600px"
+                  />
+                )}
+                <img
+                  src={activeImgSrc}
+                  alt={`Preview of ${project.title}`}
+                  width={1280}
+                  height={720}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setImgError(true)}
+                  className="w-full h-full object-cover group-hover/carousel:scale-[1.03] transition-transform duration-700 ease-out"
+                />
+              </picture>
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 flex flex-col items-center justify-center p-6 text-center">
-                <Layout className="w-10 h-10 text-indigo-400 mb-2" />
-                <p className="text-sm font-bold text-white">{project.title}</p>
-                <p className="text-xs text-slate-300 mt-1">{project.tagline}</p>
+              <div className="w-full h-full bg-[var(--bg-surface)] flex flex-col items-center justify-center p-6 text-center">
+                <Layout className="w-10 h-10 theme-text-accent mb-2" />
+                <p className="text-sm font-bold text-[var(--text-primary)]">{project.title}</p>
+                <p className="text-xs text-[var(--text-muted)] mt-1">{project.tagline}</p>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent opacity-60 group-hover/carousel:opacity-30 transition-opacity" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-60 group-hover/carousel:opacity-30 transition-opacity" />
 
             {/* Hover Overlay Prompt */}
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px]">
-              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold shadow-xl border border-indigo-400/40 transform group-hover/carousel:scale-105 transition-transform duration-300">
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity bg-black/45">
+              <span className="theme-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transform group-hover/carousel:scale-105 transition-transform duration-300">
                 <span>Inspect Full Case Study & Architecture</span>
                 <ArrowUpRight className="w-4 h-4" />
               </span>
@@ -196,7 +203,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
                   <Terminal className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                   <span className="font-semibold text-slate-800 dark:text-slate-300">{activeSnippet.title}</span>
                   <span className="text-slate-400 dark:text-slate-600">·</span>
-                  <span className="text-indigo-600 dark:text-indigo-400">{activeSnippet.codeLanguage || 'TypeScript'}</span>
+                  <span className="theme-text-accent">{activeSnippet.codeLanguage || 'TypeScript'}</span>
                 </div>
               </div>
 
@@ -250,7 +257,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
             {/* Footer with Subtitle */}
             <div className="pt-2 mt-auto border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400 shrink-0">
               <span className="truncate pr-2">{activeSnippet.subtitle}</span>
-              <span className="text-indigo-600 dark:text-indigo-400 font-semibold shrink-0">Click to expand case study ↗</span>
+              <span className="theme-text-accent font-semibold shrink-0">Click to expand case study ↗</span>
             </div>
           </div>
         )}
@@ -262,22 +269,22 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
               playProjectCardClickSound();
               onInspect();
             }}
-            className="cursor-pointer w-full h-full flex flex-col bg-slate-50 dark:bg-gradient-to-br dark:from-indigo-950/30 dark:via-slate-950 dark:to-slate-900 text-slate-800 dark:text-slate-200 p-4 font-mono overflow-hidden"
+            className="cursor-pointer w-full h-full flex flex-col bg-[var(--bg-surface)] text-[var(--text-primary)] p-4 font-mono overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-indigo-900/40 shrink-0">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)] shrink-0">
               <div className="flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                <span className="text-xs font-semibold text-purple-700 dark:text-purple-300">{activeSnippet.title}</span>
+                <Layers className="w-3.5 h-3.5 theme-text-accent" />
+                <span className="text-xs font-semibold text-[var(--text-primary)]">{activeSnippet.title}</span>
               </div>
-              <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 font-semibold">
+              <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-xl theme-accent-soft border border-[var(--border-accent)] font-semibold">
                 Architecture Blueprint
               </span>
             </div>
 
             {/* Visual Schematic Diagram */}
-            <div className="flex-1 flex flex-col justify-center items-center py-2 px-3 bg-white dark:bg-slate-950/80 rounded-lg border border-slate-200 dark:border-slate-800/90 text-[11px] leading-relaxed shadow-inner">
-              <pre className="text-indigo-900 dark:text-indigo-200 font-mono text-center sm:text-left whitespace-pre select-text overflow-x-auto max-w-full">
+            <div className="flex-1 flex flex-col justify-center items-center py-2 px-3 bg-[var(--bg-canvas)] rounded-xl border border-[var(--border-subtle)] text-[11px] leading-relaxed">
+              <pre className="text-[var(--text-primary)] font-mono text-center sm:text-left whitespace-pre select-text overflow-x-auto max-w-full">
                 {activeSnippet.codeSnippet}
               </pre>
             </div>
@@ -314,7 +321,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
               }}
               title={`Click to filter by ${tech.label}`}
               aria-label={`Filter projects by ${tech.label}`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold rounded-lg backdrop-blur-md transition-all duration-200 border shadow-sm cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold rounded-lg transition-all duration-200 border shadow-sm cursor-pointer ${
                 isSelected ? tech.overlayActiveStyle : tech.overlayBadgeStyle
               }`}
             >
@@ -339,7 +346,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
         data-cursor-label="REPO"
         title={`View Repository: ${project.title}`}
         aria-label={`View Repository for ${project.title}`}
-        className="absolute top-3 right-3 z-30 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-slate-950/85 hover:bg-white dark:hover:bg-slate-900 border border-slate-300 dark:border-slate-700/80 hover:border-indigo-400 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all shadow-md backdrop-blur-sm group/repobtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        className="absolute top-3 right-3 z-30 inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-accent)] text-[var(--text-primary)] transition-all group/repobtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-accent)]"
       >
         <Github className="w-4 h-4 group-hover/repobtn:scale-110 transition-transform text-slate-700 dark:text-slate-300 group-hover/repobtn:text-slate-900 dark:group-hover/repobtn:text-white" />
       </a>
@@ -347,7 +354,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
       {/* Bottom Right: Timeline / Date Completed Badge */}
       {(project.dateCompleted || project.timeline) && (
         <div
-          className="absolute bottom-3 right-3 z-30 hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-700 dark:text-slate-300 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-200 dark:border-slate-700/80 shadow-md pointer-events-none"
+          className="absolute bottom-3 right-3 z-30 hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-700 dark:text-slate-300 bg-white/95 dark:bg-slate-950/92 border border-slate-200 dark:border-slate-700/80 shadow-md pointer-events-none"
           title={`Completed: ${project.dateCompleted || project.timeline}`}
         >
           <Calendar className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
@@ -363,7 +370,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
             onClick={handlePrev}
             data-cursor-label="PREV"
             aria-label="Previous preview slide"
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 dark:bg-slate-950/80 hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700/80 flex items-center justify-center transition-all opacity-0 group-hover/carousel:opacity-100 hover:scale-110 shadow-lg cursor-pointer backdrop-blur-sm focus-visible:opacity-100"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 dark:bg-slate-950/90 hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700/80 flex items-center justify-center transition-all opacity-0 group-hover/carousel:opacity-100 hover:scale-110 shadow-lg cursor-pointer focus-visible:opacity-100"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -372,7 +379,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
             onClick={handleNext}
             data-cursor-label="NEXT"
             aria-label="Next preview slide"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 dark:bg-slate-950/80 hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700/80 flex items-center justify-center transition-all opacity-0 group-hover/carousel:opacity-100 hover:scale-110 shadow-lg cursor-pointer backdrop-blur-sm focus-visible:opacity-100"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 dark:bg-slate-950/90 hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700/80 flex items-center justify-center transition-all opacity-0 group-hover/carousel:opacity-100 hover:scale-110 shadow-lg cursor-pointer focus-visible:opacity-100"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -381,7 +388,7 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
 
       {/* Bottom Center: Slide Switcher Tabs (UI View, Code, Architecture) */}
       {snippets.length > 1 && (
-        <div className="absolute bottom-3 left-3 sm:left-1/2 sm:-translate-x-1/2 z-30 flex items-center gap-1 p-1 rounded-xl bg-white/95 dark:bg-slate-950/90 backdrop-blur-md border border-slate-200 dark:border-slate-800/90 shadow-lg">
+        <div className="absolute bottom-3 left-3 sm:left-1/2 sm:-translate-x-1/2 z-30 flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)]">
           {snippets.map((snip, sIdx) => {
             const isActive = sIdx === currentIndex;
             return (
@@ -389,10 +396,10 @@ export const ProjectPreviewCarousel: React.FC<ProjectPreviewCarouselProps> = ({
                 key={snip.id || sIdx}
                 type="button"
                 onClick={(e) => handleSelectTab(e, sIdx)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] sm:text-[11px] font-mono rounded-lg whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] sm:text-[11px] font-mono rounded-xl whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? 'bg-indigo-600 text-white font-semibold shadow-xs shadow-indigo-500/30'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                    ? 'theme-btn-primary font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
                 }`}
                 aria-label={`Switch to ${snip.badge || snip.title}`}
               >

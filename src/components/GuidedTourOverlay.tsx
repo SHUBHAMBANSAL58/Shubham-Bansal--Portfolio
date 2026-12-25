@@ -234,11 +234,11 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
     <aside
       role="region"
       aria-label="Guided Portfolio Tour"
-      className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] rounded-2xl bg-white/95 dark:bg-[#090d1c]/95 backdrop-blur-xl border border-indigo-300/70 dark:border-indigo-500/40 shadow-2xl p-4 space-y-3.5 text-xs animate-in fade-in slide-in-from-bottom-4 duration-200"
+      className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-accent)] p-4 space-y-3.5 text-xs animate-in fade-in slide-in-from-bottom-4 duration-200"
     >
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-indigo-700 dark:text-cyan-300 font-mono font-semibold">
+        <div className="flex items-center gap-2 theme-text-accent font-mono font-semibold">
           <Compass className="w-4 h-4 shrink-0" />
           <span>Guided Tour · Step {safeStepIdx + 1}/{availableSteps.length}</span>
         </div>
@@ -246,7 +246,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Exit Guided Tour"
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
         >
           <span>Exit Tour</span>
           <X className="w-3.5 h-3.5" />
@@ -254,7 +254,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
       </div>
 
       {/* Tour Track Switcher */}
-      <div className="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="grid grid-cols-4 gap-1 bg-[var(--bg-canvas)] p-1 rounded-xl border border-[var(--border-subtle)]">
         {TOURS.map((tour) => {
           const selected = tour.id === activeTour.id;
           return (
@@ -262,10 +262,10 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
               key={tour.id}
               type="button"
               onClick={() => onChangeTour(tour.id)}
-              className={`px-1.5 py-1.5 rounded-lg text-[10px] font-mono font-semibold transition-colors cursor-pointer truncate ${
+              className={`px-1.5 py-1.5 rounded-xl text-[10px] font-mono font-semibold transition-colors cursor-pointer truncate ${
                 selected
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'theme-btn-primary'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
               title={tour.label}
             >
@@ -277,13 +277,13 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
 
       {/* Active Step Narrative */}
       <div className="space-y-1.5">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">
           {currentStep.title}
         </h3>
-        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
           {currentStep.summary}
         </p>
-        <p className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300">
+        <p className="text-[11px] font-mono theme-text-accent">
           {currentStep.highlight}
         </p>
       </div>
@@ -293,10 +293,10 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
         {availableSteps.map((s, idx) => (
           <div
             key={s.id}
-            className={`h-1 flex-1 rounded-full transition-colors ${
+            className={`h-1 flex-1 transition-colors ${
               idx <= safeStepIdx
-                ? 'bg-indigo-600 dark:bg-cyan-400'
-                : 'bg-slate-200 dark:bg-slate-800'
+                ? 'bg-[var(--text-accent)]'
+                : 'bg-[var(--border-subtle)]'
             }`}
           />
         ))}
@@ -309,7 +309,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
             type="button"
             disabled={isFirst}
             onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-            className="theme-btn-secondary px-3 py-1.5 text-xs font-semibold rounded-lg gap-1 disabled:opacity-40 cursor-pointer"
+            className="theme-btn-secondary px-3 py-1.5 text-xs font-semibold rounded-xl gap-1 disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Prev Step</span>
@@ -319,7 +319,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
             <button
               type="button"
               onClick={() => setStepIndex((i) => Math.min(availableSteps.length - 1, i + 1))}
-              className="theme-btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg gap-1 cursor-pointer"
+              className="theme-btn-primary px-3 py-1.5 text-xs font-semibold rounded-xl gap-1 cursor-pointer"
             >
               <span>Next Step</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -328,7 +328,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="theme-btn-primary px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-primary px-3.5 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
             >
               Finish Tour
             </button>
@@ -339,7 +339,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
           <button
             type="button"
             onClick={onOpenRecruiterView}
-            className="text-[11px] font-mono text-indigo-700 dark:text-cyan-300 hover:underline cursor-pointer"
+            className="text-[11px] font-mono theme-text-accent hover:underline cursor-pointer"
           >
             Quick View →
           </button>
@@ -348,7 +348,7 @@ export const GuidedTourOverlay: React.FC<GuidedTourOverlayProps> = ({
           <button
             type="button"
             onClick={onOpenArchitectureExplorer}
-            className="text-[11px] font-mono text-indigo-700 dark:text-cyan-300 hover:underline cursor-pointer"
+            className="text-[11px] font-mono theme-text-accent hover:underline cursor-pointer"
           >
             Explorer →
           </button>

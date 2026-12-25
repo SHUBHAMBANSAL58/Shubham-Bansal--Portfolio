@@ -1,11 +1,14 @@
 /**
  * Theme Management Utilities for Shubham Bansal Portfolio
- * Supports 6 persistent visual themes with backward-compatible dark/light mode sync.
+ * Supports 8 persistent visual themes ("signal" default dark, "paper" light counterpart,
+ * plus 6 legacy themes) with backward-compatible dark/light mode sync.
  */
 
 export type ThemeMode = 'dark' | 'light';
 
 export type ThemeVariant =
+  | 'signal'
+  | 'paper'
   | 'omega-dark'
   | 'neural-light'
   | 'midnight'
@@ -27,8 +30,29 @@ export interface ThemeVariantMeta {
 export const THEME_STORAGE_KEY = 'sb_portfolio_theme';
 export const THEME_VARIANT_STORAGE_KEY = 'sb_portfolio_theme_variant';
 export const LAST_DARK_VARIANT_STORAGE_KEY = 'sb_portfolio_last_dark_variant';
+export const LAST_LIGHT_VARIANT_STORAGE_KEY = 'sb_portfolio_last_light_variant';
 
 export const THEME_VARIANTS: readonly ThemeVariantMeta[] = [
+  {
+    id: 'signal',
+    label: 'Signal Console',
+    shortLabel: 'Signal',
+    description: 'High-contrast charcoal build log with signal orange and live mint',
+    mode: 'dark',
+    canvasHex: '#07080B',
+    accentHex: '#FF5B2E',
+    secondaryAccentHex: '#7CF4D2',
+  },
+  {
+    id: 'paper',
+    label: 'Warm Paper',
+    shortLabel: 'Paper',
+    description: 'Crisp editorial off-white sheet with deep ink and signal accents',
+    mode: 'light',
+    canvasHex: '#F5F2EA',
+    accentHex: '#FF5B2E',
+    secondaryAccentHex: '#0E6B56',
+  },
   {
     id: 'omega-dark',
     label: 'Omega Dark',
@@ -42,7 +66,7 @@ export const THEME_VARIANTS: readonly ThemeVariantMeta[] = [
   {
     id: 'neural-light',
     label: 'Neural Light',
-    shortLabel: 'Light',
+    shortLabel: 'Neural',
     description: 'Bright high-contrast technical studio workspace',
     mode: 'light',
     canvasHex: '#f8fafc',
@@ -135,8 +159,10 @@ export function resolveThemeVariantFromLegacy(
 export function resolveThemeVariantFromInput(raw: string): ThemeVariant | null {
   const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
   if (isValidThemeVariant(normalized)) return normalized;
-  if (normalized === 'omega' || normalized === 'dark' || normalized === 'default') return 'omega-dark';
+  if (normalized === 'default' || normalized === 'dark' || normalized === 'omega') return 'omega-dark';
   if (normalized === 'light' || normalized === 'neural') return 'neural-light';
+  if (normalized === 'console' || normalized === 'signal-dark' || normalized === 'orange') return 'signal';
+  if (normalized === 'editorial' || normalized === 'warm-light' || normalized === 'warm') return 'paper';
   if (normalized === 'slate' || normalized === 'navy' || normalized === 'quantum' || normalized === 'quantum-midnight') return 'midnight';
   if (normalized === 'teal' || normalized === 'emerald') return 'aurora';
   if (normalized === 'cosmic' || normalized === 'cosmic-blue' || normalized === 'blue' || normalized === 'celestial' || normalized === 'sapphire') return 'cosmic-blue';
@@ -156,7 +182,15 @@ export function getInitialThemeVariant(): ThemeVariant {
   } catch {
     // LocalStorage unavailable
   }
-  return resolveThemeVariantFromLegacy(savedVariant, savedLegacy, false);
+  let prefersLight = false;
+  try {
+    prefersLight =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: light)').matches;
+  } catch {
+    // matchMedia unavailable
+  }
+  return resolveThemeVariantFromLegacy(savedVariant, savedLegacy, prefersLight);
 }
 
 export function getInitialTheme(): ThemeMode {
@@ -179,6 +213,21 @@ export function getSavedLastDarkVariant(): ThemeVariant {
     // Ignore storage failures
   }
   return 'omega-dark';
+}
+
+export function getSavedLastLightVariant(): ThemeVariant {
+  if (typeof window === 'undefined') {
+    return 'neural-light';
+  }
+  try {
+    const saved = localStorage.getItem(LAST_LIGHT_VARIANT_STORAGE_KEY);
+    if (isValidThemeVariant(saved) && !isDarkThemeVariant(saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage failures
+  }
+  return 'neural-light';
 }
 
 export function applyThemeVariantToDocument(variant: ThemeVariant): void {
@@ -208,6 +257,8 @@ export function saveThemeVariantPreference(variant: ThemeVariant): void {
     localStorage.setItem(THEME_STORAGE_KEY, mode);
     if (mode === 'dark') {
       localStorage.setItem(LAST_DARK_VARIANT_STORAGE_KEY, variant);
+    } else {
+      localStorage.setItem(LAST_LIGHT_VARIANT_STORAGE_KEY, variant);
     }
   } catch {
     // Ignore storage quota / incognito restrictions
@@ -216,5 +267,5 @@ export function saveThemeVariantPreference(variant: ThemeVariant): void {
 }
 
 export function saveThemePreference(theme: ThemeMode): void {
-  saveThemeVariantPreference(theme === 'light' ? 'neural-light' : getSavedLastDarkVariant());
+  saveThemeVariantPreference(theme === 'light' ? getSavedLastLightVariant() : getSavedLastDarkVariant());
 }

@@ -1,16 +1,17 @@
 import { useEffect } from 'react';
+import { detectLowPowerDevice } from '../utils/lowPower';
 
 /**
  * Unified rAF-throttled pointer lighting controller.
  * Writes normalized pointer coordinates (--pointer-nx, --pointer-ny) and a subtle
  * light intensity factor (--nexus-light-intensity) directly onto :root without
- * triggering React re-renders at 60Hz. Respects reduced-motion & touch-only devices.
+ * triggering React re-renders at 60Hz. Respects reduced-motion, low-power, & touch devices.
  */
 export function usePointerLighting(enabled: boolean): void {
   useEffect(() => {
     if (typeof window === 'undefined' || !enabled) return;
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (prefersReduced || detectLowPowerDevice()) return;
 
     const root = document.documentElement;
     let rafId = 0;
@@ -22,6 +23,7 @@ export function usePointerLighting(enabled: boolean): void {
 
     const flush = () => {
       rafId = 0;
+      if (document.hidden) return;
       const lerp = 0.14;
       currentX += (targetX - currentX) * lerp;
       currentY += (targetY - currentY) * lerp;
@@ -36,11 +38,11 @@ export function usePointerLighting(enabled: boolean): void {
     };
 
     const schedule = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(flush);
+      if (!rafId && !document.hidden) rafId = window.requestAnimationFrame(flush);
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || document.hidden) return;
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
       targetX = (e.clientX / w) * 2 - 1;
@@ -55,13 +57,22 @@ export function usePointerLighting(enabled: boolean): void {
       schedule();
     };
 
+    const onVisibility = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [enabled]);
 }

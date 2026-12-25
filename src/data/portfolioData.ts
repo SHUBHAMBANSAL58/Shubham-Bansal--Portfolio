@@ -49,7 +49,7 @@ export const PROJECTS: Project[] = [
     caseStudy: {
       overview: 'SkillSync AI is an intelligent career acceleration platform bridging the divide between academic curricula and actual tech hiring benchmarks.',
       problem: 'Students and self-taught developers often struggle to identify exact skill gaps and build relevant portfolio artifacts aligned with real market roles.',
-      role: 'Lead Architect & Full Stack Developer — Designed user flow, REST API endpoints, AI matching schemas, and responsive UI components.',
+      role: 'Full Stack Developer & System Designer — Designed user flow, REST API endpoints, AI matching schemas, and responsive UI components.',
       architecture: [
         { layer: 'Presentation Layer', component: 'React 19 + Tailwind CSS', description: 'Interactive roadmap canvas, responsive dashboards, and stateful skill nodes' },
         { layer: 'API Gateway & Controllers', component: 'Node.js + Express.js', description: 'RESTful route handlers, data validation middleware, and auth session tokens' },
@@ -80,9 +80,8 @@ export const PROJECTS: Project[] = [
         { label: 'Data Store', percentage: 10, color: 'bg-emerald-500', detail: 'User Profiles, Taxonomy & Milestones' }
       ],
       architecturePattern: 'Client-Centric SPA + AI Intelligence Service',
-      apiSurface: '14 REST Endpoints',
-      bundleOrFootprint: '< 82 KB Client Gzip',
-      latencyBenchmark: 'P95 < 85ms Evaluation',
+      apiSurface: 'Career Roadmap & Skill Gap Flows',
+      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
       runtimeTier: 'AI-Augmented'
     },
     previewSnippets: [
@@ -190,9 +189,7 @@ export async function evaluateSkillReadiness(req: EvaluationRequest) {
         { label: 'MongoDB', percentage: 25, color: 'bg-emerald-500', detail: 'Mongoose Schemas for Sprints, Tasks, Activity' }
       ],
       architecturePattern: 'MERN Layered Monolith',
-      apiSurface: '18 RESTful Routes',
-      bundleOrFootprint: '< 94 KB Client Gzip',
-      latencyBenchmark: 'P95 < 40ms Pipeline',
+      apiSurface: 'Kanban, Sprint & Task CRUD Flows',
       runtimeTier: 'Balanced Full-Stack'
     },
     previewSnippets: [
@@ -289,9 +286,7 @@ const TaskSchema = new mongoose.Schema({
         { label: 'SQLite DB', percentage: 30, color: 'bg-emerald-500', detail: 'Embedded ACID Transactions & Relational Tables' }
       ],
       architecturePattern: 'Zero-Overhead Micro-Fullstack',
-      apiSurface: '11 Express Endpoints',
-      bundleOrFootprint: '< 28 KB Zero-Framework UI',
-      latencyBenchmark: 'P95 < 15ms SQLite I/O',
+      apiSurface: 'Catalog, Cart & Order Flows',
       runtimeTier: 'Lightweight'
     },
     previewSnippets: [
@@ -397,9 +392,7 @@ app.post('/api/checkout', (req, res) => {
         { label: 'Data Layer', percentage: 30, color: 'bg-emerald-500', detail: 'Staff Records, Monthly Timecard Schemas' }
       ],
       architecturePattern: '3-Tier Enterprise RBAC System',
-      apiSurface: '24 Protected Endpoints',
-      bundleOrFootprint: '< 115 KB Modular App',
-      latencyBenchmark: 'P95 < 55ms Attendance Sync',
+      apiSurface: 'Directory, Attendance & Role Flows',
       runtimeTier: 'Enterprise Scalable'
     },
     previewSnippets: [
@@ -1117,3 +1110,19 @@ export const EDUCATION: EducationItem[] = [
     ]
   }
 ];
+
+export const VERIFIED_PUBLIC_GITHUB_REPO_BASELINE = 10;
+
+export function getDerivedPortfolioStats(overrides?: {
+  projectsCount?: number;
+  githubReposCount?: number;
+  experiencesCount?: number;
+  certificationsCount?: number;
+}): { label: string; value: string }[] {
+  return [
+    { label: 'Featured Case Studies', value: String(overrides?.projectsCount ?? PROJECTS.length) },
+    { label: 'Public GitHub Repos', value: String(overrides?.githubReposCount ?? VERIFIED_PUBLIC_GITHUB_REPO_BASELINE) },
+    { label: 'Internships & Roles', value: String(overrides?.experiencesCount ?? EXPERIENCES.length) },
+    { label: 'Listed Certifications', value: String(overrides?.certificationsCount ?? CERTIFICATIONS.length) },
+  ];
+}

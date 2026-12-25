@@ -82,30 +82,33 @@ export const Experience: React.FC = () => {
   const activeExp = experiences.find((e) => e.id === activeExpId) || experiences[0];
 
   return (
-    <section ref={sectionRef} id="experience" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Section Header */}
-        <div className="max-w-2xl mb-16 space-y-3">
-          <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
-            Work History & Leadership
+    <section ref={sectionRef} id="experience" className="py-20 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
+        {/* Section Header — 02 — EXPERIENCE & SKILLS */}
+        <div className="max-w-2xl mb-14 space-y-3">
+          <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold block">
+            Career &amp; Experience
           </span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Internships & Professional Experience
+          <h2
+            className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-heading)' }}
+          >
+            Build Log &amp; Experience
           </h2>
-          <p className="text-sm text-slate-700 dark:text-slate-300">
-            Real-world software engineering internships, collaborative development sprints, and campus outreach leadership.
+          <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[var(--text-body)]">
+            Real-world software engineering internships, collaborative delivery sprints, and campus outreach leadership.
           </p>
         </div>
 
-        {/* Desktop Interactive Layout: Left Organizations List, Right Detailed Dossier */}
+        {/* Desktop Interactive Layout: Left Commit Timeline List, Right Detailed Dossier */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Organizations Column (col-span-4) with scrubbed scroll rail */}
-          <div data-exp-list className="relative lg:col-span-4 space-y-2.5 pl-3.5 border-l border-slate-200 dark:border-slate-800">
+          {/* Organizations Column (col-span-4) with scrubbed signal rail */}
+          <div data-exp-list className="relative lg:col-span-4 space-y-2.5 pl-4 border-l border-[var(--border-subtle)]">
             <div
               ref={expRailRef}
               data-testid="experience-scroll-rail"
               aria-hidden="true"
-              className="nexus-scroll-rail-fill pointer-events-none absolute -left-[1px] top-0 bottom-0 w-[2px] rounded-full shadow-[0_0_8px_rgba(99,102,241,0.45)]"
+              className="theme-accent-underline pointer-events-none absolute -left-[1px] top-0 bottom-0 w-[2px] origin-top"
               style={{ transform: 'scaleY(0)' }}
             />
             {experiences.map((exp) => {
@@ -118,10 +121,10 @@ export const Experience: React.FC = () => {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setActiveExpId(exp.id)}
-                  className={`w-full text-left p-4 rounded-xl transition-all duration-200 border flex items-center justify-between group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                  className={`w-full text-left p-4 rounded-xl transition-colors duration-200 border flex items-center justify-between group cursor-pointer ${
                     isSelected
-                      ? 'bg-[var(--bg-card-elevated)] border-[var(--border-accent)] shadow-md'
-                      : 'bg-white/70 dark:bg-slate-900/40 border-slate-300 dark:border-slate-800 hover:bg-[var(--bg-card-elevated)] hover:border-slate-400 dark:hover:border-slate-700'
+                      ? 'bg-[var(--bg-card-elevated)] border-[var(--text-accent)]'
+                      : 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <div className="space-y-1">
@@ -149,9 +152,9 @@ export const Experience: React.FC = () => {
 
           {/* Experience Detail View (col-span-8) */}
           <TiltGlowCard
-            maxTilt={2.0}
-            glowColor="emerald"
-            className="lg:col-span-8 p-6 sm:p-8 rounded-2xl theme-card-surface backdrop-blur-sm space-y-6"
+            maxTilt={1.5}
+            glowColor="accent"
+            className="lg:col-span-8 p-6 sm:p-8 rounded-2xl theme-card-surface space-y-6"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800/80">
               <div className="space-y-1.5">

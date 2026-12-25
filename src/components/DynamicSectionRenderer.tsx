@@ -92,9 +92,9 @@ const SafeCustomSectionBlock: React.FC<CustomBlockViewProps> = ({
     return (
       <section className="py-6 border-t border-slate-200 dark:border-slate-800/60">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="theme-card-surface px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-indigo-50/90 via-white to-cyan-50/80 dark:from-indigo-950/50 dark:via-slate-900/90 dark:to-cyan-950/40">
+          <div className="theme-card-surface px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-2 border-l-[var(--text-accent)]">
             <div className="flex items-start sm:items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+              <div className="w-9 h-9 rounded-xl theme-accent-soft border border-[var(--border-accent)] flex items-center justify-center shrink-0">
                 <Megaphone className="w-4 h-4" />
               </div>
               <div>
@@ -129,7 +129,7 @@ const SafeCustomSectionBlock: React.FC<CustomBlockViewProps> = ({
       <div className="max-w-7xl mx-auto px-6 space-y-8">
         <div className="max-w-3xl space-y-2.5">
           {section.subtitle && (
-            <span className="text-xs font-mono uppercase tracking-widest text-indigo-600 dark:text-indigo-400 font-semibold block">
+            <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold block">
               {section.subtitle}
             </span>
           )}
@@ -147,7 +147,7 @@ const SafeCustomSectionBlock: React.FC<CustomBlockViewProps> = ({
         {section.blockType === 'image_content' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {imgSrc && (
-              <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+              <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                 <img
                   src={imgSrc}
                   alt={section.title}
@@ -225,7 +225,7 @@ const SafeCustomSectionBlock: React.FC<CustomBlockViewProps> = ({
                           {item.label}
                         </h3>
                         {item.value && (
-                          <span className="text-xs font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
+                          <span className="text-xs font-mono theme-text-accent font-semibold">
                             {item.value}
                           </span>
                         )}
@@ -242,7 +242,7 @@ const SafeCustomSectionBlock: React.FC<CustomBlockViewProps> = ({
                         target={itemHref.startsWith('http') ? '_blank' : undefined}
                         rel={itemHref.startsWith('http') ? 'noreferrer' : undefined}
                         onClick={(e) => handleLinkClick(e, itemHref)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline w-fit"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold theme-text-accent hover:underline w-fit"
                       >
                         <span>Open Resource</span>
                         <ExternalLink className="w-3 h-3" />
@@ -346,20 +346,19 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
         switch (section.blockType) {
           case 'hero':
             return (
-              <ScrollReveal key={section.id} options={{ distance: 20, duration: 0.7, amount: 0.05 }}>
-                <Hero
-                  onOpenResume={onOpenResume}
-                  onOpenCommandCenter={onOpenCommandCenter}
-                  onOpenRecruiterView={onOpenRecruiterView}
-                  onOpenPresentation={onOpenPresentation}
-                  onOpenPortfolioMap={onOpenPortfolioMap}
-                />
-              </ScrollReveal>
+              <Hero
+                key={section.id}
+                onOpenResume={onOpenResume}
+                onOpenCommandCenter={onOpenCommandCenter}
+                onOpenRecruiterView={onOpenRecruiterView}
+                onOpenPresentation={onOpenPresentation}
+                onOpenPortfolioMap={onOpenPortfolioMap}
+              />
             );
           case 'about':
             if (!visibleSections.about) return null;
             return (
-              <ScrollReveal key={section.id} options={{ distance: 28, duration: 0.6, amount: 0.1 }}>
+              <ScrollReveal key={section.id} options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                 <About />
               </ScrollReveal>
             );
@@ -367,7 +366,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.skills) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="skills" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <Skills />
                 </ScrollReveal>
               </Suspense>
@@ -376,7 +375,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.experience) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="experience" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <Experience />
                 </ScrollReveal>
               </Suspense>
@@ -385,7 +384,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.projects) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="projects" />}>
-                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 16, duration: 0.45, amount: 'some' }}>
                   <Projects
                     externalSelectedProjectId={selectedProjectId}
                     onClearExternalSelectedProject={onClearExternalSelectedProject}
@@ -402,7 +401,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.journey) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="journey" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <DeveloperJourney />
                 </ScrollReveal>
               </Suspense>
@@ -411,7 +410,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.achievements) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="achievements" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <AchievementsSection />
                 </ScrollReveal>
               </Suspense>
@@ -420,7 +419,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.certifications) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="certifications" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <Certifications />
                 </ScrollReveal>
               </Suspense>
@@ -429,7 +428,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.education) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="education" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <Education />
                 </ScrollReveal>
               </Suspense>
@@ -438,7 +437,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.activity) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="activity" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <ActivityTimelineSection />
                 </ScrollReveal>
               </Suspense>
@@ -447,7 +446,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.github) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="github" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <GitHubActivity />
                 </ScrollReveal>
               </Suspense>
@@ -456,14 +455,14 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
             if (!visibleSections.contact) return null;
             return (
               <Suspense key={section.id} fallback={<SectionFallback id="contact" />}>
-                <ScrollReveal options={{ distance: 24, duration: 0.55, amount: 'some' }}>
+                <ScrollReveal options={{ distance: 20, duration: 0.5, amount: 'some' }}>
                   <Contact />
                 </ScrollReveal>
               </Suspense>
             );
           default:
             return (
-              <ScrollReveal key={section.id} options={{ distance: 24, duration: 0.5, amount: 0.1 }}>
+              <ScrollReveal key={section.id} options={{ distance: 20, duration: 0.45, amount: 'some' }}>
                 <SafeCustomSectionBlock
                   section={section}
                   onNavigate={onNavigate}

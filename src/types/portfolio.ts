@@ -26,9 +26,9 @@ export interface StackWeightSegment {
 export interface ProjectStackMetrics {
   stackDistribution: StackWeightSegment[];
   architecturePattern: string;
-  apiSurface: string;
-  bundleOrFootprint: string;
-  latencyBenchmark: string;
+  apiSurface?: string;
+  bundleOrFootprint?: string;
+  latencyBenchmark?: string;
   runtimeTier: 'Lightweight' | 'Balanced Full-Stack' | 'AI-Augmented' | 'Enterprise Scalable';
 }
 

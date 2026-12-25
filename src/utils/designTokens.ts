@@ -510,7 +510,9 @@ export function applyDesignSettingsToDocument(
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const isConsoleTheme = themeVariant === 'signal' || themeVariant === 'paper';
   const isPresetTheme =
+    isConsoleTheme ||
     themeVariant === 'aurora' ||
     themeVariant === 'cosmic-blue' ||
     themeVariant === 'midnight' ||
@@ -523,6 +525,9 @@ export function applyDesignSettingsToDocument(
     '--text-cyan-accent',
     '--card-bg',
     '--card-border',
+    ...(isConsoleTheme
+      ? ['--font-sans', '--font-heading', '--cms-card-radius', '--cms-btn-radius']
+      : []),
   ];
   const vars = computeDesignCssVariables(settings, isDark);
   for (const [k, v] of Object.entries(vars)) {

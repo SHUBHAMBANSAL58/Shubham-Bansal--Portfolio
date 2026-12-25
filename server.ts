@@ -48,6 +48,7 @@ import {
   detectSafeImageExtension,
   sanitizeFilename,
 } from './src/lib/uploadValidation.ts';
+import { PROJECTS, PERSONAL_INFO } from './src/data/portfolioData.ts';
 
 dotenv.config();
 
@@ -111,6 +112,22 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // Report-Only CSP with explicit allowlists (safe with iframe preview while auditing violations)
+    res.setHeader(
+      'Content-Security-Policy-Report-Only',
+      [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.googletagmanager.com https://challenges.cloudflare.com https://platform.linkedin.com",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob: https://avatars.githubusercontent.com https://*.googleusercontent.com https://images.unsplash.com https://platform.linkedin.com https://static.licdn.com",
+        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://api.github.com https://challenges.cloudflare.com",
+        "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://challenges.cloudflare.com https://www.linkedin.com",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'none'",
+      ].join('; ')
+    );
     if (req.path.startsWith('/api/')) {
       res.setHeader('Cache-Control', 'no-store');
     }
@@ -390,8 +407,13 @@ async function startServer() {
 
   // Cached Official GitHub Repositories Endpoint (Zero-Spam TTL + ETag Cache)
   app.get('/api/github/repos', async (_req: Request, res: Response) => {
-    const result = await syncGithubRepositories({ force: false, triggeredBy: 'public-visitor-cache' });
-    return res.json(result);
+    try {
+      const result = await syncGithubRepositories({ force: false, triggeredBy: 'public-visitor-cache' });
+      res.setHeader('Cache-Control', 'public, max-age=180, stale-while-revalidate=600');
+      return res.json(result);
+    } catch {
+      return res.status(502).json({ error: 'Unable to load GitHub repositories right now.' });
+    }
   });
 
   // Owner-Only Manual GitHub Synchronization Trigger (Full pagination + completeness metadata)
@@ -696,7 +718,24 @@ async function startServer() {
         });
       }
 
-      const { name, email, subject, message } = req.body ?? {};
+      const { name, email, subject, message, website, startedAt, turnstileToken } = req.body ?? {};
+
+      // Hidden honeypot trap — respond 200 silently so bots don't iterate
+      if (typeof website === 'string' && website.trim().length > 0) {
+        return res.status(200).json({
+          success: true,
+          persistedToCloudSql: false,
+          message: 'Submission accepted.',
+        });
+      }
+
+      // Minimum human interaction time check (ignore if omitted by legacy callers)
+      if (typeof startedAt === 'number' && Number.isFinite(startedAt)) {
+        const elapsedMs = Date.now() - startedAt;
+        if (elapsedMs >= 0 && elapsedMs < 1500) {
+          return res.status(400).json({ error: 'Please wait a moment before submitting the form.' });
+        }
+      }
 
       const trimmedName = typeof name === 'string' ? name.trim() : '';
       const trimmedEmail = typeof email === 'string' ? email.trim() : '';
@@ -714,6 +753,32 @@ async function startServer() {
       }
       if (trimmedMessage.length < 10) {
         return res.status(400).json({ error: 'Message must be at least 10 characters.' });
+      }
+
+      // Optional server-verified Cloudflare Turnstile check when TURNSTILE_SECRET_KEY is configured
+      const turnstileSecret = process.env.TURNSTILE_SECRET_KEY?.trim();
+      if (turnstileSecret) {
+        if (typeof turnstileToken !== 'string' || !turnstileToken.trim()) {
+          return res.status(400).json({ error: 'Human verification challenge is required.' });
+        }
+        try {
+          const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              secret: turnstileSecret,
+              response: turnstileToken.trim(),
+              remoteip: getClientKey(req),
+            }),
+          });
+          const verifyJson = (await verifyRes.json()) as { success?: boolean };
+          if (!verifyJson.success) {
+            return res.status(400).json({ error: 'Verification failed. Please try again.' });
+          }
+        } catch (turnstileErr) {
+          console.warn('[contact] Turnstile verification request failed:', turnstileErr);
+          return res.status(502).json({ error: 'Unable to verify anti-spam challenge right now.' });
+        }
       }
 
       if (!process.env.SQL_HOST) {
@@ -772,48 +837,107 @@ async function startServer() {
     }
   });
 
-  // Dynamic XML Sitemap (excludes private /admin route)
-  app.get('/sitemap.xml', (req: Request, res: Response) => {
+  function resolveBaseUrl(req: Request): string {
     const safeProto = req.protocol === 'https' ? 'https' : 'http';
     const rawHost = (req.get('host') || 'localhost:3000').replace(/[^a-zA-Z0-9.:-]/g, '');
-    const rawBaseUrl =
+    return (
       (process.env.APP_URL && process.env.APP_URL.trim().replace(/\/$/, '')) ||
-      `${safeProto}://${rawHost || 'localhost:3000'}`;
-    const baseUrl = rawBaseUrl
+      `${safeProto}://${rawHost || 'localhost:3000'}`
+    );
+  }
+
+  function escapeXml(value: string): string {
+    return value
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&apos;');
+  }
+
+  function escapeAttr(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function injectRouteSeo(html: string, req: Request): string {
+    const baseUrl = resolveBaseUrl(req);
+    const reqPath = req.path === '/' ? '/' : req.path.replace(/\/$/, '');
+    let canonical = `${baseUrl}${reqPath}`;
+    let title = 'Shubham Bansal | Full Stack Developer Portfolio';
+    let description =
+      'Portfolio of Shubham Bansal, a Computer Science Engineering student and Full Stack Developer building React, TypeScript, Node.js, and AI web applications.';
+    let ogImage = `${baseUrl}/og-image.png`;
+    let extraJsonLd = '';
+
+    const workMatch = reqPath.match(/^\/work\/([a-z0-9-]+)$/i);
+    const projectParam = typeof req.query.project === 'string' ? req.query.project.trim() : '';
+    const matchedProject = workMatch
+      ? PROJECTS.find((p) => p.id.toLowerCase() === workMatch[1].toLowerCase())
+      : projectParam
+        ? PROJECTS.find((p) => p.id.toLowerCase() === projectParam.toLowerCase())
+        : undefined;
+
+    if (matchedProject) {
+      canonical = `${baseUrl}/work/${matchedProject.id}`;
+      title = `${matchedProject.title} — Case Study | ${PERSONAL_INFO.name}`;
+      description = `${matchedProject.tagline}. ${matchedProject.description}`.slice(0, 160);
+      ogImage = matchedProject.image.startsWith('http')
+        ? matchedProject.image
+        : `${baseUrl}${matchedProject.image}`;
+      const schemaObj = {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        name: matchedProject.title,
+        description: matchedProject.description,
+        url: canonical,
+        codeRepository: matchedProject.githubUrl,
+        programmingLanguage: matchedProject.primaryTechnologies || matchedProject.technologies.slice(0, 3),
+        author: { '@type': 'Person', name: PERSONAL_INFO.name },
+      };
+      extraJsonLd = `<script type="application/ld+json">${JSON.stringify(schemaObj).replace(/</g, '\\u003c')}</script>`;
+    } else if (reqPath === '/privacy-policy') {
+      title = `Privacy Policy | ${PERSONAL_INFO.name}`;
+      description = `Privacy policy covering data handling, contact inquiries, browser storage, and owner-only integrations on ${PERSONAL_INFO.name}'s portfolio.`;
+    }
+
+    return html
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(title)}</title>`)
+      .replace('<!-- CANONICAL_PLACEHOLDER -->', `<link rel="canonical" href="${escapeAttr(canonical)}" />`)
+      .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttr(description)}" />`)
+      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttr(canonical)}" />`)
+      .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(title)}" />`)
+      .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(description)}" />`)
+      .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeAttr(ogImage)}" />`)
+      .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeAttr(title)}" />`)
+      .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeAttr(description)}" />`)
+      .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeAttr(ogImage)}" />`)
+      .replace('</head>', extraJsonLd ? `${extraJsonLd}\n  </head>` : '</head>');
+  }
+
+  // Dynamic robots.txt with absolute APP_URL sitemap
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const baseUrl = resolveBaseUrl(req);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`);
+  });
+
+  // Dynamic canonical XML Sitemap (no hash fragments, excludes private /admin route)
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const baseUrl = escapeXml(resolveBaseUrl(req));
     const today = new Date().toISOString().slice(0, 10);
-    const anchors = [
-      '',
-      '#about',
-      '#skills',
-      '#experience',
-      '#projects',
-      '#achievements',
-      '#certificates',
-      '#activity',
-      '#github',
-      '#contact',
+    const coreUrls = [
+      `  <url>\n    <loc>${baseUrl}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+      `  <url>\n    <loc>${baseUrl}/privacy-policy</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>`,
     ];
-    const anchorUrls = anchors
-      .map(
-        (anchor) => `  <url>
-    <loc>${baseUrl}/${anchor}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${anchor === '' ? '1.0' : '0.8'}</priority>
-  </url>`
-      );
-    const privacyUrl = `  <url>
-    <loc>${baseUrl}/privacy-policy</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>`;
-    const urls = [...anchorUrls, privacyUrl].join('\n');
+    const workUrls = PROJECTS.map(
+      (proj) =>
+        `  <url>\n    <loc>${baseUrl}/work/${escapeXml(proj.id)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`
+    );
+    const urls = [...coreUrls, ...workUrls].join('\n');
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`);
@@ -847,12 +971,33 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.use(
+      express.static(path.resolve(__dirname, 'dist'), {
+        index: false,
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (/[\\/]assets[\\/].*-[a-zA-Z0-9_-]{8}\.(js|css|woff2?|png|webp|jpg|svg)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (/\.(webp|jpg|jpeg|png|svg|ico|pdf|woff2?)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+          } else {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('/assets/*', (_req: Request, res: Response) => {
       res.status(404).end();
     });
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    app.get('*', async (req: Request, res: Response) => {
+      try {
+        const template = await fs.readFile(path.resolve(__dirname, 'dist', 'index.html'), 'utf8');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.send(injectRouteSeo(template, req));
+      } catch {
+        res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      }
     });
   }
 

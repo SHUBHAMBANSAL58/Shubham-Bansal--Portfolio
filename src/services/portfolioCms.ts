@@ -21,6 +21,7 @@ import {
   EDUCATION,
   CERTIFICATIONS,
   JOURNEY_MILESTONES,
+  getDerivedPortfolioStats,
 } from '../data/portfolioData';
 import type {
   AuditActionType,
@@ -115,8 +116,8 @@ export const DEFAULT_RESUME_VERSIONS: ResumeVersionItem[] = [
     label: 'Primary Portfolio Resume (Bundled PDF)',
     url: '/Shubham_Bansal_Resume.pdf',
     filename: 'Shubham_Bansal_Resume.pdf',
-    updatedAt: '2026-02-01',
-    sizeBytes: 25600,
+    updatedAt: '2026-12-23',
+    sizeBytes: 9295,
     storageType: 'bundled',
     isActive: true,
     visible: true,
@@ -230,7 +231,7 @@ export function getBaselineSiteConfig(): PortfolioSiteConfig {
     footerShowSocials: true,
     footerShowBackToTop: true,
     heroImage: PERSONAL_INFO.heroImage,
-    stats: PERSONAL_INFO.stats.map((s) => ({ ...s })),
+    stats: getDerivedPortfolioStats(),
     visibleSections: { ...DEFAULT_VISIBLE_SECTIONS },
     seededCollections: [],
     suppressedIds: {},
@@ -239,8 +240,8 @@ export function getBaselineSiteConfig(): PortfolioSiteConfig {
       'Portfolio of Shubham Bansal, a Computer Science Engineering undergraduate and Full Stack Developer building React, Node.js, and AI web applications.',
     resumeUrl: '/Shubham_Bansal_Resume.pdf',
     resumeFilename: 'Shubham_Bansal_Resume.pdf',
-    resumeUpdatedAt: '2026-02-01',
-    resumeSizeBytes: 25600,
+    resumeUpdatedAt: '2026-12-23',
+    resumeSizeBytes: 9295,
     resumeVisible: true,
     resumeVersions: DEFAULT_RESUME_VERSIONS.map((v) => ({ ...v })),
   };

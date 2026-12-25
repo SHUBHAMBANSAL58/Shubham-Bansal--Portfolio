@@ -36,7 +36,7 @@ const CATEGORY_META: Record<
     label: 'Section',
     fill: '#6366f1',
     stroke: '#a5b4fc',
-    badgeClass: 'text-indigo-300 border-indigo-500/40 bg-indigo-950/60',
+    badgeClass: 'theme-accent-soft border-[var(--border-accent)]',
     icon: Compass,
   },
   project: {
@@ -152,7 +152,7 @@ export const PortfolioMapModal: React.FC<PortfolioMapModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-6xl max-h-[92vh] flex flex-col rounded-2xl bg-[var(--bg-card-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+        className="w-full max-w-6xl max-h-[92vh] flex flex-col rounded-xl bg-[var(--bg-card-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] overflow-hidden"
       >
         {/* Header */}
         <div className="px-5 py-4 bg-[var(--bg-canvas-subtle)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">

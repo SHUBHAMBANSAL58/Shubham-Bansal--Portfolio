@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 
 export interface ScrollRevealOptions {
@@ -65,15 +65,52 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
   const config = getScrollRevealConfig(options, shouldReduceMotion);
 
   const isInView = useInView(ref, {
-    amount: config.amount,
-    once: config.once
+    amount: 'some',
+    once: true
   });
+
+  // Safety latch: ensure fast-scrolling or tall sections NEVER remain invisible.
+  const [forceRevealed, setForceRevealed] = useState<boolean>(shouldReduceMotion);
+
+  useEffect(() => {
+    if (shouldReduceMotion || isInView) {
+      setForceRevealed(true);
+      return;
+    }
+
+    const checkPosition = () => {
+      const el = ref.current;
+      if (!el || typeof window === 'undefined') return;
+      const rect = el.getBoundingClientRect();
+      // Reveal if element intersects viewport OR has already been scrolled past
+      if (rect.top <= window.innerHeight + 80 || rect.bottom < 0) {
+        setForceRevealed(true);
+      }
+    };
+
+    checkPosition();
+    window.addEventListener('scroll', checkPosition, { passive: true });
+    window.addEventListener('resize', checkPosition, { passive: true });
+
+    // Last-resort timer so no section can ever stay stuck invisible
+    const safetyTimer = window.setTimeout(() => {
+      checkPosition();
+    }, 650);
+
+    return () => {
+      window.removeEventListener('scroll', checkPosition);
+      window.removeEventListener('resize', checkPosition);
+      window.clearTimeout(safetyTimer);
+    };
+  }, [isInView, shouldReduceMotion]);
+
+  const revealed = isInView || forceRevealed || shouldReduceMotion;
 
   const motionProps = {
     ref,
-    initial: config.initial,
-    animate: isInView ? config.animate : config.exit,
-    transition: config.transition
+    initial: shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0.01, y: config.distance },
+    animate: revealed ? { opacity: 1, y: 0 } : { opacity: 0.01, y: config.distance },
+    transition: shouldReduceMotion ? { duration: 0.01 } : config.transition
   };
 
   const variants = {
@@ -86,7 +123,7 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
 
   return {
     ref,
-    isInView,
+    isInView: revealed,
     motionProps,
     variants,
     shouldReduceMotion: Boolean(shouldReduceMotion)

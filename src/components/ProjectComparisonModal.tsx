@@ -99,20 +99,20 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[#090d1c] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+        className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-5 py-4 bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+            <div className="w-9 h-9 rounded-xl theme-accent-soft border border-[var(--border-accent)] flex items-center justify-center">
               <GitCompare className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="project-comparison-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              <h2 id="project-comparison-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                 Side-by-Side Architecture &amp; Stack Comparison
               </h2>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 Comparing {projects.length} verified software builds strictly across stored metadata
               </p>
             </div>
@@ -122,7 +122,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
               type="button"
               data-testid="compare-copy-share-link"
               onClick={handleCopyShareLink}
-              className="theme-btn-cyan gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-cyan gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
             >
               {linkCopied ? (
                 <>
@@ -140,7 +140,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
               type="button"
               data-testid="compare-copy-markdown"
               onClick={handleCopyMarkdown}
-              className="theme-btn-secondary gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+              className="theme-btn-secondary gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer"
             >
               {markdownCopied ? (
                 <>
@@ -158,7 +158,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Project Comparison"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -167,24 +167,24 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
 
         {/* Comparison Table */}
         <div className="flex-1 overflow-auto p-4 sm:p-6">
-          <div className="min-w-[640px] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="min-w-[640px] border border-[var(--border-subtle)] rounded-xl overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
-                  <th className="p-4 w-44 font-mono uppercase tracking-wider text-[11px] text-slate-600 dark:text-slate-400 align-top">
+                <tr className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
+                  <th className="p-4 w-44 font-mono uppercase tracking-wider text-[11px] text-[var(--text-muted)] align-top">
                     Dimension
                   </th>
                   {projects.map((proj) => {
                     const safeGithub = sanitizeHttpUrl(proj.githubUrl);
                     const safeLive = sanitizeHttpUrl(proj.liveUrl);
                     return (
-                      <th key={proj.id} className="p-4 align-top border-l border-slate-200 dark:border-slate-800">
+                      <th key={proj.id} className="p-4 align-top border-l border-[var(--border-subtle)]">
                         <div className="space-y-2">
                           <div>
-                            <div className="text-sm font-bold text-slate-900 dark:text-white">
+                            <div className="text-sm font-bold text-[var(--text-primary)]">
                               {proj.title}
                             </div>
-                            <div className="text-[11px] font-normal text-indigo-700 dark:text-indigo-300 mt-0.5">
+                            <div className="text-[11px] font-normal theme-text-accent mt-0.5">
                               {proj.tagline}
                             </div>
                           </div>
@@ -194,7 +194,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
                                 href={safeGithub}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-accent)]"
                               >
                                 <Github className="w-3 h-3" />
                                 <span>Repo</span>
@@ -205,7 +205,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
                                 href={safeLive}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] text-cyan-700 dark:text-cyan-300 hover:underline"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-[var(--border-subtle)] text-[11px] theme-text-accent hover:underline"
                               >
                                 <Globe className="w-3 h-3" />
                                 <span>Live</span>
@@ -217,7 +217,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
                                 onClose();
                                 onOpenArchitecture(proj.id);
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-cyan-300 dark:border-cyan-800 bg-cyan-50/70 dark:bg-cyan-950/50 text-[11px] text-cyan-800 dark:text-cyan-300 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] text-[var(--text-primary)] hover:border-[var(--border-accent)] cursor-pointer"
                             >
                               <Layers className="w-3 h-3" />
                               <span>Diagram</span>
@@ -228,7 +228,7 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
                                 onClose();
                                 onInspectProject(proj);
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-indigo-300 dark:border-indigo-700 bg-indigo-50/80 dark:bg-indigo-950/60 text-[11px] text-indigo-700 dark:text-indigo-300 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-[var(--border-accent)] theme-accent-soft text-[11px] cursor-pointer"
                             >
                               <span>Case Study</span>
                               <ArrowUpRight className="w-3 h-3" />
@@ -240,16 +240,16 @@ export const ProjectComparisonModal: React.FC<ProjectComparisonModalProps> = ({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {rows.map((row) => (
-                  <tr key={row.label} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/30">
-                    <td className="p-4 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300 align-top bg-slate-50/40 dark:bg-slate-950/30">
+                  <tr key={row.label} className="hover:bg-[var(--bg-surface)]">
+                    <td className="p-4 font-mono text-[11px] font-semibold text-[var(--text-primary)] align-top bg-[var(--bg-surface)]">
                       {row.label}
                     </td>
                     {row.values.map((val, idx) => (
                       <td
                         key={`${row.label}-${projects[idx]?.id || idx}`}
-                        className="p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed align-top border-l border-slate-200 dark:border-slate-800"
+                        className="p-4 text-xs text-[var(--text-secondary)] leading-relaxed align-top border-l border-[var(--border-subtle)]"
                       >
                         {val}
                       </td>

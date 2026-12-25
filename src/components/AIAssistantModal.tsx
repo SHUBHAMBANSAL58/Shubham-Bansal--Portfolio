@@ -57,6 +57,8 @@ interface AIAssistantModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectProject?: (projectId: string) => void;
+  initialPrompt?: string | null;
+  onClearInitialPrompt?: () => void;
 }
 
 const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
@@ -66,7 +68,7 @@ const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
 
 You can ask me about any project's stack, case study, or 4-tier architecture, or switch roles for recruiter briefs or rapid Q&A. How can I assist you today?`,
   timestamp: 'Just now',
-  modelUsed: 'gemini-4-hydrogen',
+  modelUsed: 'gemini-3.5-flash-lite',
 };
 
 const PROMPT_SUGGESTIONS: Record<AssistantRole, string[]> = {
@@ -110,6 +112,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   isOpen,
   onClose,
   onSelectProject,
+  initialPrompt,
+  onClearInitialPrompt,
 }) => {
   const { portfolio } = useCmsPortfolio();
   const projects = portfolio.projects;
@@ -143,7 +147,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [role, setRole] = useState<AssistantRole>('portfolio_guide');
-  const [model, setModel] = useState<GeminiModel>('gemini-4-hydrogen');
+  const [model, setModel] = useState<GeminiModel>('gemini-3.5-flash-lite');
   const [enableSearchGrounding, setEnableSearchGrounding] = useState(true);
   const [sessionId, setSessionId] = useState<string>('');
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -200,13 +204,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     };
   }, [isOpen, onClose, messages, isTyping]);
 
-  // Adjust model automatically when role switches (fast_qa defaults to gemini-3.5-flash-lite)
+  // Keep fast gemini-3.5-flash-lite default when switching roles unless user manually overrides
   const handleRoleChange = (newRole: AssistantRole) => {
     setRole(newRole);
     if (newRole === 'fast_qa') {
       setModel('gemini-3.5-flash-lite');
-    } else {
-      setModel('gemini-4-hydrogen');
     }
   };
 
@@ -250,6 +252,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       setTimeout(() => setCopiedMsgId((prev) => (prev === msgId ? null : prev)), 2000);
     }
   };
+
+  const lastDispatchedPromptRef = useRef<string | null>(null);
 
   const handleSend = async (textToSend?: string) => {
     const queryText = (textToSend || input).trim();
@@ -370,6 +374,18 @@ Here is Shubham's verified information:
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) {
+      lastDispatchedPromptRef.current = null;
+      return;
+    }
+    const trimmed = initialPrompt?.trim();
+    if (!trimmed || isTyping || lastDispatchedPromptRef.current === trimmed) return;
+    lastDispatchedPromptRef.current = trimmed;
+    onClearInitialPrompt?.();
+    void handleSend(trimmed);
+  }, [isOpen, initialPrompt, isTyping]);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
@@ -381,25 +397,25 @@ Here is Shubham's verified information:
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl h-[680px] max-h-[92vh] flex flex-col rounded-2xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden transition-colors duration-200"
+        className="relative w-full max-w-3xl h-[680px] max-h-[92vh] flex flex-col rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-medium)] overflow-hidden transition-colors duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
         <div className="p-4 sm:px-6 bg-[var(--bg-canvas-subtle)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl theme-brand-mark flex items-center justify-center shadow-md">
+            <div className="w-9 h-9 rounded-xl theme-brand-mark flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="gemini-chat-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                <h2 id="gemini-chat-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-heading)' }}>
                   Gemini Portfolio Chatbot
                 </h2>
-                <span className="text-[10px] font-mono font-medium theme-accent-soft px-2 py-0.5 rounded border">
+                <span className="text-[10px] font-mono font-medium theme-accent-soft px-2 py-0.5 rounded-xl border">
                   Multi-Turn
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">
                 Grounded in Shubham Bansal's verified resume, repositories & web data
               </p>
             </div>
@@ -410,7 +426,7 @@ Here is Shubham's verified information:
               type="button"
               onClick={handleClearChat}
               title="Clear conversation history"
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
               aria-label="Clear chat"
             >
               <RotateCcw className="w-4 h-4" />
@@ -418,7 +434,7 @@ Here is Shubham's verified information:
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
               aria-label="Close Gemini chat"
             >
               <X className="w-5 h-5" />
@@ -510,8 +526,8 @@ Here is Shubham's verified information:
                 className="bg-transparent text-[11px] font-mono text-[var(--text-body)] focus:outline-none cursor-pointer"
                 aria-label="Select Gemini model"
               >
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Default)</option>
                 <option value="gemini-4-hydrogen">gemini-4-hydrogen (General + Search)</option>
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
               </select>
             </div>
 
@@ -557,16 +573,16 @@ Here is Shubham's verified information:
               className={`flex items-start gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               {msg.role === 'assistant' && (
-                <div className="w-7 h-7 rounded-lg theme-accent-soft border flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                <div className="w-7 h-7 rounded-xl theme-accent-soft border flex items-center justify-center shrink-0 mt-0.5">
                   <Bot className="w-4 h-4" />
                 </div>
               )}
 
               <div
-                className={`p-3.5 sm:p-4 rounded-2xl max-w-[85%] leading-relaxed ${
+                className={`p-3.5 sm:p-4 rounded-xl max-w-[85%] leading-relaxed ${
                   msg.role === 'user'
-                    ? 'theme-accent-active border rounded-tr-sm shadow-sm'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-tl-sm whitespace-pre-wrap'
+                    ? 'theme-accent-active border'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] whitespace-pre-wrap'
                 }`}
               >
                 {/* Content */}
@@ -667,7 +683,7 @@ Here is Shubham's verified information:
               </div>
 
               {msg.role === 'user' && (
-                <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-300 shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] shrink-0 mt-0.5">
                   <User className="w-4 h-4" />
                 </div>
               )}
@@ -680,7 +696,7 @@ Here is Shubham's verified information:
               <span className="w-2 h-2 rounded-full bg-[var(--text-accent)] animate-bounce [animation-delay:0.2s]" />
               <span className="w-2 h-2 rounded-full bg-[var(--text-accent)] animate-bounce [animation-delay:0.4s]" />
               <span>
-                Gemini {model} {enableSearchGrounding && model === 'gemini-4-hydrogen' ? 'grounding with Google Search...' : 'generating reasoning response...'}
+                Gemini {model} {enableSearchGrounding && model === 'gemini-4-hydrogen' ? 'grounding with Google Search...' : 'generating portfolio response...'}
               </span>
             </div>
           )}
@@ -747,12 +763,12 @@ Here is Shubham's verified information:
                   ? 'Ask a quick question about Shubham...'
                   : 'Ask about Shubham\'s skills, projects, or live web info...'
               }
-              className="flex-1 px-4 py-2 text-xs sm:text-sm bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-color)] transition-all shadow-2xs"
+              className="flex-1 px-4 py-2 text-xs sm:text-sm bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-color)] transition-colors"
             />
             <button
               type="submit"
               disabled={!input.trim() || isTyping}
-              className="theme-btn-primary px-4 py-2 text-xs sm:text-sm font-semibold disabled:opacity-40 rounded-lg gap-1.5 cursor-pointer"
+              className="theme-btn-primary px-4 py-2 text-xs sm:text-sm font-mono uppercase tracking-[0.08em] font-semibold disabled:opacity-40 rounded-xl gap-1.5 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Send</span>
