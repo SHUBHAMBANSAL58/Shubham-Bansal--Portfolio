@@ -768,7 +768,7 @@ async function startServer() {
             body: new URLSearchParams({
               secret: turnstileSecret,
               response: turnstileToken.trim(),
-              remoteip: getClientKey(req),
+              remoteip: getTrustedClientKey(req),
             }),
           });
           const verifyJson = (await verifyRes.json()) as { success?: boolean };
