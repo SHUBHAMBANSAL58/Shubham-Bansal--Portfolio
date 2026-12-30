@@ -279,7 +279,10 @@ const REPO_TO_BASELINE_PROJECT_MAP: Record<string, string> = {
   aethergrid: 'aethergrid',
   'nexora-v3-ai-multi-vendor-marketplace': 'nexora-v3',
   tracenest: 'tracenest',
+  'quantum-core': 'quantum-core-x',
   'quizverse-nexus': 'quizverse-nexus',
+  'inkwave-nexus': 'inkwave-nexus',
+  'shubham-bansal--portfolio': 'developer-portfolio',
 };
 
 export function normalizeGithubRepo(
@@ -449,7 +452,7 @@ export function buildProjectFromGithubRepo(repo: NormalizedGithubRepo, displayOr
     title: repo.repoName.replace(/[-_]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()),
     tagline: `${repo.language || 'Software'} Repository · Synced from GitHub`,
     description: repo.description || 'Public repository synced from @SHUBHAMBANSAL58 on GitHub.',
-    image: '/assets/images/project_skillsync_ai_1793725440448.jpg',
+    image: '',
     githubUrl: repo.htmlUrl,
     ...(repo.homepageUrl ? { liveUrl: repo.homepageUrl } : {}),
     technologies: stack.length > 0 ? stack : ['Git', 'GitHub'],

@@ -41,8 +41,6 @@ export const OWNER_MENTIONED_CREDENTIAL_ISSUERS = [
   'MyGov India',
   'MongoDB',
   'Hacktoberfest',
-  'CodeAlpha',
-  'Thiranex',
   'CodSoft',
 ] as const;
 

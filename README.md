@@ -14,8 +14,9 @@ An interactive, CMS-backed developer portfolio platform built for **Shubham Bans
 - **Dynamic Header, Footer & Social Controls (`Navbar.tsx`, `Footer.tsx`)**: Renders owner-ordered navigation links (anchor, internal `/p/:slug` routes, external URLs), announcement banner, hero CTAs, and social links.
 - **Custom Pages & Visual Section Builder (`/p/:slug` & `DynamicSectionRenderer.tsx`)**: Renders published custom routes and dynamically ordered homepage sections across 19 safe structured block types without raw HTML/JS execution.
 - **Command Center (`⌘K` / `Ctrl+K`)**: Keyboard-first launcher over live CMS projects, skills, certifications, and tools (`CommandCenter.tsx`).
-- **CMS-Driven Projects Showcase (`Projects.tsx`)**:
-  - Multi-filter filtering by category (`Web`, `AI/ML`, `Tools`) and tech tags.
+- **CMS-Driven Projects Showcase (`Projects.tsx`) & Case Study Pages (`CaseStudyPage.tsx`)**:
+  - Compact 2-column grid with a Show More toggle (showing 4 initially, auto-expanding on search or filter), plus dynamic filters generated directly from active projects and tech tags.
+  - Dedicated SEO-injected case study routes (`/case-study/:slug` and `/work/:slug`) for all 8 CV projects (`skillsync-ai`, `nexora-v3`, `aethergrid`, `tracenest`, `quantum-core-x`, `quizverse-nexus`, `inkwave-nexus`, `developer-portfolio`).
   - Reading time estimates, **Responsive Live Preview Modal** (`Desktop 1280×800`, `Tablet 768×1024`, `Mobile 390×844`), **4-Tier Architecture Explorer**, **README.md Generator**, project logos/galleries, and Firestore view tracking.
   - Hybrid ownership model (`manual`, `github_synced`, `hybrid`) protects manual descriptions, thumbnails, and architecture metadata during GitHub refreshes.
 - **Honors & Achievements (`AchievementsSection.tsx`)**: Filterable cards for hackathons, awards, technical milestones, and certifications with proof link verification.
@@ -61,10 +62,11 @@ Browser (React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Three.js)
         ├── POST /api/admin/ai/copilot          -> Owner-only advisory copilot over CMS & audit
         ├── POST /api/admin/ai/design-suggest   -> Owner-only AI design token suggestion
         ├── POST /api/admin/ai/project-draft    -> Owner-only AI case study & SEO draft generator
-        ├── POST /api/chat                      -> Grounded AI Portfolio Assistant
-        ├── POST /api/contact                   -> Dual contact logging (+ optional Cloud SQL)
-        ├── GET  /sitemap.xml                   -> Dynamic XML sitemap (includes /privacy-policy, excludes /admin)
-        └── GET  /robots.txt                    -> Crawler allowlist (/admin disallowed)
+        ├── GET  /api/resume/current            -> Active CV PDF stream (custom disk override or bundled PDF)
+        ├── POST /api/chat                      -> Grounded AI Portfolio Assistant (visitor CMS context isolated as data)
+        ├── POST /api/contact                   -> Dual contact logging (+ optional Turnstile & Cloud SQL)
+        ├── GET  /sitemap.xml                   -> Dynamic XML sitemap (all 8 /case-study & /work routes, excludes /admin)
+        └── GET  /robots.txt                    -> Crawler allowlist (/admin & /api disallowed)
 ```
 
 ---
@@ -80,6 +82,8 @@ Configure via `.env.example` (never commit real `.env` files or secrets):
 | `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | Optional | Both are required to start the official LinkedIn OAuth 2.0 popup flow |
 | `LINKEDIN_SCOPES` | Optional | OAuth scopes requested; LinkedIn grants only permissions approved for the app |
 | `LINKEDIN_ACCESS_TOKEN` | Optional | Server-side token mode for an explicitly configured integration; never expose it to the browser |
+| `GITHUB_ASSETS_REPO` / `GITHUB_ASSETS_BRANCH` | Optional | Target repository (`owner/repo`) and branch for `POST /api/admin/github/commit-asset` |
+| `TURNSTILE_SECRET_KEY` | Optional | Enables server-verified Cloudflare Turnstile anti-spam on `POST /api/contact` |
 | `APP_URL` | Optional | Canonical public base URL used in `sitemap.xml` and OAuth redirect URIs |
 | `SQL_HOST/USER/...` | Optional | Enables secondary PostgreSQL persistence via Drizzle ORM |
 
@@ -108,6 +112,17 @@ bun run lint:rules
 # Create the production client bundle
 bun run build
 ```
+
+---
+
+## Known Limitations & Handoff Documentation
+
+- **Local disk uploads are ephemeral** on scale-to-zero hosting (`storage/custom-resume.pdf`); use the bundled PDF (`public/Shubham_Bansal_Resume.pdf`), an external PDF URL, or `POST /api/admin/github/commit-asset` for durable updates.
+- **CSP is currently report-only** (`Content-Security-Policy-Report-Only`) to stay compatible with embedded preview frames.
+- **Firestore rules updates** in `firestore.rules` (tightening `projectViews` to exact `+1` increments and restricting `chatSessions` reads to owner admin) are linted locally and require explicit approval before deploying live.
+- **Dependency audit (`bun audit`)**: Transitive advisories exist across upstream dependency trees (`cross-spawn`, `websocket-driver`, `@grpc/grpc-js`, `ws`, `esbuild`, `fast-xml-parser`, `glob`, `minimatch`); review upgrades selectively before major bumps.
+- **No `.git` directory** is present in the runtime container, so git history scanning must be run in your local clone or GitHub repository.
+- **Engineering, Learning & Interview Guide**: See [`docs/ENGINEERING_AND_HANDOFF_GUIDE.md`](docs/ENGINEERING_AND_HANDOFF_GUIDE.md) for the requirements register, architecture map, developer learning exercises, interview prep, and release checklist.
 
 ---
 

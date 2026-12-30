@@ -311,7 +311,13 @@ export const OmegaCoreCanvas: React.FC<OmegaCoreCanvasProps> = ({ className = ''
 
     const gl = renderer.getContext();
     const isSoftwareGl = detectSoftwareGl(gl);
-    const pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const isWeakDevice =
+      isSoftwareGl ||
+      (typeof navigator !== 'undefined' &&
+        Boolean(navigator.hardwareConcurrency) &&
+        navigator.hardwareConcurrency <= 4) ||
+      width < 768;
+    const pixelRatio = isWeakDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -327,13 +333,16 @@ export const OmegaCoreCanvas: React.FC<OmegaCoreCanvasProps> = ({ className = ''
     renderer.domElement.style.height = '100%';
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
-    // Procedural Studio Reflection Environment (zero external HDR/assets)
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-    scene.environment = envTarget.texture;
-    roomEnv.dispose();
-    pmremGenerator.dispose();
+    // Procedural Studio Reflection Environment (skipped on software GL to prevent GPU stalls)
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    if (!isSoftwareGl) {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+      scene.environment = envTarget.texture;
+      roomEnv.dispose();
+      pmremGenerator.dispose();
+    }
 
     // Three-point calibrated lighting rig
     const ambientLight = new THREE.AmbientLight(0xffffff, palette.ambientBoost);
@@ -818,7 +827,6 @@ export const OmegaCoreCanvas: React.FC<OmegaCoreCanvasProps> = ({ className = ''
       if (disposed) return;
       setWebglStatus('ready');
       setFallbackReason('');
-      renderer?.render(scene, camera);
       startLoop();
     };
 
@@ -883,7 +891,7 @@ export const OmegaCoreCanvas: React.FC<OmegaCoreCanvasProps> = ({ className = ''
       for (const item of disposables) {
         item.dispose();
       }
-      envTarget.dispose();
+      envTarget?.dispose();
       renderer?.dispose();
       if (renderer && host.contains(renderer.domElement)) {
         host.removeChild(renderer.domElement);

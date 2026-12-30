@@ -915,14 +915,6 @@ export function buildSyncNotification(params: {
 
 // ==================== FIRESTORE PAYLOAD SANITIZERS & ERROR FORMATTER ====================
 
-const ALLOWED_REPO_KEYS = new Set([
-  'id', 'repoName', 'fullName', 'description', 'htmlUrl', 'homepageUrl',
-  'language', 'topics', 'stars', 'forks', 'pushedAt', 'updatedAt', 'createdAt',
-  'archived', 'fork', 'featured', 'hidden', 'unavailable',
-  'isLinkedToProject', 'linkedProjectId', 'visibility', 'license',
-  'readmeSummary', 'sourceRecordId', 'sourceState', 'lastSyncedAt',
-]);
-
 const ALLOWED_PROJECT_KEYS = new Set([
   'id', 'title', 'tagline', 'description', 'image', 'logoUrl', 'galleryImages',
   'solution', 'myContribution', 'seoTitle', 'seoDescription',
@@ -934,14 +926,6 @@ const ALLOWED_PROJECT_KEYS = new Set([
   'missingCheckCount', 'archivedAt', 'removalReason', 'ownerManagedFields', 'githubSyncedFields',
   'license', 'readmeSummary',
   'isBaseline', 'updatedAt',
-]);
-
-const ALLOWED_SYNC_LOG_KEYS = new Set([
-  'id', 'source', 'triggeredBy', 'status', 'totalRepos', 'pagesFetched', 'isComplete',
-  'incompleteReason', 'newRepos', 'updatedRepos', 'unavailableRepos',
-  'importedCount', 'archivedCount', 'rejectedCount',
-  'rateLimitRemaining', 'rateLimitLimit', 'rateLimitReset', 'etag', 'durationMs',
-  'message', 'syncedAt',
 ]);
 
 const ALLOWED_SITE_CONFIG_KEYS = new Set([
@@ -1012,12 +996,41 @@ function clampStrList(val: unknown, maxItems: number, maxItemLen = 600): string[
     .map((item) => item.slice(0, maxItemLen));
 }
 
+function toFiniteNonNegInt(val: unknown): number | undefined {
+  if (val === null || val === undefined || val === '' || typeof val === 'boolean') return undefined;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return undefined;
+  return Math.max(0, Math.floor(n));
+}
+
 export function sanitizeGithubRepoForFirestore(
   repo: NormalizedGithubRepo,
   nowIso: string = new Date().toISOString()
 ): Record<string, unknown> {
-  const base = stripToAllowedKeys(repo as unknown as Record<string, unknown>, ALLOWED_REPO_KEYS);
-  const optionalStrings: Array<[string, number]> = [
+  const safeId = toFiniteNonNegInt(repo.id) ?? 0;
+  const repoName = (clampStr(repo.repoName, 150)?.trim() || 'repository').slice(0, 150);
+  const fullName = (clampStr(repo.fullName, 220)?.trim() || repoName).slice(0, 220);
+  const htmlUrl = (clampStr(repo.htmlUrl, 500)?.trim() || 'https://github.com/SHUBHAMBANSAL58').slice(0, 500);
+  const lastSyncedAt = (clampStr(repo.lastSyncedAt, 64)?.trim() || nowIso).slice(0, 64);
+
+  const out: Record<string, unknown> = {
+    id: safeId,
+    repoName,
+    fullName,
+    description: clampStr(repo.description, 1000) ?? '',
+    htmlUrl,
+    language: clampStr(repo.language, 80) ?? '',
+    topics: clampStrList(repo.topics, 25, 100),
+    stars: toFiniteNonNegInt(repo.stars) ?? 0,
+    forks: toFiniteNonNegInt(repo.forks) ?? 0,
+    featured: Boolean(repo.featured),
+    hidden: Boolean(repo.hidden),
+    unavailable: Boolean(repo.unavailable),
+    isLinkedToProject: Boolean(repo.isLinkedToProject),
+    lastSyncedAt,
+  };
+
+  const optionalStrings: Array<[keyof NormalizedGithubRepo, number]> = [
     ['homepageUrl', 500],
     ['pushedAt', 64],
     ['updatedAt', 64],
@@ -1030,53 +1043,15 @@ export function sanitizeGithubRepoForFirestore(
     ['sourceState', 40],
   ];
   for (const [key, maxLen] of optionalStrings) {
-    if (base[key] === null || typeof base[key] !== 'string') {
-      delete base[key];
-    } else {
-      base[key] = (base[key] as string).slice(0, maxLen);
+    const val = repo[key];
+    if (typeof val === 'string' && val.length > 0) {
+      out[key] = val.slice(0, maxLen);
     }
   }
-  if (base.archived !== undefined) base.archived = Boolean(base.archived);
-  if (base.fork !== undefined) base.fork = Boolean(base.fork);
+  if (repo.archived !== undefined) out.archived = Boolean(repo.archived);
+  if (repo.fork !== undefined) out.fork = Boolean(repo.fork);
 
-  return stripUndefinedDeep({
-    ...base,
-    id: Number(repo.id) || 0,
-    repoName: (clampStr(repo.repoName, 150) || 'repository').slice(0, 150),
-    fullName: (clampStr(repo.fullName, 220) || clampStr(repo.repoName, 150) || 'repository').slice(0, 220),
-    description: clampStr(repo.description, 1000) ?? '',
-    htmlUrl: (clampStr(repo.htmlUrl, 500) || 'https://github.com/SHUBHAMBANSAL58').slice(0, 500),
-    ...(typeof repo.homepageUrl === 'string' && repo.homepageUrl
-      ? { homepageUrl: repo.homepageUrl.slice(0, 500) }
-      : {}),
-    language: clampStr(repo.language, 80) ?? '',
-    topics: clampStrList(repo.topics, 25, 100),
-    stars: Number(repo.stars) || 0,
-    forks: Number(repo.forks) || 0,
-    featured: Boolean(repo.featured),
-    hidden: Boolean(repo.hidden),
-    unavailable: Boolean(repo.unavailable),
-    isLinkedToProject: Boolean(repo.isLinkedToProject),
-    ...(typeof repo.linkedProjectId === 'string' && repo.linkedProjectId
-      ? { linkedProjectId: repo.linkedProjectId.slice(0, 128) }
-      : {}),
-    ...(typeof repo.visibility === 'string' && repo.visibility
-      ? { visibility: repo.visibility.slice(0, 30) }
-      : {}),
-    ...(typeof repo.license === 'string' && repo.license
-      ? { license: repo.license.slice(0, 60) }
-      : {}),
-    ...(typeof repo.readmeSummary === 'string' && repo.readmeSummary
-      ? { readmeSummary: repo.readmeSummary.slice(0, 600) }
-      : {}),
-    ...(typeof repo.sourceRecordId === 'string' && repo.sourceRecordId
-      ? { sourceRecordId: repo.sourceRecordId.slice(0, 160) }
-      : {}),
-    ...(typeof repo.sourceState === 'string' && repo.sourceState
-      ? { sourceState: repo.sourceState.slice(0, 40) }
-      : {}),
-    lastSyncedAt: (clampStr(repo.lastSyncedAt, 64) || nowIso).slice(0, 64),
-  });
+  return stripUndefinedDeep(out);
 }
 
 export function sanitizeProjectForFirestore(
@@ -1098,11 +1073,11 @@ export function sanitizeProjectForFirestore(
   const result: Record<string, unknown> = {
     ...base,
     id: safeId.slice(0, 128),
-    title: (clampStr(proj.title, 160) || safeId).slice(0, 160),
-    tagline: (clampStr(proj.tagline, 240) || 'Synced repository').slice(0, 240),
-    description: (clampStr(proj.description, 4000) || 'Repository synced from GitHub.').slice(0, 4000),
-    githubUrl: (clampStr(proj.githubUrl, 500) || 'https://github.com/SHUBHAMBANSAL58').slice(0, 500),
-    category: (clampStr(proj.category, 60) || 'Full Stack').slice(0, 60),
+    title: (clampStr(proj.title, 160)?.trim() || safeId).slice(0, 160),
+    tagline: (clampStr(proj.tagline, 240)?.trim() || 'Synced repository').slice(0, 240),
+    description: (clampStr(proj.description, 4000)?.trim() || 'Repository synced from GitHub.').slice(0, 4000),
+    githubUrl: (clampStr(proj.githubUrl, 500)?.trim() || 'https://github.com/SHUBHAMBANSAL58').slice(0, 500),
+    category: (clampStr(proj.category, 60)?.trim() || 'Full Stack').slice(0, 60),
     status,
     ownership,
     displayOrder: Number.isFinite(Number(proj.displayOrder)) ? Number(proj.displayOrder) : 99,
@@ -1143,8 +1118,11 @@ export function sanitizeProjectForFirestore(
   for (const numKey of ['githubStars', 'githubForks', 'missingCheckCount']) {
     if (numKey in result) {
       const n = Number(result[numKey]);
-      if (result[numKey] === null || !Number.isFinite(n)) delete result[numKey];
-      else result[numKey] = n;
+      if (result[numKey] === null || typeof result[numKey] === 'boolean' || !Number.isFinite(n)) {
+        delete result[numKey];
+      } else {
+        result[numKey] = n;
+      }
     }
   }
 
@@ -1182,10 +1160,6 @@ export function sanitizeSyncLogForFirestore(
   safeId: string,
   nowIso: string = new Date().toISOString()
 ): Record<string, unknown> {
-  const base = stripToAllowedKeys(
-    { ...log, id: safeId } as unknown as Record<string, unknown>,
-    ALLOWED_SYNC_LOG_KEYS
-  );
   const status = ['success', 'not_modified', 'rate_limited', 'error', 'partial'].includes(String(log.status))
     ? log.status
     : 'success';
@@ -1193,27 +1167,65 @@ export function sanitizeSyncLogForFirestore(
     ? (log.source || 'github')
     : 'github';
 
-  return stripUndefinedDeep({
-    ...base,
+  const out: Record<string, unknown> = {
     id: safeId.slice(0, 128),
     source,
-    triggeredBy: (clampStr(log.triggeredBy, 160) || 'owner-admin').slice(0, 160),
+    triggeredBy: (clampStr(log.triggeredBy, 160)?.trim() || 'owner-admin').slice(0, 160),
     status,
-    totalRepos: Number.isFinite(Number(log.totalRepos)) ? Number(log.totalRepos) : 0,
+    totalRepos: toFiniteNonNegInt(log.totalRepos) ?? 0,
     newRepos: clampStrList(log.newRepos, 100, 160),
     updatedRepos: clampStrList(log.updatedRepos, 100, 160),
     unavailableRepos: clampStrList(log.unavailableRepos, 100, 160),
-    ...(typeof log.incompleteReason === 'string'
-      ? { incompleteReason: log.incompleteReason.slice(0, 500) }
-      : {}),
-    ...(typeof log.etag === 'string' ? { etag: log.etag.slice(0, 200) } : {}),
-    ...(typeof log.rateLimitReset === 'string'
-      ? { rateLimitReset: log.rateLimitReset.slice(0, 64) }
-      : log.rateLimitReset === null
-      ? { rateLimitReset: null }
-      : {}),
-    message: (clampStr(log.message, 500) || 'Synchronization completed.').slice(0, 500),
-    syncedAt: (clampStr(log.syncedAt, 64) || nowIso).slice(0, 64),
+    message: (clampStr(log.message, 500)?.trim() || 'Synchronization completed.').slice(0, 500),
+    syncedAt: (clampStr(log.syncedAt, 64)?.trim() || nowIso).slice(0, 64),
+  };
+
+  // Validate optional numeric/boolean fields strictly; omit null/invalid values so rules pass under both nullable and strict checks.
+  const pagesFetched = toFiniteNonNegInt(log.pagesFetched);
+  if (pagesFetched !== undefined) out.pagesFetched = pagesFetched;
+
+  if (typeof log.isComplete === 'boolean') out.isComplete = log.isComplete;
+
+  if (typeof log.incompleteReason === 'string' && log.incompleteReason.length > 0) {
+    out.incompleteReason = log.incompleteReason.slice(0, 500);
+  }
+
+  for (const countKey of ['importedCount', 'archivedCount', 'rejectedCount', 'durationMs'] as const) {
+    const n = toFiniteNonNegInt(log[countKey]);
+    if (n !== undefined) out[countKey] = n;
+  }
+
+  const rlRemaining = toFiniteNonNegInt(log.rateLimitRemaining);
+  if (rlRemaining !== undefined) out.rateLimitRemaining = rlRemaining;
+
+  const rlLimit = toFiniteNonNegInt(log.rateLimitLimit);
+  if (rlLimit !== undefined) out.rateLimitLimit = rlLimit;
+
+  if (typeof log.rateLimitReset === 'string' && log.rateLimitReset.length > 0) {
+    out.rateLimitReset = log.rateLimitReset.slice(0, 64);
+  }
+
+  if (typeof log.etag === 'string' && log.etag.length > 0) {
+    out.etag = log.etag.slice(0, 200);
+  }
+
+  return stripUndefinedDeep(out);
+}
+
+export function sanitizeSyncNotificationForFirestore(
+  notif: SyncNotificationItem,
+  safeId: string,
+  nowIso: string = new Date().toISOString()
+): Record<string, unknown> {
+  return stripUndefinedDeep({
+    id: (clampStr(safeId, 128)?.trim() || `notif_${Date.now()}`).slice(0, 128),
+    source: ['github', 'linkedin', 'system'].includes(notif.source) ? notif.source : 'system',
+    severity: ['info', 'warning', 'error'].includes(notif.severity) ? notif.severity : 'info',
+    category: (clampStr(notif.category, 60)?.trim() || 'sync').slice(0, 60),
+    title: (clampStr(notif.title, 160)?.trim() || 'Sync Update').slice(0, 160),
+    message: (clampStr(notif.message, 600)?.trim() || 'Synchronization status updated.').slice(0, 600),
+    read: Boolean(notif.read),
+    createdAt: (clampStr(notif.createdAt, 64)?.trim() || nowIso).slice(0, 64),
   });
 }
 
@@ -1225,6 +1237,45 @@ export function sanitizeSiteConfigForFirestore(
     { ...config, updatedAt: nowIso } as unknown as Record<string, unknown>,
     ALLOWED_SITE_CONFIG_KEYS
   );
+
+  const requiredStrings: Array<[string, number, string]> = [
+    ['name', 120, 'Shubham Bansal'],
+    ['tagline', 200, 'Full Stack Developer'],
+    ['role', 180, 'Developer'],
+    ['bio', 1500, 'Software engineering portfolio.'],
+    ['location', 160, 'India'],
+    ['email', 255, 'bansalshubham182@gmail.com'],
+    ['github', 500, 'https://github.com/SHUBHAMBANSAL58'],
+    ['linkedin', 500, 'https://www.linkedin.com'],
+  ];
+  for (const [key, maxLen, fallback] of requiredStrings) {
+    const val = clampStr(base[key], maxLen);
+    base[key] = val && val.trim().length > 0 ? val : fallback.slice(0, maxLen);
+  }
+  if ((base.email as string).length < 3) {
+    base.email = 'bansalshubham182@gmail.com';
+  }
+
+  if (!isPlainObject(base.visibleSections)) {
+    base.visibleSections = {};
+  }
+  for (const mapKey of ['announcementBanner', 'suppressedIds']) {
+    if (mapKey in base && !isPlainObject(base[mapKey])) {
+      delete base[mapKey];
+    }
+  }
+  for (const boolKey of [
+    'heroShowThreeBg',
+    'footerVisible',
+    'footerShowSocials',
+    'footerShowBackToTop',
+    'resumeVisible',
+  ]) {
+    if (boolKey in base && typeof base[boolKey] !== 'boolean') {
+      delete base[boolKey];
+    }
+  }
+
   const optionalStrings: Array<[string, number]> = [
     ['heroHeadlinePrefix', 80],
     ['heroFocusLabel', 100],
@@ -1255,10 +1306,42 @@ export function sanitizeSiteConfigForFirestore(
     if (base.resumeSizeBytes === null || !Number.isFinite(n)) delete base.resumeSizeBytes;
     else base.resumeSizeBytes = n;
   }
-  if (Array.isArray(base.seededCollections)) {
-    base.seededCollections = Array.from(
-      new Set((base.seededCollections as unknown[]).filter((x): x is string => typeof x === 'string'))
-    ).slice(0, 25);
+
+  for (const [listKey, maxItems] of [
+    ['heroFocusStack', 12],
+    ['aboutDetailed', 15],
+    ['aboutHighlights', 15],
+  ] as Array<[string, number]>) {
+    if (listKey in base) {
+      base[listKey] = clampStrList(base[listKey], maxItems, 600);
+    }
+  }
+  for (const [listKey, maxItems] of [
+    ['heroCtas', 8],
+    ['socialLinks', 20],
+    ['stats', 8],
+    ['resumeVersions', 20],
+  ] as Array<[string, number]>) {
+    if (listKey in base) {
+      if (Array.isArray(base[listKey])) {
+        base[listKey] = (base[listKey] as unknown[]).slice(0, maxItems);
+      } else {
+        delete base[listKey];
+      }
+    }
+  }
+  if ('seededCollections' in base) {
+    if (Array.isArray(base.seededCollections)) {
+      base.seededCollections = Array.from(
+        new Set(
+          (base.seededCollections as unknown[])
+            .filter((x): x is string => typeof x === 'string')
+            .map((x) => x.slice(0, 600))
+        )
+      ).slice(0, 25);
+    } else {
+      delete base.seededCollections;
+    }
   }
   return stripUndefinedDeep(base);
 }

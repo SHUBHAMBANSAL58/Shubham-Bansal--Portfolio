@@ -501,6 +501,25 @@ export function computeDesignCssVariables(
   return vars;
 }
 
+const OPTIONAL_GOOGLE_FONT_URLS: Record<string, string> = {
+  Inter: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+  'DM Sans': 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap',
+  Poppins: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap',
+};
+
+function ensureOptionalGoogleFontLoaded(fontName?: string): void {
+  if (typeof document === 'undefined' || !fontName) return;
+  const href = OPTIONAL_GOOGLE_FONT_URLS[fontName];
+  if (!href) return;
+  const linkId = `lazy-gfont-${fontName.toLowerCase().replace(/\s+/g, '-')}`;
+  if (document.getElementById(linkId)) return;
+  const link = document.createElement('link');
+  link.id = linkId;
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.appendChild(link);
+}
+
 export function applyDesignSettingsToDocument(
   settings: CmsDesignSettings,
   isDark: boolean,
@@ -509,10 +528,10 @@ export function applyDesignSettingsToDocument(
   themeVariant?: string
 ): void {
   if (typeof document === 'undefined') return;
+  ensureOptionalGoogleFontLoaded(settings.fontFamily);
+  ensureOptionalGoogleFontLoaded(settings.headingFont);
   const root = document.documentElement;
-  const isConsoleTheme = themeVariant === 'signal' || themeVariant === 'paper';
   const isPresetTheme =
-    isConsoleTheme ||
     themeVariant === 'aurora' ||
     themeVariant === 'cosmic-blue' ||
     themeVariant === 'midnight' ||
@@ -525,9 +544,6 @@ export function applyDesignSettingsToDocument(
     '--text-cyan-accent',
     '--card-bg',
     '--card-border',
-    ...(isConsoleTheme
-      ? ['--font-sans', '--font-heading', '--cms-card-radius', '--cms-btn-radius']
-      : []),
   ];
   const vars = computeDesignCssVariables(settings, isDark);
   for (const [k, v] of Object.entries(vars)) {

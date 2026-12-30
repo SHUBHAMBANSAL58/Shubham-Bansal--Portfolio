@@ -1,12 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { auth } from '../lib/firebase';
+import type { User } from 'firebase/auth';
 import { isOwnerAdminEmail } from '../lib/adminConfig';
 import {
-  fetchPublishedPortfolioCms,
   getBaselinePortfolioData,
   invalidatePublicCmsCache,
-} from '../services/portfolioCms';
+} from '../services/baselinePortfolio';
 import { applyDesignSettingsToDocument } from '../utils/designTokens';
 import {
   DEFAULT_VISITOR_PREFERENCES,
@@ -76,12 +74,65 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshPublicPortfolio = useCallback(async (force = false) => {
     if (force) invalidatePublicCmsCache();
-    const data = await fetchPublishedPortfolioCms(force);
-    setPortfolio(data);
+    let cmsModule: typeof import('../services/portfolioCms');
+    try {
+      cmsModule = await import('../services/portfolioCms');
+    } catch {
+      if (typeof window !== 'undefined') {
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
+      }
+      try {
+        cmsModule = await import('../services/portfolioCms');
+      } catch (retryErr) {
+        setPortfolio((prev) => ({
+          ...prev,
+          cmsLoaded: true,
+          cmsError:
+            retryErr instanceof Error
+              ? retryErr.message
+              : 'Unable to load CMS module; showing verified archive.',
+        }));
+        return;
+      }
+    }
+    try {
+      const data = await cmsModule.fetchPublishedPortfolioCms(force);
+      setPortfolio(data);
+    } catch (fetchErr) {
+      setPortfolio((prev) => ({
+        ...prev,
+        cmsLoaded: true,
+        cmsError:
+          fetchErr instanceof Error
+            ? fetchErr.message
+            : 'Unable to reach Firestore CMS; showing verified archive.',
+      }));
+    }
   }, []);
 
   useEffect(() => {
-    void refreshPublicPortfolio(false);
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    const scheduleHydration = () => {
+      if (cancelled) return;
+      void refreshPublicPortfolio(false);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(scheduleHydration, { timeout: 1200 });
+      return () => {
+        cancelled = true;
+        w.cancelIdleCallback?.(id);
+      };
+    }
+    const timer = window.setTimeout(scheduleHydration, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [refreshPublicPortfolio]);
 
   useEffect(() => {
@@ -128,11 +179,43 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      setAuthReady(true);
-    });
-    return unsubscribe;
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    const loadAuth = () => {
+      if (cancelled) return;
+      void Promise.all([import('firebase/auth'), import('../lib/firebase')])
+        .then(([authMod, firebaseMod]) => {
+          if (cancelled) return;
+          unsubscribe = authMod.onAuthStateChanged(firebaseMod.auth, (user) => {
+            setCurrentUser(user);
+            setAuthReady(true);
+          });
+        })
+        .catch(() => {
+          if (!cancelled) setAuthReady(true);
+        });
+    };
+
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(loadAuth, { timeout: 1500 });
+      return () => {
+        cancelled = true;
+        w.cancelIdleCallback?.(id);
+        unsubscribe?.();
+      };
+    }
+    const timer = window.setTimeout(loadAuth, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      unsubscribe?.();
+    };
   }, []);
 
   const isOwnerAdmin = Boolean(

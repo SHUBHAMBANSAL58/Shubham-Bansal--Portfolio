@@ -78,7 +78,7 @@ service cloud.firestore {
       return data.keys().hasAll(['projectId', 'views', 'lastViewedAt']) &&
         data.keys().hasOnly(['projectId', 'views', 'lastViewedAt']) &&
         isValidString(data.projectId, 1, 128) &&
-        data.views is number && data.views >= 0 &&
+        data.views is int && data.views >= 1 && data.views <= 10000000 &&
         data.lastViewedAt == request.time;
     }
 
@@ -674,15 +674,17 @@ service cloud.firestore {
     match /projectViews/{projectId} {
       allow get: if isValidId(projectId);
       allow list: if true;
-      allow create: if isValidId(projectId) && isValidProjectView(incoming());
+      allow create: if isValidId(projectId) && isValidProjectView(incoming()) &&
+        incoming().projectId == projectId &&
+        incoming().views == 1;
       allow update: if isValidId(projectId) && isValidProjectView(incoming()) &&
         incoming().projectId == existing().projectId &&
-        incoming().views >= existing().views;
+        incoming().views == existing().views + 1;
       allow delete: if false;
     }
 
     match /chatSessions/{sessionId} {
-      allow get: if isValidId(sessionId);
+      allow get: if isAdmin() && isValidId(sessionId);
       allow create: if isValidId(sessionId) && isValidChatSession(incoming()) &&
         incoming().sessionId == sessionId;
       allow update: if isValidId(sessionId) && isValidChatSession(incoming()) &&

@@ -1,22 +1,36 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Cpu,
   ExternalLink,
   Github,
   Layers,
-  CheckCircle2,
   Lightbulb,
+  Printer,
+  Share2,
   Sparkles,
-  Calendar,
-  UserCheck,
-  Code2,
+  Sun,
+  Moon,
+  AlertCircle,
 } from 'lucide-react';
-import { useCmsPortfolio } from '../context/CmsContext';
-import { ProjectStackMetrics } from './ProjectStackMetrics';
-import { getProjectWebpSrcSet } from '../utils/responsiveImage';
-import { Navbar } from './Navbar';
+import { BackgroundGlow } from './BackgroundGlow';
 import { Footer } from './Footer';
+import { CustomCursor } from './CustomCursor';
+import { useCmsPortfolio } from '../context/CmsContext';
+import { useTheme } from '../context/ThemeContext';
+import { PROJECT_ARCHITECTURES } from '../data/projectArchitectures';
+import {
+  getAdjacentCaseStudies,
+  getCaseStudyPath,
+  getResponsiveProjectWebpSource,
+  isConceptMockupImage,
+  isFeaturedCaseStudyId,
+} from '../utils/caseStudies';
+import { getGitHubLinkCopy } from '../utils/githubLinkLabel';
 
 interface CaseStudyPageProps {
   slug: string;
@@ -30,369 +44,534 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({
   onOpenAdmin,
 }) => {
   const { portfolio } = useCmsPortfolio();
-  const projects = portfolio.projects;
-  const projectIndex = useMemo(
-    () => projects.findIndex((p) => p.id.toLowerCase() === slug.toLowerCase()),
-    [projects, slug]
+  const { theme, setTheme } = useTheme();
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  const normalizedSlug = slug.toLowerCase();
+  const isFeatured = isFeaturedCaseStudyId(normalizedSlug);
+
+  const project = useMemo(
+    () =>
+      isFeatured
+        ? portfolio.projects.find((p) => p.id.toLowerCase() === normalizedSlug) || null
+        : null,
+    [portfolio.projects, normalizedSlug, isFeatured]
   );
-  const project = projectIndex >= 0 ? projects[projectIndex] : undefined;
-  const prevProject = projectIndex > 0 ? projects[projectIndex - 1] : undefined;
-  const nextProject =
-    projectIndex >= 0 && projectIndex < projects.length - 1
-      ? projects[projectIndex + 1]
-      : undefined;
+
+  const architecture = useMemo(
+    () =>
+      project
+        ? PROJECT_ARCHITECTURES.find(
+            (arch) => arch.projectId.toLowerCase() === project.id.toLowerCase()
+          ) || null
+        : null,
+    [project]
+  );
+
+  const { prevId, nextId } = useMemo(
+    () => getAdjacentCaseStudies(normalizedSlug),
+    [normalizedSlug]
+  );
+
+  const prevProject = useMemo(
+    () => (prevId ? portfolio.projects.find((p) => p.id === prevId) || null : null),
+    [portfolio.projects, prevId]
+  );
+  const nextProject = useMemo(
+    () => (nextId ? portfolio.projects.find((p) => p.id === nextId) || null : null),
+    [portfolio.projects, nextId]
+  );
 
   useEffect(() => {
-    if (!project) return;
-    const scriptId = 'case-study-jsonld';
-    let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
-    if (!scriptEl) {
-      scriptEl = document.createElement('script');
-      scriptEl.id = scriptId;
-      scriptEl.type = 'application/ld+json';
-      document.head.appendChild(scriptEl);
-    }
-    const payload = {
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareSourceCode',
-      name: project.title,
-      description: project.description,
-      url: `${window.location.origin}/work/${project.id}`,
-      codeRepository: project.githubUrl,
-      programmingLanguage: project.primaryTechnologies || project.technologies.slice(0, 4),
-      author: {
-        '@type': 'Person',
-        name: portfolio.profile.name,
-      },
-    };
-    scriptEl.textContent = JSON.stringify(payload);
-    return () => {
-      scriptEl?.remove();
-    };
-  }, [project, portfolio.profile.name]);
+    setImgError(false);
+    setLinkCopied(false);
+  }, [normalizedSlug]);
 
-  const handleAskAi = () => {
-    if (!project) return;
-    onNavigate('/');
-    setTimeout(() => {
-      window.dispatchEvent(
-        new CustomEvent('nexus:ask-ai-project', {
-          detail: {
-            projectId: project.id,
-            title: project.title,
-            prompt: `Walk me through ${project.title} (${project.category}): what problem does it solve, how is it architected, and which technologies power it?`,
-          },
-        })
-      );
-    }, 150);
+  const webp = useMemo(
+    () => getResponsiveProjectWebpSource(project?.image),
+    [project?.image]
+  );
+
+  const handleCopyShareLink = async () => {
+    if (typeof window === 'undefined') return;
+    const url = `${window.location.origin}${getCaseStudyPath(normalizedSlug)}`;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      }
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    } catch {
+      // Non-blocking fallback
+    }
   };
 
-  if (!project) {
-    return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
-        <Navbar
-          onNavigate={onNavigate}
-          onOpenResume={() => onNavigate('/#contact')}
-          onOpenCommandCenter={() => onNavigate('/')}
-          onOpenRecruiterView={() => onNavigate('/')}
-          onOpenAIAssistant={handleAskAi}
-        />
-        <main className="flex-1 max-w-4xl mx-auto px-6 py-28 text-center space-y-5">
-          <p className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
-            Case Study Not Found
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-            We couldn&apos;t find &ldquo;{slug}&rdquo;
-          </h1>
-          <p className="text-sm text-[var(--text-muted)] max-w-xl mx-auto">
-            This case study may have been renamed or unpublished. Browse all featured projects back on the portfolio.
-          </p>
-          <div className="pt-2 flex justify-center">
-            <button
-              type="button"
-              onClick={() => onNavigate('/#projects')}
-              className="theme-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold min-h-[44px]"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Projects</span>
-            </button>
-          </div>
-        </main>
-        <Footer onNavigate={onNavigate} onOpenAdmin={onOpenAdmin} />
-      </div>
-    );
-  }
-
-  const webpSrcSet = getProjectWebpSrcSet(project.image);
-
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
-      <Navbar
-        onNavigate={onNavigate}
-        onOpenResume={() => onNavigate('/#contact')}
-        onOpenCommandCenter={() => onNavigate('/')}
-        onOpenRecruiterView={() => onNavigate('/')}
-        onOpenAIAssistant={handleAskAi}
-      />
+    <div className="case-study-print-sheet min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] relative selection:bg-[var(--accent-soft-bg)] selection:text-[var(--accent-soft-text)] transition-colors duration-200 flex flex-col">
+      <CustomCursor />
+      <BackgroundGlow />
 
-      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-6 pt-28 pb-20 space-y-12">
-        {/* Back Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-          <button
-            type="button"
-            onClick={() => onNavigate('/#projects')}
-            className="inline-flex items-center gap-2 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-accent)] transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] rounded-lg px-2 -ml-2 cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>All Projects</span>
-          </button>
-          <span className="text-xs font-mono text-[var(--text-muted)]">
-            {project.category}
-            {project.timeline ? ` · ${project.timeline}` : ''}
-          </span>
-        </div>
+      <a href="#main-content" className="no-print skip-to-content">
+        Skip to main content
+      </a>
 
-        {/* Hero Header */}
-        <header className="space-y-6">
-          <div className="space-y-3">
-            <h1
-              className="text-3xl sm:text-5xl font-bold uppercase tracking-tight text-[var(--text-primary)] leading-tight"
-              style={{ fontFamily: 'var(--font-heading)' }}
-            >
-              {project.title}
-            </h1>
-            <p className="text-base sm:text-xl font-medium theme-text-accent">
-              {project.tagline}
-            </p>
-            <p className="text-sm sm:text-base text-[var(--text-body)] leading-relaxed max-w-3xl">
-              {project.description}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="theme-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold min-h-[44px]"
-              >
-                <ExternalLink className="w-4 h-4" />
-                <span>Live Demo</span>
-              </a>
-            )}
+      {/* Sticky header (keeps blur strictly on navbar) */}
+      <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 dark:border-[var(--border-subtle)] bg-white/88 dark:bg-[var(--bg-canvas)]/88 backdrop-blur-md transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <a
-              href={project.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="theme-btn-secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold min-h-[44px]"
+              href="/#projects"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/#projects');
+              }}
+              data-testid="case-study-back-link"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-[var(--text-accent)] transition-colors whitespace-nowrap"
             >
-              <Github className="w-4 h-4" />
-              <span>Source Code</span>
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>Projects</span>
             </a>
-            <button
-              type="button"
-              onClick={handleAskAi}
-              className="theme-btn-cyan inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold min-h-[44px] cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ask AI About This</span>
-            </button>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
+              /
+            </span>
+            <span className="hidden sm:inline text-xs font-mono text-slate-600 dark:text-slate-400 truncate">
+              {project ? project.title : normalizedSlug}
+            </span>
           </div>
-        </header>
 
-        {/* Hero Image */}
-        <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl aspect-video">
-          <picture className="block w-full h-full">
-            {webpSrcSet && (
-              <source
-                type="image/webp"
-                srcSet={webpSrcSet}
-                sizes="(max-width: 1024px) 100vw, 1024px"
-              />
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {project && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  data-testid="case-study-print-btn"
+                  className="theme-btn-secondary inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer"
+                  aria-label="Print or save case study as PDF"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Print / PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  data-testid="case-study-copy-link"
+                  className="theme-btn-secondary inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer"
+                  aria-label="Copy shareable case study link"
+                >
+                  {linkCopied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span className="hidden sm:inline text-emerald-700 dark:text-emerald-400">
+                        Link Copied
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Share</span>
+                    </>
+                  )}
+                </button>
+              </>
             )}
-            <img
-              src={project.image}
-              alt={`${project.title} interface preview`}
-              width={1280}
-              height={720}
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-full object-cover"
-              style={{ viewTransitionName: `project-cover-${project.id}` }}
-            />
-          </picture>
+
+            <div
+              role="group"
+              aria-label="Theme Mode"
+              className="inline-flex items-center gap-0.5 p-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 shadow-xs"
+            >
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                aria-pressed={theme === 'light'}
+                aria-label="Light Mode"
+                title="Light Mode"
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  theme === 'light'
+                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Sun className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                aria-pressed={theme === 'dark'}
+                aria-label="Dark Mode"
+                title="Dark Mode"
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  theme === 'dark'
+                    ? 'bg-indigo-500/20 text-indigo-700 dark:text-cyan-300'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Moon className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
+      </header>
 
-        {/* Meta Summary Row */}
-        <section className="theme-card-surface grid grid-cols-1 md:grid-cols-3 rounded-2xl divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
-          <div className="p-5 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              <UserCheck className="w-3.5 h-3.5 theme-text-accent" />
-              <span>Role</span>
-            </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed">
-              {project.caseStudy.role}
-            </p>
-          </div>
-          <div className="p-5 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              <Calendar className="w-3.5 h-3.5 theme-text-accent" />
-              <span>Timeline</span>
-            </div>
-            <p className="text-sm text-[var(--text-primary)]">
-              {project.timeline || project.dateCompleted || 'Active Project'}
-            </p>
-          </div>
-          <div className="p-5 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              <Code2 className="w-3.5 h-3.5 theme-text-accent" />
-              <span>Primary Stack</span>
-            </div>
-            <p className="text-sm text-[var(--text-primary)]">
-              {(project.primaryTechnologies || project.technologies.slice(0, 4)).join(' · ')}
-            </p>
-          </div>
-        </section>
-
-        {/* Problem & Overview */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="theme-card-surface rounded-2xl p-6 space-y-3">
-            <h2 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-heading)' }}>Overview</h2>
-            <p className="text-sm sm:text-base text-[var(--text-body)] leading-relaxed">
-              {project.caseStudy.overview}
-            </p>
-          </div>
-          <div className="theme-card-surface rounded-2xl p-6 space-y-3">
-            <h2 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-heading)' }}>Problem Statement</h2>
-            <p className="text-sm sm:text-base text-[var(--text-body)] leading-relaxed">
-              {project.caseStudy.problem}
-            </p>
-          </div>
-        </section>
-
-        {/* Stack Profile */}
-        {project.stackMetrics && (
-          <section className="theme-card-surface rounded-2xl p-6">
-            <ProjectStackMetrics metrics={project.stackMetrics} projectTitle={project.title} />
-          </section>
-        )}
-
-        {/* Architecture Layers */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 theme-text-accent" />
-            <h2 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>
-              Architecture Breakdown
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {project.caseStudy.architecture.map((node, idx) => (
-              <div key={idx} className="theme-card-surface rounded-2xl p-5 space-y-2">
-                <p className="text-xs font-mono uppercase tracking-[0.12em] theme-text-accent font-semibold">
-                  {node.layer}
-                </p>
-                <h3 className="text-base font-bold text-[var(--text-primary)]">
-                  {node.component}
-                </h3>
-                <p className="text-sm text-[var(--text-body)] leading-relaxed">
-                  {node.description}
-                </p>
+      <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 py-10 sm:py-16 focus:outline-none">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
+          {!project ? (
+            <section className="theme-card-surface rounded-2xl p-8 sm:p-12 text-center space-y-4">
+              <span className="text-xs font-mono uppercase tracking-widest text-rose-600 dark:text-rose-400 font-semibold">
+                Case Study Not Found
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                No dedicated case study page exists for &ldquo;{normalizedSlug}&rdquo;
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
+                Dedicated shareable case study pages are currently published for SkillSync AI, AETHERGRID, TRACENEST, NEXORA V3, and QuizVerse Nexus.
+              </p>
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <a
+                  href="/#projects"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/#projects');
+                  }}
+                  className="theme-btn-primary px-5 py-2.5 text-xs font-semibold rounded-lg gap-2 inline-flex items-center"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Projects</span>
+                </a>
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
+          ) : (
+            <>
+              {/* Hero Summary */}
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono">
+                  <span className="theme-text-accent font-semibold uppercase tracking-widest">
+                    Engineering Case Study
+                  </span>
+                  <span className="inline-flex items-center gap-2 theme-text-secondary-accent font-semibold">
+                    <span aria-hidden="true" className="hidden sm:inline text-slate-400 dark:text-slate-600">
+                      ·
+                    </span>
+                    <span>{project.category}</span>
+                  </span>
+                  {(project.timeline || project.dateCompleted) && (
+                    <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                      <span aria-hidden="true" className="hidden sm:inline text-slate-400 dark:text-slate-600 mr-1.5">
+                        ·
+                      </span>
+                      <Calendar className="w-3.5 h-3.5 theme-text-accent shrink-0" />
+                      <span>{project.timeline || project.dateCompleted}</span>
+                    </span>
+                  )}
+                </div>
 
-        {/* Features & Challenges */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="theme-card-surface rounded-2xl p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2" style={{ fontFamily: 'var(--font-heading)' }}>
-              <CheckCircle2 className="w-5 h-5 text-[var(--text-cyan-accent)]" />
-              <span>Key Capabilities</span>
-            </h2>
-            <ul className="space-y-2.5 text-sm text-[var(--text-body)]">
-              {project.features.map((feat, idx) => (
-                <li key={idx} className="flex items-start gap-2.5">
-                  <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--text-cyan-accent)] shrink-0" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="theme-card-surface rounded-2xl p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2" style={{ fontFamily: 'var(--font-heading)' }}>
-              <Lightbulb className="w-5 h-5 theme-text-accent" />
-              <span>Technical Decisions</span>
-            </h2>
-            <div className="space-y-4">
-              {project.caseStudy.challenges.map((item, idx) => (
-                <div key={idx} className="space-y-1">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {item.challenge}
-                  </p>
-                  <p className="text-sm text-[var(--text-body)] leading-relaxed">
-                    {item.solution}
+                <div className="space-y-3">
+                  <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                    {project.title}
+                  </h1>
+                  <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 leading-relaxed max-w-3xl">
+                    {project.tagline}
                   </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
 
-        {/* Full Technology List */}
-        <section className="theme-card-surface rounded-2xl p-6 space-y-3">
-          <h2 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-heading)' }}>Technologies Used</h2>
-          <div className="flex flex-wrap gap-2">
-            {project.technologies.map((tech) => (
-              <span
-                key={tech}
-                className="px-3 py-1 rounded-full text-xs font-mono border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                <div className="flex flex-wrap items-center gap-3">
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="theme-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Open Live Demo</span>
+                    </a>
+                  )}
+                  <a
+                    href={project.githubUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="theme-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold"
+                  >
+                    <Github className="w-4 h-4" />
+                    <span>
+                      {getGitHubLinkCopy(project.githubUrl).isProfileOnly
+                        ? 'Open GitHub Profile'
+                        : 'View GitHub Repository'}
+                    </span>
+                  </a>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {project.technologies.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-2.5 py-1 rounded-md text-xs font-mono border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-300"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </section>
+
+              {/* Preview Image */}
+              {project.image && !imgError && (() => {
+                const isConcept = isConceptMockupImage(project.image);
+                return (
+                  <figure className="space-y-2">
+                    <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 aspect-video shadow-lg">
+                      <picture className="block w-full h-full">
+                        {webp && (
+                          <source type="image/webp" srcSet={webp.srcSet} sizes={webp.sizes} />
+                        )}
+                        <img
+                          src={project.image}
+                          alt={
+                            isConcept
+                              ? `Concept preview of ${project.title}`
+                              : `Screenshot of ${project.title}`
+                          }
+                          decoding="sync"
+                          fetchPriority="high"
+                          onError={() => setImgError(true)}
+                          className="w-full h-full object-cover"
+                        />
+                      </picture>
+                      {isConcept && (
+                        <span
+                          data-testid="case-study-concept-label"
+                          className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md text-[10px] font-mono font-semibold uppercase tracking-wider bg-slate-950/88 text-slate-200 border border-slate-700/80 shadow-md"
+                        >
+                          Concept Preview
+                        </span>
+                      )}
+                    </div>
+                    {isConcept && (
+                      <figcaption className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                        Illustrative concept mockup — open the live demo or repository for the current build.
+                      </figcaption>
+                    )}
+                  </figure>
+                );
+              })()}
+
+              {/* Overview, Problem & Role */}
+              <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="theme-card-surface rounded-2xl p-6 sm:p-7 space-y-3 md:col-span-2">
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                    Overview
+                  </h2>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {project.caseStudy.overview || project.description}
+                  </p>
+                </div>
+
+                <div className="theme-card-surface rounded-2xl p-6 sm:p-7 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      Problem
+                    </h2>
+                  </div>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {project.caseStudy.problem}
+                  </p>
+                </div>
+
+                <div className="theme-card-surface rounded-2xl p-6 sm:p-7 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Cpu className="w-4 h-4 theme-text-accent shrink-0" />
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      My Role
+                    </h2>
+                  </div>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {project.caseStudy.role}
+                  </p>
+                </div>
+              </section>
+
+              {/* Architecture */}
+              <section className="theme-card-surface rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex items-center gap-2.5">
+                  <Layers className="w-5 h-5 theme-text-secondary-accent shrink-0" />
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    System Architecture
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {project.caseStudy.architecture.map((item, idx) => (
+                    <div
+                      key={`${item.layer}-${idx}`}
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 p-4 space-y-1.5"
+                    >
+                      <span className="text-[11px] font-mono uppercase tracking-wider theme-text-accent font-semibold">
+                        {item.layer}
+                      </span>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {item.component}
+                      </h3>
+                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {architecture?.tiers && (
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+                      4-Tier Breakdown
+                    </h3>
+                    <div className="space-y-2.5">
+                      {Object.values(architecture.tiers).map((tier) => (
+                        <div
+                          key={tier.id}
+                          className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-slate-950/60 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] font-mono uppercase tracking-wider theme-text-accent font-semibold">
+                                {tier.name}
+                              </span>
+                              <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {tier.title}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                              {tier.description}
+                            </p>
+                          </div>
+                          <span className="text-[11px] font-mono theme-text-secondary-accent shrink-0">
+                            {tier.technologies.slice(0, 3).join(' · ')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Key Features */}
+              <section className="theme-card-surface rounded-2xl p-6 sm:p-8 space-y-4">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  Key Features
+                </h2>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {project.features.map((feat, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                    >
+                      <CheckCircle2 className="w-4 h-4 theme-text-accent shrink-0 mt-1" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              {/* Challenges & Solutions */}
+              <section className="theme-card-surface rounded-2xl p-6 sm:p-8 space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <Lightbulb className="w-5 h-5 theme-text-secondary-accent shrink-0" />
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    Engineering Challenges &amp; Solutions
+                  </h2>
+                </div>
+                <div className="space-y-4">
+                  {project.caseStudy.challenges.map((ch, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 p-4 sm:p-5 space-y-2"
+                    >
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {ch.challenge}
+                      </p>
+                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <strong className="theme-text-accent font-semibold">Solution: </strong>
+                        {ch.solution}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Learnings & Next Steps */}
+              <section className="theme-card-surface rounded-2xl p-6 sm:p-8 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-5 h-5 theme-text-accent shrink-0" />
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    Learnings &amp; Next Improvements
+                  </h2>
+                </div>
+                <ul className="space-y-2.5">
+                  {project.caseStudy.futureImprovements.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-accent)] shrink-0 mt-2" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              {/* Adjacent Case Studies Navigation */}
+              <nav
+                aria-label="More featured case studies"
+                className="no-print grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2"
               >
-                {tech}
-              </span>
-            ))}
-          </div>
-        </section>
+                {prevProject && (
+                  <a
+                    href={getCaseStudyPath(prevProject.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(getCaseStudyPath(prevProject.id));
+                    }}
+                    className="theme-card-surface rounded-2xl p-5 flex items-center gap-3 group"
+                  >
+                    <ArrowLeft className="w-4 h-4 theme-text-accent shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                        Previous Case Study
+                      </span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                        {prevProject.title}
+                      </span>
+                    </div>
+                  </a>
+                )}
 
-        {/* Next / Previous Navigation */}
-        <nav
-          aria-label="Case study pagination"
-          className="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4"
-        >
-          {prevProject ? (
-            <button
-              type="button"
-              onClick={() => onNavigate(`/work/${prevProject.id}`)}
-              className="theme-card-surface flex items-center gap-3 px-4 py-3 rounded-2xl text-left hover:border-[var(--border-accent)] transition-colors min-h-[44px] cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 shrink-0 theme-text-accent" />
-              <div className="min-w-0">
-                <p className="text-[11px] font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">Previous</p>
-                <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{prevProject.title}</p>
-              </div>
-            </button>
-          ) : (
-            <span />
+                {nextProject && (
+                  <a
+                    href={getCaseStudyPath(nextProject.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(getCaseStudyPath(nextProject.id));
+                    }}
+                    className="theme-card-surface rounded-2xl p-5 flex items-center justify-end gap-3 text-right group sm:ml-auto sm:w-full"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                        Next Case Study
+                      </span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                        {nextProject.title}
+                      </span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 theme-text-accent shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </a>
+                )}
+              </nav>
+            </>
           )}
-
-          {nextProject && (
-            <button
-              type="button"
-              onClick={() => onNavigate(`/work/${nextProject.id}`)}
-              className="theme-card-surface flex items-center justify-end gap-3 px-4 py-3 rounded-2xl text-right hover:border-[var(--border-accent)] transition-colors min-h-[44px] cursor-pointer"
-            >
-              <div className="min-w-0">
-                <p className="text-[11px] font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">Next Case Study</p>
-                <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{nextProject.title}</p>
-              </div>
-              <ArrowRight className="w-4 h-4 shrink-0 theme-text-accent" />
-            </button>
-          )}
-        </nav>
+        </div>
       </main>
 
-      <Footer onNavigate={onNavigate} onOpenAdmin={onOpenAdmin} />
+      <Footer onOpenAdmin={onOpenAdmin} onNavigate={onNavigate} />
     </div>
   );
 };

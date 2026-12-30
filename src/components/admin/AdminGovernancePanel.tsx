@@ -15,7 +15,11 @@ import {
   applyValidatedCmsImport,
   emptyRecycleBin,
   permanentlyDeleteRecycleBinItem,
+  purgePermanentlyRemovedRecords,
   restoreFromRecycleBin,
+  PERMANENTLY_REMOVED_PROJECT_IDS,
+  PERMANENTLY_REMOVED_ACHIEVEMENT_IDS,
+  findPurgeableRecycleBinItems,
   type AdminCmsDataset,
 } from '../../services/portfolioCms';
 import {
@@ -42,6 +46,7 @@ export const AdminGovernancePanel: React.FC<AdminGovernancePanelProps> = ({
   const [busy, setBusy] = useState(false);
   const [confirmItem, setConfirmItem] = useState<CmsRecycleBinItem | null>(null);
   const [confirmEmptyAll, setConfirmEmptyAll] = useState(false);
+  const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false);
 
   // Audit Log filters
   const [actionFilter, setActionFilter] = useState<string>('all');
@@ -51,6 +56,7 @@ export const AdminGovernancePanel: React.FC<AdminGovernancePanelProps> = ({
   const [rawImportText, setRawImportText] = useState('');
   const [skipDuplicates, setSkipDuplicates] = useState(false);
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
+  const [confirmImportOpen, setConfirmImportOpen] = useState(false);
 
   const downloadBlob = (content: string, filename: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -418,6 +424,34 @@ export const AdminGovernancePanel: React.FC<AdminGovernancePanelProps> = ({
         </div>
       </div>
 
+      {/* Permanent Cleanup of Removed Legacy Records */}
+      <div className="theme-card-surface p-5 rounded-2xl border border-rose-200 dark:border-rose-900/60 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <span>Purge Permanently Removed Records</span>
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Deletes any lingering remote Firestore copies of{' '}
+              <span className="font-mono text-[11px]">
+                {[...PERMANENTLY_REMOVED_PROJECT_IDS, ...PERMANENTLY_REMOVED_ACHIEVEMENT_IDS].join(', ')}
+              </span>
+              , clears matching Recycle Bin entries ({findPurgeableRecycleBinItems(dataset.recycleBin).length}), and syncs{' '}
+              <span className="font-mono text-[11px]">cmsSiteConfig/main</span> (<span className="font-mono text-[11px]">suppressedIds</span> &amp; Featured Case Studies stat).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmPurgeOpen(true)}
+            className="px-4 py-2 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white cursor-pointer disabled:opacity-40 shrink-0"
+          >
+            {busy ? 'Purging...' : 'Purge Removed Records'}
+          </button>
+        </div>
+      </div>
+
       {/* Schema-Validated JSON Import */}
       <div className="theme-card-surface p-6 rounded-2xl space-y-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -524,7 +558,7 @@ export const AdminGovernancePanel: React.FC<AdminGovernancePanelProps> = ({
                   <button
                     type="button"
                     disabled={!preview.ok || busy}
-                    onClick={handleApplyImport}
+                    onClick={() => setConfirmImportOpen(true)}
                     className="theme-btn-primary px-5 py-2 rounded-lg font-semibold cursor-pointer disabled:opacity-40"
                   >
                     {busy ? 'Importing...' : `Apply Import (${preview.summary.totalValidRecords} records)`}
@@ -535,6 +569,49 @@ export const AdminGovernancePanel: React.FC<AdminGovernancePanelProps> = ({
           </div>
         )}
       </div>
+
+      <AdminConfirmModal
+        isOpen={confirmImportOpen && Boolean(preview?.ok)}
+        title="Confirm CMS JSON Import"
+        message={
+          preview
+            ? `This will write ${preview.summary.newRecords} new and ${preview.summary.updatedRecords} updated records into Firestore (${preview.summary.duplicateSkipped} skipped). We recommend exporting a JSON backup first.`
+            : ''
+        }
+        extraActionLabel="Export Backup First"
+        onExtraAction={handleExportJson}
+        confirmLabel="Confirm & Import"
+        onConfirm={() => {
+          setConfirmImportOpen(false);
+          void handleApplyImport();
+        }}
+        onCancel={() => setConfirmImportOpen(false)}
+      />
+
+      <AdminConfirmModal
+        isOpen={confirmPurgeOpen}
+        danger
+        title="Purge Permanently Removed Firestore Records?"
+        message={`This will permanently delete cmsProjects/${PERMANENTLY_REMOVED_PROJECT_IDS.join(', cmsProjects/')}, cmsAchievements/${PERMANENTLY_REMOVED_ACHIEVEMENT_IDS.join(', cmsAchievements/')}, matching Recycle Bin items, and sync cmsSiteConfig/main to the active project count.`}
+        confirmLabel="Purge & Sync Now"
+        onConfirm={async () => {
+          setConfirmPurgeOpen(false);
+          setBusy(true);
+          try {
+            const res = await purgePermanentlyRemovedRecords(dataset.siteConfig, dataset.recycleBin);
+            await onReload();
+            onNotify(
+              'success',
+              `Purged ${res.deletedProjectIds.length} project IDs, ${res.deletedAchievementIds.length} achievement ID, and ${res.deletedRecycleBinCount} Recycle Bin item(s). Featured Case Studies synced to ${res.activeProjectsCount}.`
+            );
+          } catch (err) {
+            onNotify('error', err instanceof Error ? err.message : 'Failed to purge removed records.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+        onCancel={() => setConfirmPurgeOpen(false)}
+      />
     </div>
   );
 };

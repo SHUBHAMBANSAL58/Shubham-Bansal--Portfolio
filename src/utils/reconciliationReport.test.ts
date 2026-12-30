@@ -33,16 +33,16 @@ describe('buildReconciliationReport', () => {
 
     assert.equal(report.githubRepoCount, 10);
     assert.equal(report.liveDemoRepoCount, 8);
-    assert.equal(report.linkedProjectCount, 5);
+    assert.equal(report.linkedProjectCount, 8);
     assert.deepEqual(report.duplicateSkills, []);
     assert.equal(report.certificationsWithUrl, 2);
-    assert.equal(report.certificationsMissingUrl.length, 3);
-    assert.ok(report.pendingLinkedinIssuers.includes('Cisco'));
-    assert.ok(report.pendingLinkedinIssuers.includes('Infosys'));
-    assert.ok(report.pendingLinkedinIssuers.includes('MongoDB'));
+    assert.equal(report.certificationsMissingUrl.length, 8);
+    assert.equal(report.pendingLinkedinIssuers.includes('Cisco'), false);
+    assert.equal(report.pendingLinkedinIssuers.includes('Infosys'), false);
+    assert.equal(report.pendingLinkedinIssuers.includes('MongoDB'), false);
     assert.ok(report.pendingLinkedinIssuers.includes('Hacktoberfest'));
     assert.equal(report.pendingLinkedinIssuers.includes('IBM SkillsBuild'), false);
-    assert.equal(report.pendingLinkedinIssuers.includes('CodeAlpha'), false);
+    assert.equal(report.pendingLinkedinIssuers.includes('CodSoft'), false);
   });
 
   it('detects duplicate normalized skills across categories', () => {

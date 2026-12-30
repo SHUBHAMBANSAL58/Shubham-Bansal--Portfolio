@@ -31,6 +31,7 @@ import {
   softDeleteToRecycleBin,
   restoreFromRecycleBin,
   upsertCmsDoc,
+  PERMANENTLY_REMOVED_PROJECT_IDS,
   type AdminCmsDataset,
 } from '../../services/portfolioCms';
 import {
@@ -148,6 +149,7 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
   const popupRef = useRef<Window | null>(null);
   const pollRef = useRef<number | null>(null);
   const autoCheckedRef = useRef(false);
+  const syncInFlightRef = useRef(false);
 
   const loadAllStatus = useCallback(async () => {
     const [cfg, notifs, headers] = await Promise.all([
@@ -210,6 +212,8 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
   // Full GitHub discovery + ownership-aware merge + safe reconciliation + Recycle Bin cleanup
   const runFullGithubReconciliation = useCallback(
     async (opts?: { forceImportAll?: boolean; silentIfAuto?: boolean }) => {
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
       setSyncingGithub(true);
       setLastSyncBanner(null);
       try {
@@ -253,6 +257,28 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
           (config.featuredRepos || []).map((n) => n.trim().toLowerCase()).filter(Boolean)
         );
 
+        const suppressedProjectIds = new Set([
+          ...(Array.isArray(dataset.siteConfig.suppressedIds?.projects)
+            ? dataset.siteConfig.suppressedIds.projects
+            : []),
+          ...PERMANENTLY_REMOVED_PROJECT_IDS,
+        ]);
+        const recycledProjectIds = new Set(
+          dataset.recycleBin
+            .filter((b) => b.originalCollection === 'cmsProjects' || b.collectionKey === 'projects')
+            .map((b) => b.originalId)
+        );
+        const isSuppressedRepo = (repoName: string) => {
+          const slugId = `gh_${repoName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 80)}`;
+          const lower = repoName.toLowerCase();
+          return (
+            suppressedProjectIds.has(slugId) ||
+            suppressedProjectIds.has(lower) ||
+            recycledProjectIds.has(slugId) ||
+            recycledProjectIds.has(lower)
+          );
+        };
+
         if (syncRes.status === 'success' || syncRes.status === 'partial' || syncRes.status === 'not_modified') {
           let nextOrder = dataset.projects.reduce((max, p) => Math.max(max, p.displayOrder || 0), 0) + 1;
 
@@ -263,13 +289,23 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
               existingByRepoName.get(repo.repoName.toLowerCase());
 
             if (matched) {
-              if (matched.ownership !== 'manual') {
+              // Never overwrite owner-hidden or suppressed projects during automated sync
+              const isOwnerHidden =
+                matched.status === 'hidden' ||
+                suppressedProjectIds.has(matched.id) ||
+                recycledProjectIds.has(matched.id);
+              if (matched.ownership !== 'manual' && !isOwnerHidden) {
                 const merged = mergeGithubRepoIntoProject(matched, repo, nowIso);
                 projectUpserts.push(merged);
                 updatedCount++;
               }
               repo.isLinkedToProject = true;
               repo.linkedProjectId = matched.id;
+              continue;
+            }
+
+            if (isSuppressedRepo(repo.repoName)) {
+              rejectedCount++;
               continue;
             }
 
@@ -319,7 +355,9 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
           },
           config,
           managedSourceFilter: (p) =>
-            p.ownership === 'github_synced' || p.syncSource === 'github',
+            (p.ownership === 'github_synced' || p.syncSource === 'github') &&
+            p.status !== 'hidden' &&
+            !suppressedProjectIds.has(p.id),
           nowIso,
         });
 
@@ -352,6 +390,12 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
             archivedCount++;
           } else {
             const idx = projectUpserts.findIndex((p) => p.id === dec.id);
+            const canAutoRestore =
+              dec.action === 'restored' &&
+              base.status === 'archived' &&
+              base.sourceState === 'UNPUBLISHED' &&
+              !suppressedProjectIds.has(base.id) &&
+              !recycledProjectIds.has(base.id);
             const updatedRec: CmsProject = {
               ...base,
               sourceState: dec.nextState,
@@ -359,7 +403,7 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
               firstMissingAt: dec.firstMissingAt,
               removalReason: dec.removalReason,
               lastVerifiedAt: dec.lastVerifiedAt,
-              ...(dec.action === 'restored' && base.status === 'archived'
+              ...(canAutoRestore
                 ? { status: config.autoPublishGithubProjects ? 'published' : 'draft' }
                 : {}),
               updatedAt: nowIso,
@@ -469,6 +513,7 @@ export const AdminIntegrationsPage: React.FC<AdminIntegrationsPageProps> = ({
         setLastSyncBanner(msg);
         onNotify('error', msg);
       } finally {
+        syncInFlightRef.current = false;
         setSyncingGithub(false);
       }
     },

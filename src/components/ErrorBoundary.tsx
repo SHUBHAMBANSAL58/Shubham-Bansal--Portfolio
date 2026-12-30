@@ -47,7 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
       const isModuleLoadFailure = isDynamicImportError(this.state.error);
       return (
         <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-6 transition-colors duration-200">
-          <div className="theme-card-surface max-w-xl w-full p-8 rounded-3xl shadow-2xl backdrop-blur-xl space-y-6 text-center animate-in fade-in zoom-in-95 duration-200">
+          <div className="theme-card-surface max-w-xl w-full p-8 rounded-3xl shadow-2xl space-y-6 text-center animate-in fade-in zoom-in-95 duration-200">
             <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 mx-auto flex items-center justify-center text-amber-700 dark:text-amber-400 shadow-lg shadow-amber-500/10">
               <AlertTriangle className="w-8 h-8" />
             </div>

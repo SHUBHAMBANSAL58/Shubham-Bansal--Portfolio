@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { PERSONAL_INFO, PROJECTS, JOURNEY_MILESTONES, EXPERIENCES, EDUCATION, CERTIFICATIONS } from '../data/portfolioData';
 import { PROJECT_ARCHITECTURES } from '../data/projectArchitectures';
 import { validateContactForm, filterProjects } from './validation';
@@ -24,7 +25,9 @@ test('All referenced portfolio and project images resolve to real files in publi
 
   assertPublicAsset(PERSONAL_INFO.heroImage, 'PERSONAL_INFO.heroImage');
   PROJECTS.forEach((project) => {
-    assertPublicAsset(project.image, `project(${project.id}).image`);
+    if (project.image) {
+      assertPublicAsset(project.image, `project(${project.id}).image`);
+    }
     project.previewSnippets?.forEach((snippet) => {
       if (snippet.type === 'ui_screenshot' && snippet.image) {
         assertPublicAsset(snippet.image, `project(${project.id}).snippet(${snippet.id}).image`);
@@ -35,6 +38,13 @@ test('All referenced portfolio and project images resolve to real files in publi
 
 test('Each featured project includes a comprehensive case study and architecture layers', () => {
   assert.equal(PROJECTS.length, 8);
+  for (const removedId of ['simple-ecommerce-store', 'project-management-tool', 'hrms-system']) {
+    assert.equal(
+      PROJECTS.some((p) => p.id === removedId),
+      false,
+      `Permanently removed project ${removedId} must not exist in PROJECTS`
+    );
+  }
 
   PROJECTS.forEach((project) => {
     assert.ok(project.title, 'Project must have a title');
@@ -49,7 +59,14 @@ test('Each featured project includes a comprehensive case study and architecture
 });
 
 test('PROJECT_ARCHITECTURES contains complete 4-tier stacks (Frontend, API, Backend, DB) and data flow steps for all projects', () => {
-  assert.equal(PROJECT_ARCHITECTURES.length, 8, 'Must have architecture data for all 8 featured projects');
+  assert.equal(PROJECT_ARCHITECTURES.length, 8, 'Must have architecture data for all 8 CV featured projects');
+  for (const removedId of ['simple-ecommerce-store', 'project-management-tool', 'hrms-system']) {
+    assert.equal(
+      PROJECT_ARCHITECTURES.some((a) => a.projectId === removedId),
+      false,
+      `Permanently removed project ${removedId} must not exist in PROJECT_ARCHITECTURES`
+    );
+  }
 
   PROJECT_ARCHITECTURES.forEach((arch) => {
     assert.ok(arch.projectId, 'Must have projectId');
@@ -98,9 +115,9 @@ test('Developer journey milestones are chronologically ordered with valid metada
 });
 
 test('All verified experiences and credentials are documented without missing attributes', () => {
-  assert.equal(EXPERIENCES.length, 4);
+  assert.equal(EXPERIENCES.length, 5);
   assert.equal(EDUCATION.length, 3);
-  assert.ok(CERTIFICATIONS.length >= 5);
+  assert.equal(CERTIFICATIONS.length, 10);
 
   const ibmCert = CERTIFICATIONS.find((c) => c.id === 'cert-ibm-ai');
   assert.ok(ibmCert?.verificationUrl?.includes('credly.com'), 'IBM cert must link to verified Credly badge');
@@ -118,11 +135,11 @@ test('useScrollReveal config generates valid compositor properties', () => {
   assert.equal(reducedConfig.initial.y, 0, 'Must not translate when reduced motion is preferred');
 });
 
-test('Each featured project has interactive preview snippets (UI view, code, and architecture)', () => {
+test('Each featured project has interactive preview snippets (code and architecture, no fake UI mockups)', () => {
   PROJECTS.forEach((project) => {
-    assert.ok(project.previewSnippets && project.previewSnippets.length >= 3, `Project ${project.id} must have >= 3 preview snippets`);
+    assert.ok(project.previewSnippets && project.previewSnippets.length >= 2, `Project ${project.id} must have >= 2 preview snippets`);
     const types = project.previewSnippets.map((s) => s.type);
-    assert.ok(types.includes('ui_screenshot'), `${project.id} must include ui_screenshot snippet`);
+    assert.equal(types.includes('ui_screenshot'), false, `${project.id} must not include fabricated ui_screenshot mockup snippet`);
     assert.ok(types.includes('code_snippet'), `${project.id} must include code_snippet snippet`);
     assert.ok(types.includes('architecture_diagram'), `${project.id} must include architecture_diagram snippet`);
   });
@@ -140,11 +157,10 @@ test('computeScrollLinkedCardTransform generates subtle scale and opacity shifts
   assert.equal(atFull.y, 0, 'Y offset should settle smoothly to 0px');
 });
 
-test('INITIAL_PROJECT_VIEWS keys match all featured PROJECTS IDs', () => {
+test('INITIAL_PROJECT_VIEWS contains no fabricated seeded counts', () => {
+  assert.equal(Object.keys(INITIAL_PROJECT_VIEWS).length, 0, 'INITIAL_PROJECT_VIEWS must stay empty so only real Firestore counts display');
   PROJECTS.forEach((project) => {
-    const count = INITIAL_PROJECT_VIEWS[project.id];
-    assert.equal(typeof count, 'number', `INITIAL_PROJECT_VIEWS must define numeric count for ${project.id}`);
-    assert.ok(count >= 0, `INITIAL_PROJECT_VIEWS[${project.id}] must be non-negative`);
+    assert.equal(INITIAL_PROJECT_VIEWS[project.id], undefined, `No fake initial count should exist for ${project.id}`);
   });
 });
 
@@ -163,8 +179,17 @@ test('generateGroundedPortfolioReply produces accurate URLs and verified credent
   assert.equal(certReply.reply.includes('freeCodeCamp'), false);
 
   const eduReply = generateGroundedPortfolioReply('Which college is he attending?', 'fast_qa');
-  assert.ok(eduReply.reply.includes('2025 – 2029'));
+  assert.ok(eduReply.reply.includes('2025–2029') || eduReply.reply.includes('2025 – 2029'));
   assert.equal(eduReply.reply.includes('2023–2027'), false);
+});
+
+test('Official downloadable CV PDF matches the exact uploaded resume', () => {
+  const resumePath = path.resolve(process.cwd(), 'public', 'Shubham_Bansal_Resume.pdf');
+  assert.ok(fs.existsSync(resumePath), 'public/Shubham_Bansal_Resume.pdf must exist');
+  const bytes = fs.readFileSync(resumePath);
+  assert.equal(bytes.byteLength, 120547, 'Resume PDF byte length must match latest uploaded CV exactly');
+  const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+  assert.equal(sha256, '16b857482631e8816edb2a92242fbebc7a835db7c8952ef326475dd031d3580d');
 });
 
 test('validateContactForm rejects invalid fields and accepts valid submissions', () => {

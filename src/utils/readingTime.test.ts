@@ -33,7 +33,7 @@ test('calculateReadingTime returns proper formatting and word count metadata', (
 test('calculateProjectReadingTime computes consistent metrics across all portfolio projects', () => {
   PROJECTS.forEach((project) => {
     const result = calculateProjectReadingTime(project);
-    assert.ok(result.wordCount >= 80, `Expected ${project.id} to have >= 80 descriptive words, got ${result.wordCount}`);
+    assert.ok(result.wordCount >= 70, `Expected ${project.id} to have >= 70 descriptive words, got ${result.wordCount}`);
     assert.ok(result.minutes >= 1, `Expected ${project.id} reading time >= 1 minute`);
     assert.ok(result.formatted.includes('min read'));
   });

@@ -124,373 +124,6 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
     ]
   },
   {
-    projectId: 'project-management-tool',
-    projectTitle: 'Project Management Tool',
-    tagline: 'Collaborative Agile Task & Sprint Orchestration Platform',
-    category: 'Full Stack',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
-    architecturePattern: 'Classic MERN (MongoDB, Express, React, Node.js) 3-Tier Architecture',
-    databaseEngine: 'MongoDB (NoSQL Document Database)',
-    communicationStyle: 'RESTful API / JSON Over HTTP',
-    tiers: {
-      frontend: {
-        id: 'tier-frontend',
-        name: 'Frontend',
-        title: 'Interactive Agile Kanban Board & Task Manager',
-        technologies: ['React 19', 'Tailwind CSS', 'Drag-and-Drop Handlers', 'Lucide Icons'],
-        keyComponents: [
-          'Multi-Column Kanban board (Backlog, Todo, In Progress, Done)',
-          'Task Creation & Editing Modal with priority flags',
-          'Sprint Burndown and Completion Progress Rings',
-          'Real-time filter controls (Priority, Assignee, Due Date)'
-        ],
-        description: 'Single page agile project manager giving development teams instantaneous drag-and-drop task movements and milestone metrics.',
-        protocolsOrFormats: ['React Component Tree', 'Async / Await REST', 'JSON Payloads'],
-        securityOrOptimization: 'Optimistic UI updates with rollback state recovery if the backend server returns an error.'
-      },
-      api: {
-        id: 'tier-api',
-        name: 'API Gateway',
-        title: 'Task Lifecycle & Sprint REST Gateway',
-        technologies: ['Express.js Routing', 'Body Parser', 'Route Error Middleware'],
-        keyComponents: [
-          'GET /api/tasks: Retrieve filtered task board for active sprint',
-          'POST /api/tasks: Create new prioritized task item',
-          'PATCH /api/tasks/:id: Move task column or update status',
-          'DELETE /api/tasks/:id: Safely archive or remove task item',
-          'Lifecycle Transition Middleware: Asserts valid state shifts'
-        ],
-        description: 'RESTful route collection validating object IDs, asserting status transitions, and handling standard HTTP status codes.',
-        protocolsOrFormats: ['RESTful HTTP Verbs (GET/POST/PATCH/DELETE)', 'JSON Format'],
-        securityOrOptimization: 'Strict validation against enum values preventing invalid Kanban column transitions.'
-      },
-      backend: {
-        id: 'tier-backend',
-        name: 'Backend',
-        title: 'Node.js Application Server & Sprint Aggregator',
-        technologies: ['Node.js Runtime', 'Express Controllers', 'Mongoose ODM Pipelines'],
-        keyComponents: [
-          'Task State Transition Controller',
-          'Sprint Completion Aggregation Calculator',
-          'Task Priority Sorter & Deadline Alerts',
-          'Audit Log Generator for sprint change history'
-        ],
-        description: 'Handles server-side business rules, atomic task updates, and automated recalculation of sprint velocity and burndown progress.',
-        protocolsOrFormats: ['Node.js Event Loop', 'Mongoose Schema Middlewares'],
-        securityOrOptimization: 'Atomic database mutations to avoid concurrency write conflicts between concurrent sprint members.'
-      },
-      database: {
-        id: 'tier-database',
-        name: 'Database',
-        title: 'MongoDB NoSQL Document Persistence',
-        technologies: ['MongoDB', 'Mongoose ODM', 'BSON Collections'],
-        keyComponents: [
-          'tasks Collection: (title, description, status, priority, sprintId, createdAt)',
-          'sprints Collection: (name, startDate, endDate, status, goal)',
-          'projects Collection: (projectName, members, repoUrl)',
-          'Compound Indexes on { sprintId: 1, status: 1 }'
-        ],
-        description: 'NoSQL document database providing dynamic schema flexibility for rich task descriptions, tag arrays, and sprint milestones.',
-        protocolsOrFormats: ['BSON Document Storage', 'Mongoose ObjectIDs', 'Aggregation Pipelines'],
-        securityOrOptimization: 'Targeted compound indexing ensuring instantaneous task board loading even with hundreds of backlog items.'
-      }
-    },
-    dataFlowSteps: [
-      {
-        step: 1,
-        source: 'Frontend (Kanban Board)',
-        target: 'API Gateway (Express)',
-        action: 'User drags task card from "In Progress" to "Done"; client optimistically updates UI and issues PATCH /api/tasks/:id',
-        payloadType: 'HTTP PATCH (JSON: { status: "Done", completedAt: ISOString })',
-        description: 'The React UI updates immediately for zero perceived lag while triggering the network mutation.'
-      },
-      {
-        step: 2,
-        source: 'API Gateway',
-        target: 'Backend (Task Controller)',
-        action: 'Express router catches request, verifies valid MongoDB ObjectId, and routes payload to task transition controller',
-        payloadType: 'Internal Controller Dispatch (Task ID + Status Payload)',
-        description: 'Validates that the target status is a recognized column and the task ID matches schema rules.'
-      },
-      {
-        step: 3,
-        source: 'Backend (Task Controller)',
-        target: 'Database (MongoDB)',
-        action: 'Executes findByIdAndUpdate with atomic $set operator and updates task completion timestamp',
-        payloadType: 'Mongoose findByIdAndUpdate Command',
-        description: 'Commits the change directly to the MongoDB tasks collection.'
-      },
-      {
-        step: 4,
-        source: 'Database (MongoDB)',
-        target: 'Backend (Task Controller)',
-        action: 'MongoDB acknowledges the write and returns the updated task document to the application runtime',
-        payloadType: 'BSON Document Acknowledgment',
-        description: 'Confirms that the document was successfully persisted on disk.'
-      },
-      {
-        step: 5,
-        source: 'Backend (Task Controller)',
-        target: 'API Gateway',
-        action: 'Runs aggregation pipeline calculating updated sprint completion percentage and bundles confirmation payload',
-        payloadType: 'Structured Response Object (Task + Sprint Metrics)',
-        description: 'Computes the ratio of done tasks versus total sprint tasks for live metric display.'
-      },
-      {
-        step: 6,
-        source: 'API Gateway',
-        target: 'Frontend (Kanban Board)',
-        action: 'Transmits HTTP 200 OK with confirmed task state & new sprint burndown metric; frontend solidifies state',
-        payloadType: 'HTTP 200 OK Response (JSON)',
-        description: 'The client verifies successful backend confirmation and updates the sprint progress percentage.'
-      }
-    ]
-  },
-  {
-    projectId: 'simple-ecommerce-store',
-    projectTitle: 'Simple E-commerce Store',
-    tagline: 'Full-Featured Digital Storefront with Authentication & Cart',
-    category: 'E-commerce',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
-    architecturePattern: 'Lightweight Client-Server Architecture with Embedded Relational Storage',
-    databaseEngine: 'SQLite3 (Embedded Relational Database)',
-    communicationStyle: 'RESTful API / JSON Over HTTP',
-    tiers: {
-      frontend: {
-        id: 'tier-frontend',
-        name: 'Frontend',
-        title: 'Vanilla JavaScript & CSS3 Storefront',
-        technologies: ['Vanilla ES6+ JavaScript', 'HTML5 Semantic Elements', 'CSS3 Grid & Flexbox'],
-        keyComponents: [
-          'Dynamic Product Catalogue Grid with instant search filter',
-          'Slide-over Shopping Cart Drawer with quantity steppers',
-          'Checkout Modal with client-side address & payment validation',
-          'User Authentication state pill and session tracker'
-        ],
-        description: 'High-speed, zero-dependency frontend written in pure modern JavaScript for lightning-fast initial load times.',
-        protocolsOrFormats: ['DOM Event Delegation', 'Window LocalStorage', 'Fetch API'],
-        securityOrOptimization: 'Debounced search input events, DOM fragment batching, and lightweight footprint (<25KB).'
-      },
-      api: {
-        id: 'tier-api',
-        name: 'API Gateway',
-        title: 'Catalogue & Transaction Routing Gateway',
-        technologies: ['Express.js Routing', 'Body Parser', 'Cookie Parser Middleware'],
-        keyComponents: [
-          'GET /api/products: Fetch categorized catalogue items',
-          'POST /api/auth/login: User session verification',
-          'POST /api/cart/validate: Real-time inventory check for cart items',
-          'POST /api/checkout: Transactional order placement endpoint'
-        ],
-        description: 'Express routing layer routing catalogue queries and authenticating checkout payloads against the database.',
-        protocolsOrFormats: ['HTTP REST Endpoints', 'Session Cookies', 'JSON Payloads'],
-        securityOrOptimization: 'HTTP-only cookie protection for sessions, idempotent transaction keys for order submissions.'
-      },
-      backend: {
-        id: 'tier-backend',
-        name: 'Backend',
-        title: 'Order Processing & Stock Control Engine',
-        technologies: ['Node.js Server', 'Express Application Controllers', 'SQL Statement Preparer'],
-        keyComponents: [
-          'Server-Side Price Verification Calculator (prevents client price tampering)',
-          'Stock Reservation & Inventory Decrementer',
-          'Order Number & Receipt Generator',
-          'User Session Verifier'
-        ],
-        description: 'Enforces essential e-commerce business integrity: never trusts client pricing, verifies item availability, and processes orders.',
-        protocolsOrFormats: ['Node.js Asynchronous Execution', 'SQL Transactions'],
-        securityOrOptimization: 'Atomic transactional SQL commits ensuring inventory is decremented only when the order insertion succeeds.'
-      },
-      database: {
-        id: 'tier-database',
-        name: 'Database',
-        title: 'SQLite Embedded Relational Database',
-        technologies: ['SQLite3 Database Engine', 'Parameterized SQL', 'Foreign Key Relations'],
-        keyComponents: [
-          'products Table: (id, name, category, price, stock, image_url)',
-          'users Table: (id, name, email, password_hash, created_at)',
-          'orders Table: (id, user_id, order_number, total_amount, status)',
-          'order_items Table: (id, order_id, product_id, quantity, unit_price)'
-        ],
-        description: 'Zero-configuration embedded relational SQL database maintaining clean transactional integrity and zero maintenance overhead.',
-        protocolsOrFormats: ['Relational Tables', 'Foreign Key Constraints', 'ACID SQL Transactions'],
-        securityOrOptimization: '100% Parameterized queries strictly preventing SQL Injection; ACID compliance for order processing.'
-      }
-    },
-    dataFlowSteps: [
-      {
-        step: 1,
-        source: 'Storefront Client',
-        target: 'API Gateway (Express)',
-        action: 'Customer reviews shopping cart and clicks "Place Order"; browser issues POST /api/checkout with item IDs & quantities',
-        payloadType: 'HTTP POST (JSON: { items: [{ id, qty }], shippingDetails })',
-        description: 'Customer initiates purchase; frontend validates postal and contact fields before sending payload.'
-      },
-      {
-        step: 2,
-        source: 'API Gateway',
-        target: 'Backend (Order Controller)',
-        action: 'Express routing parses payload, verifies session cookie, and routes to the order placement controller',
-        payloadType: 'Internal Controller Call (Validated Order Items)',
-        description: 'Checks that the user is logged in or guest session is valid, then forwards to the transactional processor.'
-      },
-      {
-        step: 3,
-        source: 'Backend (Order Controller)',
-        target: 'Database (SQLite3)',
-        action: 'Begins SQL transaction; queries SQLite products table to fetch server-authoritative prices and verify stock > qty',
-        payloadType: 'SQL Query: "BEGIN TRANSACTION; SELECT price, stock FROM products WHERE id IN (...)"',
-        description: 'Crucial security step ensuring customer cannot tamper with product prices in browser DevTools.'
-      },
-      {
-        step: 4,
-        source: 'Database (SQLite3)',
-        target: 'Backend (Order Controller)',
-        action: 'SQLite returns verified pricing and confirms inventory availability for all requested line items',
-        payloadType: 'SQL Recordset with True Pricing & Stock Counts',
-        description: 'Confirms that items are in stock and provides verified cost values for official subtotal calculation.'
-      },
-      {
-        step: 5,
-        source: 'Backend (Order Controller)',
-        target: 'Database (SQLite3)',
-        action: 'Computes total, inserts record into orders and order_items tables, decrements stock in products, and commits transaction',
-        payloadType: 'SQL Transaction: "INSERT INTO orders ...; UPDATE products SET stock = stock - qty ...; COMMIT;"',
-        description: 'Atomic write: if any product runs out of stock, the entire transaction rolls back cleanly.'
-      },
-      {
-        step: 6,
-        source: 'API Gateway',
-        target: 'Storefront Client',
-        action: 'Returns HTTP 201 Created with generated Order # and summary receipt; client clears cart and displays success modal',
-        payloadType: 'HTTP 201 Response (JSON: { orderId, orderNumber, total, items })',
-        description: 'Customer sees confirmation receipt, and cart counter resets to 0.'
-      }
-    ]
-  },
-  {
-    projectId: 'hrms-system',
-    projectTitle: 'Human Resource Management System',
-    tagline: 'Enterprise Employee Directory, Attendance & Hierarchy System',
-    category: 'Team Project',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
-    architecturePattern: 'Enterprise Multi-Tier Architecture with Role-Based Access Control (RBAC)',
-    databaseEngine: 'Enterprise Relational & Document Schema Store',
-    communicationStyle: 'RESTful API / Token Authorized',
-    tiers: {
-      frontend: {
-        id: 'tier-frontend',
-        name: 'Frontend',
-        title: 'Enterprise Management Portal & Hierarchy Visualizer',
-        technologies: ['React.js', 'Tailwind CSS', 'SVG Tree Visualizer', 'Lucide Icons'],
-        keyComponents: [
-          'Interactive Organizational Hierarchy Tree with expandable nodes',
-          'Employee Directory with role-filtered table view and search',
-          'Live Attendance Punch widget with real-time shift clock',
-          'Monthly Presence Doughnut & Attendance percentage cards'
-        ],
-        description: 'Comprehensive administrative dashboard designed for multi-tier enterprise personnel management, built as Co-Leader of a 5-member team.',
-        protocolsOrFormats: ['React State & Context', 'Token-authenticated Fetch API'],
-        securityOrOptimization: 'Role-based UI gating: hiding sensitive payroll/personnel management actions from standard employee roles.'
-      },
-      api: {
-        id: 'tier-api',
-        name: 'API Gateway',
-        title: 'RBAC Security Gateway & API Controller',
-        technologies: ['Express.js Routing', 'Role-Based Access Control (RBAC)', 'JWT Token Interceptor'],
-        keyComponents: [
-          'GET /api/employees: Role-restricted employee directory list',
-          'POST /api/attendance/punch: Shift clock-in/out timestamp recorder',
-          'GET /api/departments/tree: Recursive hierarchy graph endpoint',
-          'RBAC Authorization Middleware: Enforces Admin/HR/Staff privilege levels'
-        ],
-        description: 'Defensive API gateway validating cryptographic tokens and blocking unauthorized access to employee records.',
-        protocolsOrFormats: ['HTTP Authorization: Bearer <token>', 'REST Endpoints'],
-        securityOrOptimization: 'Strict RBAC guards rejecting vertical and horizontal privilege escalations with HTTP 403 Forbidden.'
-      },
-      backend: {
-        id: 'tier-backend',
-        name: 'Backend',
-        title: 'Workforce Operations & Hierarchy Aggregator Engine',
-        technologies: ['Node.js Runtime', 'Express Controller Layer', 'Recursive Tree Traversal Algorithm'],
-        keyComponents: [
-          'Attendance Shift Calculation Service: Computes total work duration',
-          'Recursive Hierarchy Tree Builder: Traverses employee manager relationships',
-          'Leave Request Approval Workflow Engine',
-          'Audit Log Manager for employee record modifications'
-        ],
-        description: 'Handles business policies, computes employee overtime/working hours, and transforms flat database records into nested hierarchy trees.',
-        protocolsOrFormats: ['Node.js Event-driven Processing', 'Recursive Algorithms'],
-        securityOrOptimization: 'Complete audit logging of any record changes or role promotions for enterprise compliance.'
-      },
-      database: {
-        id: 'tier-database',
-        name: 'Database',
-        title: 'Personnel & Attendance Enterprise Store',
-        technologies: ['Relational & Document Database', 'Timestamped Log Store', 'Encrypted PII Storage'],
-        keyComponents: [
-          'employees Collection/Table: (empId, name, role, departmentId, managerId, email)',
-          'attendance_logs Collection/Table: (id, empId, date, checkInTime, checkOutTime, status)',
-          'departments Collection/Table: (id, name, headEmployeeId, budgetCode)',
-          'leave_requests Collection/Table: (id, empId, startDate, endDate, status, approverId)'
-        ],
-        description: 'Stores enterprise personnel records, manager-subordinate relationship pointers, and timestamped attendance events.',
-        protocolsOrFormats: ['Relational Foreign Keys / Document References', 'ISO 8601 Timestamps'],
-        securityOrOptimization: 'Encrypted personal data fields and compound index on (employeeId, date) for instantaneous monthly report generation.'
-      }
-    },
-    dataFlowSteps: [
-      {
-        step: 1,
-        source: 'Employee Portal',
-        target: 'API Gateway',
-        action: 'Employee arrives at work and clicks "Punch In"; portal issues POST /api/attendance/punch with client timestamp & location tag',
-        payloadType: 'HTTP POST (Bearer Token + { timestamp: ISOString })',
-        description: 'Browser sends secure authenticated punch request.'
-      },
-      {
-        step: 2,
-        source: 'API Gateway',
-        target: 'Backend (Attendance Controller)',
-        action: 'RBAC middleware validates JWT signature, extracts employee ID & role, and forwards to attendance controller',
-        payloadType: 'Internal Controller Call (Authenticated Employee Context)',
-        description: 'Asserts employee token validity and verifies that user account is in active status.'
-      },
-      {
-        step: 3,
-        source: 'Backend (Attendance Controller)',
-        target: 'Database Layer',
-        action: 'Queries attendance logs for today to prevent duplicate punch-ins, then inserts new check-in timestamp record',
-        payloadType: 'Database Insert Query (empId, date, checkInTime, status: "Present")',
-        description: 'Records the official check-in time stamp into the attendance log store.'
-      },
-      {
-        step: 4,
-        source: 'Database Layer',
-        target: 'Backend (Attendance Controller)',
-        action: 'Database confirms write and returns active check-in record details and monthly attendance count',
-        payloadType: 'Persisted Recordset Confirmation',
-        description: 'Confirms that the shift punch event is stored on disk.'
-      },
-      {
-        step: 5,
-        source: 'Backend (Attendance Controller)',
-        target: 'API Gateway',
-        action: 'Aggregates department-wide presence ratios and builds response with active session status and shift timers',
-        payloadType: 'Attendance Status Object (JSON)',
-        description: 'Calculates whether the punch occurred on-time according to company shift schedules.'
-      },
-      {
-        step: 6,
-        source: 'API Gateway',
-        target: 'Employee Portal',
-        action: 'Transmits HTTP 200 OK; portal displays green "Checked In" status badge, running shift counter, and updated calendar',
-        payloadType: 'HTTP 200 OK Response ({ status: "Present", checkInTime, monthlyPercentage })',
-        description: 'The employee portal reflects the verified attendance state with visual confirmation.'
-      }
-    ]
-  },
-  {
     projectId: 'aethergrid',
     projectTitle: 'AETHERGRID',
     tagline: 'AI-Powered Planetary & Urban Environmental Intelligence Platform',
@@ -944,6 +577,222 @@ export const PROJECT_ARCHITECTURES: ProjectArchitecture[] = [
         payloadType: 'Synchronized Completion Summary',
         description: 'Closes the loop from quiz practice to verified credential.'
       }
+    ]
+  },
+  {
+    projectId: 'quantum-core-x',
+    projectTitle: 'QUANTUM CORE X',
+    tagline: 'Scientific Computing Workspace',
+    category: 'Tools',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/QUANTUM-CORE',
+    architecturePattern: 'Client-Side Scientific Workspace with Optional Express AI Backend',
+    databaseEngine: 'Firebase',
+    communicationStyle: 'RESTful API / JSON Over HTTP',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: 'React & TypeScript Computing Interface',
+        technologies: ['React', 'TypeScript', 'D3.js', 'Three.js'],
+        keyComponents: [
+          'Scientific calculations, unit conversion, and symbolic math controls',
+          '2D graphing canvas powered by D3.js',
+          '3D graphing and physics simulation views powered by Three.js'
+        ],
+        description: 'Interactive computing workspace combining math tooling and visual simulations.',
+        protocolsOrFormats: ['React State', 'SVG/WebGL Rendering'],
+        securityOrOptimization: 'Modular separation between expression evaluation and visualization rendering.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Express Service Layer',
+        technologies: ['Express', 'JSON REST'],
+        keyComponents: [
+          'Optional AI assistant endpoint routing',
+          'Input validation for assistant queries'
+        ],
+        description: 'Handles optional server-side requests for the computing workspace.',
+        protocolsOrFormats: ['HTTP/1.1 REST', 'JSON'],
+        securityOrOptimization: 'Typed request handling and graceful fallback when AI features are disabled.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'Optional AI Assistant & Workspace Handlers',
+        technologies: ['Node.js', 'Express'],
+        keyComponents: [
+          'Processes optional AI assistant requests',
+          'Returns structured computation guidance'
+        ],
+        description: 'Lightweight backend supporting optional assistant capabilities.',
+        protocolsOrFormats: ['JSON Responses'],
+        securityOrOptimization: 'Keeps core math and graphing responsive without mandatory backend round-trips.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Firebase Workspace Store',
+        technologies: ['Firebase'],
+        keyComponents: [
+          'Saved expressions and workspace states',
+          'User preferences and history'
+        ],
+        description: 'Persists workspace data when configured.',
+        protocolsOrFormats: ['Firestore Documents'],
+        securityOrOptimization: 'Scoped document reads and writes.'
+      }
+    },
+    dataFlowSteps: [
+      { step: 1, source: 'Frontend (Workspace UI)', target: 'Visualization Engine', action: 'User enters expression, conversion, or simulation parameters', payloadType: 'ComputeRequest', description: 'Captures structured mathematical or physical input.' },
+      { step: 2, source: 'Visualization Engine', target: 'Frontend (D3.js / Three.js)', action: 'Renders 2D plots, 3D graphs, or physics simulation frames', payloadType: 'Plot/Scene Data', description: 'Updates visual canvas immediately in browser.' },
+      { step: 3, source: 'Frontend', target: 'API Gateway (Express)', action: 'Dispatches optional AI assistant query when requested', payloadType: 'JSON POST', description: 'Only invokes backend when user opts into AI help.' },
+      { step: 4, source: 'Backend', target: 'Database (Firebase)', action: 'Saves workspace history and preferences', payloadType: 'Firestore Document', description: 'Persists reusable calculations.' },
+      { step: 5, source: 'Database', target: 'Frontend', action: 'Restores saved workspace states cleanly on return', payloadType: 'Synchronized State', description: 'Provides continuity across sessions.' }
+    ]
+  },
+  {
+    projectId: 'inkwave-nexus',
+    projectTitle: 'INKWAVE Nexus',
+    tagline: 'AI Social Publishing Platform',
+    category: 'AI & Web',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/INKWAVE-NEXUS',
+    architecturePattern: 'Four-Agent Task Orchestration & Dependency Graph Architecture',
+    databaseEngine: 'Browser / Workspace State',
+    communicationStyle: 'Typed Task Graph Dispatch',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: 'Social Publishing Studio & Graph Canvas',
+        technologies: ['TypeScript', 'Dependency Graph UI'],
+        keyComponents: [
+          'Social publishing composer and workflow controls',
+          'Four-agent task orchestration board',
+          'Interactive dependency graph view'
+        ],
+        description: 'Brings content drafting and multi-agent task coordination into one UI.',
+        protocolsOrFormats: ['Typed UI State', 'JSON Graphs'],
+        securityOrOptimization: 'Clear state separation between task graph nodes and editor content.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Workflow Command Dispatcher',
+        technologies: ['TypeScript Interfaces', 'Task Queue'],
+        keyComponents: [
+          'Validates task dependency links',
+          'Dispatches updates across the four agent slots'
+        ],
+        description: 'Coordinates task transitions without circular dependency deadlocks.',
+        protocolsOrFormats: ['Typed Command Payloads'],
+        securityOrOptimization: 'Deterministic node status validation.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'Four-Agent Orchestration Logic',
+        technologies: ['TypeScript Modules', 'Dependency Scheduler'],
+        keyComponents: [
+          'Tracks queued, running, and completed agent tasks',
+          'Evaluates prerequisite completion before advancing dependent nodes'
+        ],
+        description: 'Drives ordered execution across the four-agent workflow.',
+        protocolsOrFormats: ['AgentTaskNode Graph'],
+        securityOrOptimization: 'Explicit dependency gating prevents premature step execution.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Publishing Drafts & Graph State Store',
+        technologies: ['Structured JSON State'],
+        keyComponents: [
+          'Saved campaign task graphs',
+          'Content drafts and publishing states'
+        ],
+        description: 'Maintains synchronized task node statuses and publishing drafts.',
+        protocolsOrFormats: ['JSON Documents'],
+        securityOrOptimization: 'Normalized node IDs keep graph updates predictable.'
+      }
+    },
+    dataFlowSteps: [
+      { step: 1, source: 'Frontend (Studio)', target: 'API Gateway', action: 'Creator defines publishing brief and assigns tasks across 4 agent slots', payloadType: 'Task Graph Definition', description: 'Creates initial orchestration graph.' },
+      { step: 2, source: 'API Gateway', target: 'Backend (Scheduler)', action: 'Validates dependencies between task nodes', payloadType: 'Validated DAG', description: 'Ensures prerequisite ordering.' },
+      { step: 3, source: 'Backend (Scheduler)', target: 'Database (State Store)', action: 'Records node state transitions (queued, running, done)', payloadType: 'AgentTaskNode Update', description: 'Tracks progress transparently.' },
+      { step: 4, source: 'Database', target: 'Frontend (Graph View)', action: 'Updates visual dependency graph links and status indicators', payloadType: 'Graph Snapshot', description: 'Gives creators live clarity on workflow bottlenecks.' },
+      { step: 5, source: 'Backend', target: 'Frontend (Studio)', action: 'Surfaces completed drafts ready for publishing review', payloadType: 'Draft Output', description: 'Closes the end-to-end publishing cycle.' }
+    ]
+  },
+  {
+    projectId: 'developer-portfolio',
+    projectTitle: 'Developer Portfolio',
+    tagline: 'Personal Website',
+    category: 'Web',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/Shubham-Bansal--Portfolio',
+    architecturePattern: 'Component-Based TypeScript SPA with Synchronized Data & Live CV',
+    databaseEngine: 'Structured Baseline + Optional CMS',
+    communicationStyle: 'Static Assets & REST/Firestore Sync',
+    tiers: {
+      frontend: {
+        id: 'tier-frontend',
+        name: 'Frontend',
+        title: 'Interactive Portfolio Interface',
+        technologies: ['TypeScript', 'Responsive Layouts'],
+        keyComponents: [
+          'Project cards, dynamic filters, and dedicated case study routes',
+          'Experience, education, skills, achievements, and certifications views',
+          'Direct View CV and Download CV actions'
+        ],
+        description: 'Presents verified engineering work and official PDF resume across desktop and mobile.',
+        protocolsOrFormats: ['HTML5', 'CSS', 'WebP', 'PDF'],
+        securityOrOptimization: 'Lazy-loaded routes, responsive WebP screenshots, and accessible controls.'
+      },
+      api: {
+        id: 'tier-api',
+        name: 'API Gateway',
+        title: 'Express Server & SEO Route Layer',
+        technologies: ['TypeScript Server', 'Route SEO'],
+        keyComponents: [
+          'Serves sitemap.xml and dynamic per-route metadata',
+          'Serves static public assets including Shubham_Bansal_Resume.pdf'
+        ],
+        description: 'Handles SSR metadata injection, static assets, and API routes.',
+        protocolsOrFormats: ['HTTP/HTTPS', 'JSON', 'XML', 'PDF'],
+        securityOrOptimization: 'Escaped meta tags and validated external links.'
+      },
+      backend: {
+        id: 'tier-backend',
+        name: 'Backend',
+        title: 'Portfolio Sync & Validation Utilities',
+        technologies: ['TypeScript Services', 'GitHub Sync'],
+        keyComponents: [
+          'Synchronizes verified public GitHub repository metadata',
+          'Enforces permanent suppression guards for removed projects'
+        ],
+        description: 'Keeps portfolio records consistent across views and sync runs.',
+        protocolsOrFormats: ['GitHub REST API', 'JSON'],
+        securityOrOptimization: 'Rate-limit safe caching and strict URL sanitization.'
+      },
+      database: {
+        id: 'tier-database',
+        name: 'Database',
+        title: 'Structured Portfolio Store & Static PDF',
+        technologies: ['Baseline TS Store', 'Firestore CMS'],
+        keyComponents: [
+          'Authoritative project, experience, education, and credential records',
+          'Official PDF resume served at /Shubham_Bansal_Resume.pdf'
+        ],
+        description: 'Single source of truth powering every section of the site.',
+        protocolsOrFormats: ['TypeScript Objects', 'Firestore Documents', 'PDF'],
+        securityOrOptimization: 'Owner-only Firestore security rules and automated unit tests.'
+      }
+    },
+    dataFlowSteps: [
+      { step: 1, source: 'Database (Baseline / CMS)', target: 'Backend (Sync Layer)', action: 'Loads verified profile, projects, skills, experience, and credentials', payloadType: 'PortfolioLiveData', description: 'Establishes consistent initial render state.' },
+      { step: 2, source: 'Backend', target: 'API Gateway', action: 'Injects route-specific SEO tags and sitemap entries', payloadType: 'HTML / XML', description: 'Supports clean sharing for case study URLs.' },
+      { step: 3, source: 'API Gateway', target: 'Frontend', action: 'Delivers application bundle and static CV PDF', payloadType: 'JS / WebP / PDF', description: 'Renders responsive portfolio immediately.' },
+      { step: 4, source: 'Frontend', target: 'User', action: 'Enables filtering, case study reading, View CV, and Download CV', payloadType: 'Interactive UI', description: 'Supports recruiters on desktop and mobile.' },
+      { step: 5, source: 'User', target: 'Frontend', action: 'Opens live demos, GitHub repositories, or official resume PDF', payloadType: 'Verified Links', description: 'Every action points to real verified targets.' }
     ]
   }
 ];

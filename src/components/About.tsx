@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { Terminal, Brain, Compass, Cpu, CheckCircle2 } from 'lucide-react';
+import { Terminal, Brain, Compass, Cpu, CheckCircle2, FileDown, ExternalLink } from 'lucide-react';
 import { useCmsPortfolio } from '../context/CmsContext';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
 import { TiltGlowCard } from './ui/TiltGlowCard';
@@ -27,8 +27,8 @@ const ABOUT_PILLARS = [
   },
   {
     icon: Compass,
-    title: 'Collaborative Leadership',
-    description: 'Demonstrated experience as Co-Leader in 5-member team engineering projects, campus ambassadorship, and active peer development.'
+    title: 'Leadership & Community',
+    description: 'Google Student Ambassador 2026 (India), MyGov India Campus Ambassador, and participant at Hacktoberfest 2026 Hack Day.'
   }
 ];
 
@@ -125,6 +125,32 @@ export const About: React.FC = () => {
                 ))}
               </ul>
             </div>
+
+            {portfolio.profile.resumeVisible !== false && (
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800/70 flex flex-wrap items-center gap-2.5">
+                <a
+                  href={portfolio.profile.resumeUrl || '/Shubham_Bansal_Resume.pdf'}
+                  download={portfolio.profile.resumeFilename || 'Shubham_Bansal_Resume.pdf'}
+                  data-testid="about-download-cv"
+                  aria-label="Download CV as PDF"
+                  className="theme-btn-primary px-4 py-2 text-xs font-semibold rounded-lg gap-1.5"
+                >
+                  <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Download CV</span>
+                </a>
+                <a
+                  href={portfolio.profile.resumeUrl || '/Shubham_Bansal_Resume.pdf'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="about-view-cv"
+                  aria-label="View CV PDF in a new tab"
+                  className="theme-btn-secondary px-4 py-2 text-xs font-semibold rounded-lg gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>View CV</span>
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Right Column: 4 Strategic Focus Pillars (col-span-6) */}
@@ -139,7 +165,7 @@ export const About: React.FC = () => {
                     className="h-full p-6 rounded-xl theme-card-surface flex flex-col justify-between"
                   >
                   <div className="space-y-3">
-                    <div className="w-10 h-10 rounded-xl border theme-accent-soft flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-lg border theme-accent-soft flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </div>
                     <h3 className="text-base font-semibold text-slate-900 dark:text-white">

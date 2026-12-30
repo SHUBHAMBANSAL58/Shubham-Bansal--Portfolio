@@ -319,7 +319,7 @@ export const AdminContentPanels: React.FC<AdminContentPanelsProps> = ({
       title: '',
       tagline: '',
       description: '',
-      image: '/assets/images/project_skillsync_ai_1793725440448.jpg',
+      image: '',
       githubUrl: 'https://github.com/SHUBHAMBANSAL58',
       technologies: ['React.js', 'TypeScript', 'Node.js'],
       primaryTechnologies: ['React', 'Node.js'],

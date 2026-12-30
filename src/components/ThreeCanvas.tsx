@@ -273,6 +273,41 @@ const BACKDROP_FRAGMENT_SHADER = `
   }
 `;
 
+// Lightweight atmospheric fluid backdrop for weak, mobile, and software-GL devices
+const BACKDROP_FRAGMENT_SHADER_LITE = `
+  uniform float uTime;
+  uniform vec2 uPointer;
+  uniform vec2 uResolution;
+  uniform vec3 uPrimaryColor;
+  uniform vec3 uSecondaryColor;
+  uniform vec3 uAccentColor;
+  uniform float uFluidStrength;
+  uniform float uWarpScale;
+  uniform float uDarkMode;
+  varying vec2 vUv;
+
+  void main() {
+    float aspect = uResolution.x / max(uResolution.y, 1.0);
+    vec2 p = (vUv - 0.5) * vec2(aspect, 1.0) * (uWarpScale * 0.85);
+    p += uPointer * 0.1;
+
+    float t = uTime * 0.24;
+    float waveA = sin(p.x * 1.6 + t) * cos(p.y * 1.3 - t * 0.7);
+    float waveB = sin((p.x - p.y) * 1.15 - t * 0.55);
+    float field = 0.5 + 0.28 * waveA + 0.22 * waveB;
+
+    float vignette = 1.0 - smoothstep(0.28, 1.18, length((vUv - vec2(0.58, 0.46)) * vec2(1.15, 1.35)));
+    float ribbon = smoothstep(0.22, 0.86, field);
+
+    vec3 col = mix(uPrimaryColor, uSecondaryColor, smoothstep(0.2, 0.8, 0.5 + 0.5 * waveA));
+    col = mix(col, uAccentColor, smoothstep(0.35, 0.92, 0.5 + 0.5 * waveB) * 0.5);
+
+    float baseAlpha = mix(0.08, 0.22, uDarkMode);
+    float alpha = clamp(ribbon * vignette * uFluidStrength * baseAlpha, 0.0, 0.28);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 
 export const ThreeCanvas: React.FC = () => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -362,7 +397,13 @@ export const ThreeCanvas: React.FC = () => {
 
     const gl = renderer.getContext();
     const isSoftwareGl = detectSoftwareWebGL(gl);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    const isWeakDevice =
+      isSoftwareGl ||
+      (typeof navigator !== 'undefined' &&
+        Boolean(navigator.hardwareConcurrency) &&
+        navigator.hardwareConcurrency <= 4) ||
+      width < 768;
+    renderer.setPixelRatio(isWeakDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -419,7 +460,7 @@ export const ThreeCanvas: React.FC = () => {
     const backdropMat = new THREE.ShaderMaterial({
       uniforms: backdropUniforms,
       vertexShader: BACKDROP_VERTEX_SHADER,
-      fragmentShader: BACKDROP_FRAGMENT_SHADER,
+      fragmentShader: isWeakDevice ? BACKDROP_FRAGMENT_SHADER_LITE : BACKDROP_FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
       blending: THREE.NormalBlending,
@@ -639,8 +680,8 @@ export const ThreeCanvas: React.FC = () => {
     const floorGrid = createFloorGridShader();
     scene.add(floorGrid.mesh);
 
-    // Constellation particle field (adaptive count scaled by Software GL & CMS particleIntensity)
-    const rawCount = isSoftwareGl || effectiveAnimationIntensity === 'minimal' ? 24 : 44;
+    // Constellation particle field (adaptive count scaled by Software GL, weak devices & CMS particleIntensity)
+    const rawCount = isWeakDevice || effectiveAnimationIntensity === 'minimal' ? 24 : 44;
     const particleCount =
       particleScale <= 0.02 ? 0 : Math.max(12, Math.round(rawCount * Math.max(0.25, particleScale)));
     const geometry = new THREE.BufferGeometry();
@@ -818,15 +859,18 @@ export const ThreeCanvas: React.FC = () => {
     let targetY = 0;
     let pointerEnergy = 0;
 
-    let cachedRect = host.getBoundingClientRect();
-    const updateCachedRect = () => {
-      cachedRect = host.getBoundingClientRect();
-    };
+    let cachedHostRect = host.getBoundingClientRect();
+    let hostRectDirty = false;
+    let resizeRaf = 0;
 
     const handlePointerMove = (e: MouseEvent) => {
-      if (document.hidden || cachedRect.width <= 0 || cachedRect.height <= 0) return;
-      const x = ((e.clientX - cachedRect.left) / cachedRect.width) * 2 - 1;
-      const y = -(((e.clientY - cachedRect.top) / cachedRect.height) * 2 - 1);
+      if (hostRectDirty) {
+        cachedHostRect = host.getBoundingClientRect();
+        hostRectDirty = false;
+      }
+      if (cachedHostRect.width <= 0 || cachedHostRect.height <= 0) return;
+      const x = ((e.clientX - cachedHostRect.left) / cachedHostRect.width) * 2 - 1;
+      const y = -(((e.clientY - cachedHostRect.top) / cachedHostRect.height) * 2 - 1);
       const nextTargetX = Math.max(-1, Math.min(1, x)) * 12;
       const nextTargetY = Math.max(-1, Math.min(1, y)) * 8;
       const delta = Math.hypot(nextTargetX - targetX, nextTargetY - targetY);
@@ -841,9 +885,10 @@ export const ThreeCanvas: React.FC = () => {
     window.addEventListener('mousemove', handlePointerMove, { passive: true });
     document.addEventListener('mouseleave', handlePointerLeave, { passive: true });
 
-    const handleResize = () => {
+    const runResize = () => {
+      resizeRaf = 0;
       if (!host || !renderer) return;
-      updateCachedRect();
+      cachedHostRect = host.getBoundingClientRect();
       const nextW = Math.max(320, host.clientWidth || window.innerWidth);
       const nextH = Math.max(320, host.clientHeight || 640);
       coreBase = getCoreBase(nextW);
@@ -857,6 +902,11 @@ export const ThreeCanvas: React.FC = () => {
       backdropUniforms.uResolution.value.set(nextW, nextH);
       renderer.setSize(nextW, nextH);
       renderer.render(scene, camera);
+    };
+    const handleResize = () => {
+      if (!resizeRaf) {
+        resizeRaf = requestAnimationFrame(runResize);
+      }
     };
     window.addEventListener('resize', handleResize, { passive: true });
 
@@ -875,9 +925,20 @@ export const ThreeCanvas: React.FC = () => {
     let smoothScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
     scrollYRef.current = smoothScrollY;
 
+    let isScrolling = false;
+    let scrollIdleTimer: number | null = null;
     const handleScroll = () => {
       scrollYRef.current = window.scrollY || 0;
-      updateCachedRect();
+      hostRectDirty = true;
+      isScrolling = true;
+      if (scrollIdleTimer !== null) {
+        window.clearTimeout(scrollIdleTimer);
+      }
+      scrollIdleTimer = window.setTimeout(() => {
+        scrollIdleTimer = null;
+        isScrolling = false;
+        resumeAnimationIfNeeded();
+      }, 120);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
 
@@ -948,29 +1009,15 @@ export const ThreeCanvas: React.FC = () => {
       });
     };
 
-    const stopAnimation = () => {
-      loopScheduled = false;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-      if (syncTimer !== null) {
-        window.clearTimeout(syncTimer);
-        syncTimer = null;
-      }
-    };
-
     const handleContextLost = (event: Event) => {
       event.preventDefault();
-      stopAnimation();
-      setWebglStatus('static');
+      loopScheduled = false;
+      if (rafId) cancelAnimationFrame(rafId);
     };
 
     const handleContextRestored = () => {
       if (!disposed) {
-        setWebglStatus('ready');
         renderer?.render(scene, camera);
-        resumeAnimationIfNeeded();
       }
     };
 
@@ -986,6 +1033,7 @@ export const ThreeCanvas: React.FC = () => {
     const stepFrame = () => {
       loopScheduled = false;
       if (disposed || !renderer || !isInView || !isTabVisible) return;
+      if (isScrolling && isWeakDevice) return;
 
       const darkActive = isDarkRef.current;
       const variantActive = themeVariantRef.current;
@@ -1103,7 +1151,7 @@ export const ThreeCanvas: React.FC = () => {
         }
         posAttr.needsUpdate = true;
         frameCounter += 1;
-        if (frameCounter % 2 === 0) {
+        if (!isScrolling && frameCounter % 2 === 0) {
           syncConnections();
         }
       }
@@ -1134,8 +1182,6 @@ export const ThreeCanvas: React.FC = () => {
               isInView = entry.isIntersecting;
               if (isInView) {
                 resumeAnimationIfNeeded();
-              } else {
-                stopAnimation();
               }
             },
             { threshold: 0.05 }
@@ -1149,8 +1195,6 @@ export const ThreeCanvas: React.FC = () => {
       isTabVisible = !document.hidden;
       if (isTabVisible) {
         resumeAnimationIfNeeded();
-      } else {
-        stopAnimation();
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -1166,7 +1210,9 @@ export const ThreeCanvas: React.FC = () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('nexus:section-change', handleSectionChange as EventListener);
       if (rafId) cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       if (syncTimer !== null) window.clearTimeout(syncTimer);
+      if (scrollIdleTimer !== null) window.clearTimeout(scrollIdleTimer);
       window.removeEventListener('mousemove', handlePointerMove);
       document.removeEventListener('mouseleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);

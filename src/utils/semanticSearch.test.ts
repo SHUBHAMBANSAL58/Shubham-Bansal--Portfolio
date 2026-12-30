@@ -52,4 +52,45 @@ describe('semanticSearch', () => {
   it('returns empty array when no project matches an unrelated query', () => {
     assert.deepEqual(semanticRankProjects(SAMPLE_PROJECTS, 'quantum astrophysics telescope'), []);
   });
+
+  it('prevents false positives on multi-token queries missing qualifiers', () => {
+    const activeSample: CmsProject[] = [
+      {
+        id: 'tracenest',
+        title: 'TRACENEST',
+        tagline: 'AI product safety and recall monitoring',
+        description: 'Tracks household inventory management and recall alerts.',
+        category: 'AI & Web',
+        technologies: ['TypeScript', 'React', 'Inventory Management'],
+        features: ['Recall monitoring'],
+        highlights: [],
+        image: '',
+        githubUrl: 'https://github.com/example/tracenest',
+        featured: true,
+        displayOrder: 1,
+        status: 'published',
+      } as unknown as CmsProject,
+      {
+        id: 'nexora-v3',
+        title: 'NEXORA V3',
+        tagline: 'Multi-vendor e-commerce marketplace',
+        description: 'AI concierge e-commerce platform with GST invoicing.',
+        category: 'E-commerce',
+        technologies: ['TypeScript', 'React', 'AI Concierge'],
+        features: ['Multi-vendor portals'],
+        highlights: [],
+        image: '',
+        githubUrl: 'https://github.com/example/nexora',
+        featured: true,
+        displayOrder: 2,
+        status: 'published',
+      } as unknown as CmsProject,
+    ];
+
+    assert.deepEqual(semanticRankProjects(activeSample, 'project management'), []);
+    assert.deepEqual(semanticRankProjects(activeSample, 'simple e-commerce'), []);
+    assert.deepEqual(semanticRankProjects(activeSample, 'hrms'), []);
+    assert.equal(semanticRankProjects(activeSample, 'e-commerce')[0]?.project.id, 'nexora-v3');
+    assert.equal(semanticRankProjects(activeSample, 'inventory management')[0]?.project.id, 'tracenest');
+  });
 });

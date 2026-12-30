@@ -49,3 +49,39 @@ export function extractLinkedInEmbedUrl(rawPostUrl: unknown): string | null {
   }
 }
 
+export function isProfileRootUrl(rawUrl: unknown): boolean {
+  const safe = sanitizeHttpUrl(rawUrl);
+  if (!safe) return true;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (host === 'github.com') {
+      return parts.length < 2;
+    }
+    if (host === 'linkedin.com') {
+      return parts.length === 0 || parts[0] === 'in';
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+export function isRealRepoUrl(rawUrl: unknown): boolean {
+  const safe = sanitizeHttpUrl(rawUrl);
+  if (!safe) return false;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'github.com') {
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      return parts.length >= 2;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+

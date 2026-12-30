@@ -61,7 +61,7 @@ export function getCompanionWhisper(sectionId: string): string {
     case 'skills':
       return 'Skills — switch to 3D Constellation to explore stack links.';
     case 'experience':
-      return 'Experience — verified internships at CodSoft, CodeAlpha & Thiranex.';
+      return 'Experience — Codec Technologies India, CodSoft, InternNova & Campus Ambassadors.';
     case 'github':
       return 'GitHub — live public repository metrics for @SHUBHAMBANSAL58.';
     case 'contact':
@@ -69,7 +69,7 @@ export function getCompanionWhisper(sectionId: string): string {
     case 'about':
       return 'About — B.Tech CSE student at IMS Engineering College (AKTU).';
     case 'certificates':
-      return 'Certifications — IBM SkillsBuild, Google Skills & more.';
+      return 'Certifications — Google, MongoDB, IBM SkillsBuild, Cisco, Infosys & more.';
     default:
       return 'Tip — press Cmd+K to jump anywhere or toggle 3D Core in the hero.';
   }
@@ -91,10 +91,6 @@ export function resolveCompanionPalette(themeVariant: string): {
   glow: string;
 } {
   switch (themeVariant) {
-    case 'signal':
-      return { shell: '#0e1116', edge: '#ff5b2e', core: '#7cf4d2', glow: 'rgba(255, 91, 46, 0.24)' };
-    case 'paper':
-      return { shell: '#fffdf8', edge: '#b93814', core: '#0e6b56', glow: 'rgba(185, 56, 20, 0.16)' };
     case 'aurora':
       return { shell: '#0b2523', edge: '#2dd4bf', core: '#5eead4', glow: 'rgba(45, 212, 191, 0.34)' };
     case 'cosmic-blue':

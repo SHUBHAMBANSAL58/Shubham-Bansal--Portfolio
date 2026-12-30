@@ -5,12 +5,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useCmsPortfolio } from '../context/CmsContext';
 import {
   computeNormalizedVelocity,
-  computeVelocityChromaticPx,
   computeVelocitySkewDeg,
   shouldEnableSmoothScroll,
   writeLiveScrollVelocity,
 } from '../utils/scrollPhysics';
-import { detectLowPowerDevice } from '../utils/lowPower';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -30,12 +28,28 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-    const root = document.documentElement;
+    let cachedSkewNodes: HTMLElement[] = [];
+    let lastNodeScanAt = 0;
+    let lastSkewDeg = 0;
+    const applySkewToCards = (skewDeg: number, forceReset = false) => {
+      const now = performance.now();
+      if (forceReset || cachedSkewNodes.length === 0 || now - lastNodeScanAt > 1500) {
+        cachedSkewNodes = Array.from(document.querySelectorAll<HTMLElement>('.nexus-velocity-card'));
+        lastNodeScanAt = now;
+      }
+      if (!forceReset && Math.abs(skewDeg - lastSkewDeg) < 0.05 && skewDeg !== 0) {
+        return;
+      }
+      lastSkewDeg = skewDeg;
+      const val = `${skewDeg}deg`;
+      for (let i = 0; i < cachedSkewNodes.length; i++) {
+        cachedSkewNodes[i].style.setProperty('--scroll-skew-deg', val);
+      }
+    };
+
     const resetVelocityVars = () => {
       writeLiveScrollVelocity(0);
-      root.style.setProperty('--scroll-velocity', '0');
-      root.style.setProperty('--scroll-skew-deg', '0deg');
-      root.style.setProperty('--scroll-chroma-px', '0px');
+      applySkewToCards(0, true);
     };
 
     const mqlReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -44,15 +58,13 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       Boolean(mqlCoarse?.matches) ||
       (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && !window.matchMedia?.('(pointer: fine)').matches);
 
-    const enabled =
-      !detectLowPowerDevice() &&
-      shouldEnableSmoothScroll({
-        reducedMotion: Boolean(mqlReduced?.matches),
-        isTouchDevice: hasTouch,
-        animationIntensity: effectiveAnimationIntensity,
-        highContrastMode: Boolean(effectiveDesignSettings.highContrastMode),
-        scrollEffectsEnabled: effectiveDesignSettings.effectiveEnableScrollEffects,
-      });
+    const enabled = shouldEnableSmoothScroll({
+      reducedMotion: Boolean(mqlReduced?.matches),
+      isTouchDevice: hasTouch,
+      animationIntensity: effectiveAnimationIntensity,
+      highContrastMode: Boolean(effectiveDesignSettings.highContrastMode),
+      scrollEffectsEnabled: effectiveDesignSettings.effectiveEnableScrollEffects,
+    });
 
     if (!enabled) {
       resetVelocityVars();
@@ -61,6 +73,12 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       return () => {
         resetVelocityVars();
       };
+    }
+
+    const root = document.documentElement;
+    const hadScrollSmooth = root.classList.contains('scroll-smooth');
+    if (hadScrollSmooth) {
+      root.classList.remove('scroll-smooth');
     }
 
     const lenis = new Lenis({
@@ -110,13 +128,8 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       scheduleIdleDecay();
     });
 
-    let scrollLocked = false;
     const tick = (time: number) => {
-      if (document.hidden || scrollLocked) return;
       lenis.raf(time * 1000);
-
-      // Skip decay math completely when idle
-      if (latestRawVelocity === 0 && smoothedVelocity === 0) return;
 
       // Decay toward live velocity cleanly with zero React state updates
       smoothedVelocity += (latestRawVelocity - smoothedVelocity) * 0.16;
@@ -126,26 +139,23 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       }
 
       const norm = computeNormalizedVelocity(smoothedVelocity);
-      if (Math.abs(norm - lastNormalized) > 0.004 || (norm === 0 && lastNormalized !== 0)) {
+      if (Math.abs(norm - lastNormalized) > 0.01 || (norm === 0 && lastNormalized !== 0)) {
         lastNormalized = norm;
-        const skewDeg = computeVelocitySkewDeg(smoothedVelocity, 0.95);
-        const chromaPx = computeVelocityChromaticPx(smoothedVelocity, 1.3);
+        const skewDeg = norm === 0 ? 0 : computeVelocitySkewDeg(smoothedVelocity, 0.95);
         writeLiveScrollVelocity(norm);
-        root.style.setProperty('--scroll-velocity', norm.toFixed(4));
-        root.style.setProperty('--scroll-skew-deg', `${skewDeg}deg`);
-        root.style.setProperty('--scroll-chroma-px', `${chromaPx}px`);
+        applySkewToCards(skewDeg);
       }
     };
 
     gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    gsap.ticker.lagSmoothing(500, 33);
 
     // Pause Lenis automatically whenever any modal locks document.body.style.overflow
     const syncBodyScrollLock = () => {
-      scrollLocked =
+      const overflowLocked =
         document.body.style.overflow === 'hidden' ||
         document.documentElement.style.overflow === 'hidden';
-      if (scrollLocked) {
+      if (overflowLocked) {
         lenis.stop();
         resetVelocityVars();
       } else {
@@ -175,9 +185,16 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
     };
     document.addEventListener('click', handleAnchorClick);
 
+    let resizeTimer: number | null = null;
     const handleResize = () => {
-      lenis.resize();
-      ScrollTrigger.refresh();
+      if (resizeTimer !== null) {
+        window.clearTimeout(resizeTimer);
+      }
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = null;
+        lenis.resize();
+        ScrollTrigger.refresh();
+      }, 150);
     };
     window.addEventListener('resize', handleResize, { passive: true });
 
@@ -186,6 +203,9 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
 
     return () => {
       window.clearTimeout(refreshTimer);
+      if (resizeTimer !== null) {
+        window.clearTimeout(resizeTimer);
+      }
       if (idleTimer !== null) {
         window.clearTimeout(idleTimer);
       }
@@ -195,6 +215,9 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
+      if (hadScrollSmooth) {
+        root.classList.add('scroll-smooth');
+      }
       resetVelocityVars();
     };
   }, [

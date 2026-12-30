@@ -3,63 +3,64 @@ import { Project, Experience, Certification, SkillCategory, EducationItem, Journ
 export const PERSONAL_INFO = {
   name: 'Shubham Bansal',
   tagline: 'Build. Innovate. Engineer the Future.',
-  role: 'Aspiring Full Stack Developer & AI Enthusiast',
-  bio: 'I build modern web applications, explore AI-powered technologies, and transform ideas into practical digital experiences. Currently pursuing Computer Science Engineering and continuously improving my development and problem-solving skills.',
+  role: 'Aspiring Software Developer | Full-Stack Development | Applied AI',
+  bio: 'Computer Science undergraduate at IMS Engineering College (2025–2029) and Web Developer Intern at Codec Technologies India, with prior internship experience at CodSoft and InternNova. Builds full-stack applications and AI-enabled products using React, TypeScript, Node.js, Express, Firebase and Gemini API. Seeking software development and full-stack internship opportunities.',
   aboutDetailed: [
-    'I am a second-year Computer Science Engineering student at IMS Engineering College, deeply passionate about Full Stack Development, software engineering, and Artificial Intelligence.',
-    'I enjoy building practical projects, learning modern technologies, and understanding how frontend and backend systems work together in seamless unison.',
-    'I am continuously developing my programming, problem-solving, and technical skills to prepare for professional software development opportunities.'
+    'Computer Science undergraduate at IMS Engineering College, Ghaziabad (AKTU, 2025–2029) and Winter Intern (Web Developer) at Codec Technologies India, with prior web development internships at CodSoft and InternNova.',
+    'I build full-stack web applications and AI-enabled products using React, TypeScript, Node.js, Express, Firebase, and the Google Gemini API — turning real workflows into clean, reliable interfaces.',
+    'Currently seeking software development and full-stack internship opportunities while practising Data Structures & Algorithms on LeetCode (shubhambansal58).'
   ],
   location: 'Ghaziabad, Uttar Pradesh, India',
   email: 'bansalshubham182@gmail.com',
+  phone: '+91 8800659025',
   github: 'https://github.com/SHUBHAMBANSAL58',
   linkedin: 'https://www.linkedin.com/in/shubham-bansal-600099424',
+  leetcode: 'https://leetcode.com/u/shubhambansal58/',
   googleSkills: 'https://www.skills.google/public_profiles/ce4bcd61-6585-4179-bb76-dc4781eb64fc',
   heroImage: '/assets/aistudio/293931133_96f63d69.jpg',
   stats: [
     { label: 'Featured Case Studies', value: '8' },
     { label: 'Public GitHub Repos', value: '10' },
-    { label: 'Internships & Roles', value: '4' },
-    { label: 'Listed Certifications', value: '5' }
+    { label: 'Internships & Roles', value: '5' },
+    { label: 'Listed Certifications', value: '10' }
   ]
 };
 
 export const PROJECTS: Project[] = [
   {
     id: 'skillsync-ai',
-    title: 'SkillSync AI',
-    tagline: 'AI-Powered Career & Skill Development Intelligence Platform',
-    description: 'An AI-focused career and skill development platform designed to help users explore career opportunities, analyze personal skill readiness, and chart structured learning paths with intelligent recommendations.',
+    title: 'SkillSync AI 4.0',
+    tagline: 'AI Career Intelligence Platform',
+    description: 'Resume/ATS analysis, job matching, skill-gap insights, learning roadmaps, interview practice and progress analytics.',
     image: '/assets/images/project_skillsync_ai_1793725440448.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/SKILLSYNC-AI',
     liveUrl: 'https://skillsync-ai-eight-beta.vercel.app',
-    technologies: ['React 19', 'TypeScript', 'Gemini API', 'Firebase', 'Recharts', 'Three.js', 'Node.js', 'Express.js', 'Tailwind CSS', 'REST API'],
-    primaryTechnologies: ['TypeScript', 'React', 'Firebase'],
+    technologies: ['React 19', 'TypeScript', 'Firebase', 'Gemini API', 'Three.js', 'Recharts'],
+    primaryTechnologies: ['React 19', 'TypeScript', 'Gemini API'],
     category: 'AI & Web',
     projectTypes: ['AI/ML', 'Web'],
-    dateCompleted: 'Feb 2026',
-    timeline: 'Jan 2026 – Feb 2026',
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
     features: [
-      'Interactive AI career roadmap with step-by-step milestone progression',
-      'Intelligent skill gap analysis mapping user proficiencies against industry benchmarks',
-      'Dynamic learning recommendations powered by modern AI evaluation workflows',
-      'Modern dark dashboard UI with responsive graph visualizations'
+      'Resume and ATS compatibility analysis with actionable feedback',
+      'Job matching and skill-gap insights mapped against target roles',
+      'Structured learning roadmaps with interactive progress analytics',
+      'Interview practice workflows built with React 19, Firebase, Gemini API, Three.js, and Recharts'
     ],
-    highlights: ['AI Roadmap Generator', 'Skill Gap Analyzer', 'Intelligent Recommendations'],
+    highlights: ['ATS Analysis', 'Skill-Gap Insights', 'Learning Roadmaps'],
     caseStudy: {
-      overview: 'SkillSync AI is an intelligent career acceleration platform bridging the divide between academic curricula and actual tech hiring benchmarks.',
+      overview: 'SkillSync AI 4.0 is an AI career intelligence platform covering resume/ATS analysis, job matching, skill-gap insights, learning roadmaps, interview practice, and progress analytics.',
       problem: 'Students and self-taught developers often struggle to identify exact skill gaps and build relevant portfolio artifacts aligned with real market roles.',
-      role: 'Full Stack Developer & System Designer — Designed user flow, REST API endpoints, AI matching schemas, and responsive UI components.',
+      role: 'Full Stack Developer & System Designer — Built the React 19 + TypeScript interface, Firebase persistence, Gemini API workflows, Recharts analytics, and Three.js visuals.',
       architecture: [
-        { layer: 'Presentation Layer', component: 'React 19 + Tailwind CSS', description: 'Interactive roadmap canvas, responsive dashboards, and stateful skill nodes' },
-        { layer: 'API Gateway & Controllers', component: 'Node.js + Express.js', description: 'RESTful route handlers, data validation middleware, and auth session tokens' },
-        { layer: 'AI Intelligence Engine', component: 'Intelligent Career Evaluator', description: 'Processes user skill vectors and computes gap scores against target role profiles' },
-        { layer: 'Persistence Layer', component: 'Structured Data Storage', description: 'User career states, roadmaps, milestone completions, and learning resources' }
+        { layer: 'Presentation Layer', component: 'React 19 + TypeScript + Three.js', description: 'Interactive career intelligence UI, Recharts analytics, and responsive roadmap views' },
+        { layer: 'AI Intelligence Engine', component: 'Google Gemini API', description: 'Powers resume/ATS analysis, job matching, skill-gap insights, and interview practice' },
+        { layer: 'Persistence Layer', component: 'Firebase', description: 'Stores user career progress, roadmaps, and analytics states' }
       ],
       challenges: [
         {
           challenge: 'Visualizing non-linear career roadmaps without rendering performance bottlenecks.',
-          solution: 'Implemented modular node component memoization and lightweight CSS graph layouts rather than heavy external canvas libraries.'
+          solution: 'Implemented modular component memoization and lightweight graph layouts alongside Recharts.'
         },
         {
           challenge: 'Normalizing diverse tech roles and varying skill terminology.',
@@ -68,31 +69,10 @@ export const PROJECTS: Project[] = [
       ],
       futureImprovements: [
         'Automated GitHub commit parsing to dynamically score developer language proficiencies',
-        'Interactive AI mock interview simulator with tailored feedback loops',
         'Exportable career readiness dossiers for recruiters'
       ]
     },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Frontend UI', percentage: 45, color: 'bg-indigo-500', detail: 'React 19, Tailwind CSS, Dynamic Roadmap Canvas' },
-        { label: 'AI Engine', percentage: 30, color: 'bg-purple-500', detail: 'Career Vector & Gap Evaluation Engine' },
-        { label: 'API Gateway', percentage: 15, color: 'bg-cyan-500', detail: 'Express.js Route Handlers & Auth Middleware' },
-        { label: 'Data Store', percentage: 10, color: 'bg-emerald-500', detail: 'User Profiles, Taxonomy & Milestones' }
-      ],
-      architecturePattern: 'Client-Centric SPA + AI Intelligence Service',
-      apiSurface: 'Career Roadmap & Skill Gap Flows',
-      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
-      runtimeTier: 'AI-Augmented'
-    },
     previewSnippets: [
-      {
-        id: 'overview-shot',
-        title: 'Full Interface Overview',
-        subtitle: 'Responsive AI Career Dashboard with Dark Mode',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_skillsync_ai_1793725440448.jpg'
-      },
       {
         id: 'roadmap-engine',
         title: 'Skill Gap Evaluation Schema',
@@ -110,7 +90,7 @@ export async function evaluateSkillReadiness(req: EvaluationRequest) {
   const roleTaxonomy = await getCanonicalRoleProfile(req.targetRole);
   const matched = req.userSkills.filter(s => roleTaxonomy.required.includes(s));
   const missing = roleTaxonomy.required.filter(s => !req.userSkills.includes(s));
-  
+
   return {
     readinessScore: Math.round((matched.length / roleTaxonomy.required.length) * 100),
     immediateMilestones: missing.slice(0, 3),
@@ -120,458 +100,50 @@ export async function evaluateSkillReadiness(req: EvaluationRequest) {
       },
       {
         id: 'architecture-flow',
-        title: 'Decoupled Client & AI Service',
-        subtitle: 'React 19 SPA + Express REST Gateway Architecture',
+        title: 'Career Intelligence & AI Flow',
+        subtitle: 'React 19 + TypeScript + Firebase + Gemini API',
         type: 'architecture_diagram',
         badge: 'Architecture',
         codeLanguage: 'Layer Map',
-        codeSnippet: `[ Client: React 19 + Tailwind CSS ]
-            │ (REST JSON via Fetch)
-            ▼
-[ Gateway: Express.js Controller & Session Auth ]
-            │ (Taxonomy & Role Vectors)
-            ▼
-[ Engine: Skill Evaluation & Milestone Graph ]
-            │ (Persistent State)
-            ▼
-[ Storage: Structured Career Path Store ]`
-      }
-    ]
-  },
-  {
-    id: 'project-management-tool',
-    title: 'Project Management Tool',
-    tagline: 'Collaborative Agile Task & Sprint Orchestration Platform',
-    description: 'A full-stack project management web application developed during my CodeAlpha internship, empowering development teams to organize tasks, assign priorities, manage deadlines, and track sprint progression.',
-    image: '/assets/images/project_management_tool_1793725440680.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
-    technologies: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'REST APIs'],
-    primaryTechnologies: ['React', 'Node.js', 'MongoDB'],
-    category: 'Full Stack',
-    projectTypes: ['Tools', 'Web'],
-    dateCompleted: 'Nov 2025',
-    timeline: 'Oct 2025 – Nov 2025',
-    features: [
-      'Interactive Kanban board with real-time status columns (Backlog, To Do, In Progress, Done)',
-      'Granular task priority flags (High, Medium, Low) and deadline tracking',
-      'Milestone burndown visualization and sprint completion analytics',
-      'MongoDB schema modeling with secure RESTful backend endpoints'
-    ],
-    highlights: ['Kanban Task Board', 'Sprint Timeline Tracking', 'MongoDB CRUD API'],
-    caseStudy: {
-      overview: 'An agile task orchestration platform engineered to give engineering teams friction-free task management and milestone visibility.',
-      problem: 'Conventional enterprise tools often suffer from bloated configuration overhead, steep learning curves, and sluggish response times.',
-      role: 'Full Stack Development Intern at CodeAlpha — Designed database schemas, built CRUD endpoints, and implemented the dynamic React Kanban UI.',
-      architecture: [
-        { layer: 'Client Interface', component: 'React SPA + Modern CSS', description: 'Kanban columns, task creation modals, priority filters, and milestone progress rings' },
-        { layer: 'Backend Service', component: 'Node.js + Express REST API', description: 'Routes for task lifecycle transitions, sprint grouping, and priority filters' },
-        { layer: 'Database Layer', component: 'MongoDB + Mongoose ODM', description: 'Normalized schemas for Projects, Sprints, Tasks, and Activity logs' }
-      ],
-      challenges: [
-        {
-          challenge: 'Preventing state desynchronization when rapidly dragging or updating task statuses.',
-          solution: 'Applied optimistic UI state updates with rollback error handlers if server requests fail.'
-        },
-        {
-          challenge: 'Efficient sprint milestone progress calculations across nested subtasks.',
-          solution: 'Designed lean MongoDB aggregation pipelines to compute completion ratios server-side.'
-        }
-      ],
-      futureImprovements: [
-        'WebSocket real-time multi-client collaboration sync',
-        'Time tracking stopwatch with exportable sprint velocity timesheets'
-      ]
-    },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Client UI', percentage: 40, color: 'bg-indigo-500', detail: 'React Kanban Board, Sprint View, State Modals' },
-        { label: 'REST API', percentage: 35, color: 'bg-cyan-500', detail: 'Express CRUD Handlers, Filter Pipeline, Task Auth' },
-        { label: 'MongoDB', percentage: 25, color: 'bg-emerald-500', detail: 'Mongoose Schemas for Sprints, Tasks, Activity' }
-      ],
-      architecturePattern: 'MERN Layered Monolith',
-      apiSurface: 'Kanban, Sprint & Task CRUD Flows',
-      runtimeTier: 'Balanced Full-Stack'
-    },
-    previewSnippets: [
-      {
-        id: 'kanban-ui',
-        title: 'Agile Kanban Workspace',
-        subtitle: 'Interactive Multi-Column Task Board with Priority Flags',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_management_tool_1793725440680.jpg'
-      },
-      {
-        id: 'mongoose-schema',
-        title: 'Mongoose Task & Sprint Schema',
-        subtitle: 'Relational sprint grouping & status tracking schema',
-        type: 'code_snippet',
-        badge: 'Mongoose Model',
-        codeLanguage: 'JavaScript',
-        codeSnippet: `// Project Management Mongoose Model
-const TaskSchema = new mongoose.Schema({
-  title: { type: String, required: true },
-  priority: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH'], default: 'MEDIUM' },
-  status: { type: String, enum: ['BACKLOG', 'TODO', 'IN_PROGRESS', 'DONE'] },
-  sprintId: { type: mongoose.Schema.Types.ObjectId, ref: 'Sprint' },
-  assignee: { type: String },
-  dueDate: { type: Date }
-}, { timestamps: true });`
-      },
-      {
-        id: 'workflow-flow',
-        title: 'Sprint Lifecycle Pipeline',
-        subtitle: 'Optimistic State Transitions & Server Verification',
-        type: 'architecture_diagram',
-        badge: 'Pipeline',
-        codeLanguage: 'State Flow',
-        codeSnippet: `[ Backlog ] ──► [ To Do (Sprint Planned) ]
-                        │
-                        ▼
-               [ In Progress (Active) ]
-                        │
-                        ▼
-               [ Done (Verified Review) ]`
-      }
-    ]
-  },
-  {
-    id: 'simple-ecommerce-store',
-    title: 'Simple E-commerce Store',
-    tagline: 'Full-Featured Digital Storefront with Authentication & Cart',
-    description: 'A responsive full-stack e-commerce web platform created during my CodeAlpha internship, delivering a smooth shopping journey with fast search, category filtering, cart management, and order handling.',
-    image: '/assets/images/project_ecommerce_store_1793725441370.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
-    technologies: ['JavaScript', 'Node.js', 'Express.js', 'SQLite', 'HTML5', 'CSS3'],
-    primaryTechnologies: ['Node.js', 'SQLite', 'JavaScript'],
-    category: 'E-commerce',
-    projectTypes: ['Web'],
-    dateCompleted: 'Dec 2025',
-    timeline: 'Nov 2025 – Dec 2025',
-    features: [
-      'Dynamic product catalogue with search and category filtering',
-      'Interactive shopping cart drawer with quantity adjustments and checkout total calculations',
-      'User authentication and session state management',
-      'Lightweight SQLite database persistence for products, users, and orders'
-    ],
-    highlights: ['Product Browsing & Filter', 'Cart Drawer & Checkout', 'SQLite Database'],
-    caseStudy: {
-      overview: 'A high-performance modern tech gear storefront engineered to demonstrate clean full-stack fundamentals without heavy third-party framework overhead.',
-      problem: 'Building a reliable shopping cart, inventory sync, and auth workflow with zero bloat and lightweight embedded storage.',
-      role: 'Full Stack Development Intern at CodeAlpha — Implemented frontend client logic, cart persistence, Express routing, and SQLite tables.',
-      architecture: [
-        { layer: 'Frontend Storefront', component: 'Vanilla ES6+ JavaScript + HTML5/CSS3', description: 'Product grid, live category filtering, interactive modal drawer, quantity stepper' },
-        { layer: 'Server Controllers', component: 'Express.js Application Server', description: 'API endpoints for products, authentication, cart checkout, and inventory validation' },
-        { layer: 'Embedded Database', component: 'SQLite Relational Database', description: 'Zero-config embedded relational database storing products, users, and order records' }
-      ],
-      challenges: [
-        {
-          challenge: 'Maintaining consistent cart state across browser refreshes and page navigations.',
-          solution: 'Synchronized local storage with server session verification to prevent cart data loss.'
-        },
-        {
-          challenge: 'Preventing duplicate order submissions during checkout.',
-          solution: 'Implemented client-side submission locks alongside server idempotent transaction checks.'
-        }
-      ],
-      futureImprovements: [
-        'Stripe Checkout / Razorpay live payment gateway integration',
-        'PDF invoice generation and automated email order receipt dispatch'
-      ]
-    },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Vanilla Client', percentage: 35, color: 'bg-indigo-500', detail: 'Zero-Dependency ES6+ DOM & Cart Drawer' },
-        { label: 'Express Router', percentage: 35, color: 'bg-cyan-500', detail: 'Auth Session Tokens & Inventory Controllers' },
-        { label: 'SQLite DB', percentage: 30, color: 'bg-emerald-500', detail: 'Embedded ACID Transactions & Relational Tables' }
-      ],
-      architecturePattern: 'Zero-Overhead Micro-Fullstack',
-      apiSurface: 'Catalog, Cart & Order Flows',
-      runtimeTier: 'Lightweight'
-    },
-    previewSnippets: [
-      {
-        id: 'ecommerce-ui',
-        title: 'Modern Gear Storefront UI',
-        subtitle: 'Dynamic catalogue with real-time category filters and cart drawer',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_ecommerce_store_1793725441370.jpg'
-      },
-      {
-        id: 'cart-controller',
-        title: 'Express Cart & Session Controller',
-        subtitle: 'Idempotent order calculations and SQLite inventory verification',
-        type: 'code_snippet',
-        badge: 'Cart Controller',
-        codeLanguage: 'JavaScript',
-        codeSnippet: `// Cart Checkout & Order Processing
-app.post('/api/checkout', (req, res) => {
-  const { cartItems, userId } = req.body;
-  const db = new sqlite3.Database('./store.db');
-  
-  db.serialize(() => {
-    let grandTotal = 0;
-    cartItems.forEach(item => {
-      grandTotal += item.price * item.quantity;
-    });
-    // Atomic order insertion with SQLite
-    db.run(\`INSERT INTO orders (userId, total, status) VALUES (?, ?, 'CONFIRMED')\`,
-      [userId, grandTotal], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ success: true, orderId: this.lastID, total: grandTotal });
-      }
-    );
-  });
-});`
-      },
-      {
-        id: 'ecommerce-architecture',
-        title: 'Micro-Fullstack Flow',
-        subtitle: 'Client DOM to SQLite embedded transaction pipeline',
-        type: 'architecture_diagram',
-        badge: 'Data Pipeline',
-        codeLanguage: 'Store Flow',
-        codeSnippet: `[ Browser Client (Vanilla JS) ] ──► [ Express Router ]
-              │                               │
-              ▼                               ▼
-    [ Cart LocalStorage ]          [ SQLite DB (store.db) ]
-              │                               │
-              └─────────► Order Confirmed ◄───┘`
-      }
-    ]
-  },
-  {
-    id: 'hrms-system',
-    title: 'Human Resource Management System',
-    tagline: 'Enterprise Employee Directory, Attendance & Hierarchy System',
-    description: 'A collaborative enterprise system built as Co-Leader of a five-member engineering team. Designed to streamline staff records, automate attendance tracking, and provide clear departmental visibility.',
-    image: '/assets/images/project_hrms_system_1793725442160.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58',
-    technologies: ['Node.js', 'Express.js', 'React.js', 'MongoDB / SQL', 'REST APIs'],
-    primaryTechnologies: ['React', 'Node.js', 'MongoDB / SQL'],
-    category: 'Team Project',
-    projectTypes: ['Tools', 'Web'],
-    dateCompleted: 'Jan 2026',
-    timeline: 'Dec 2025 – Jan 2026',
-    features: [
-      'Comprehensive employee directory with role and department grouping',
-      'Attendance logging and monthly presence analytics dashboard',
-      'Organizational hierarchy tree showing reporting structures',
-      'Role-based permissions for management, HR personnel, and employees'
-    ],
-    highlights: ['5-Member Team Co-Leader', 'Attendance Analytics', 'Department Hierarchy'],
-    caseStudy: {
-      overview: 'An enterprise employee lifecycle and attendance management system designed for fast operations and transparent organizational structure.',
-      problem: 'Manual employee record-keeping leads to payroll discrepancies, fragmented attendance sheets, and unclear reporting lines.',
-      role: 'Engineering Co-Leader (5-Member Team) — Spearheaded Git collaboration workflow, backend architecture, and core attendance module implementation.',
-      architecture: [
-        { layer: 'Client Dashboard', component: 'React.js + Analytical Charts', description: 'Employee directories, department cards, presence doughnut charts, hierarchy tree' },
-        { layer: 'Backend Gateway', component: 'Express.js + RBAC Middleware', description: 'Role-based access control protecting employee PII and managerial approvals' },
-        { layer: 'Data Storage', component: 'Relational & NoSQL Database', description: 'Employee profiles, time logs, department nodes, leave requests' }
-      ],
-      challenges: [
-        {
-          challenge: 'Managing git branching, PR reviews, and merging across 5 team members without collisions.',
-          solution: 'Instituted a strict feature-branch workflow with required peer reviews before staging merges.'
-        },
-        {
-          challenge: 'Rendering flexible tree structures for multi-tiered organizational hierarchies.',
-          solution: 'Developed a recursive tree component with expandable department nodes and managerial links.'
-        }
-      ],
-      futureImprovements: [
-        'Biometric machine hardware API integration for automated check-in logging',
-        'Automated payroll salary slips generation with tax deductions'
-      ]
-    },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Admin React UI', percentage: 35, color: 'bg-indigo-500', detail: 'Hierarchy Tree, Presence Visualizers, Modals' },
-        { label: 'RBAC Gateway', percentage: 35, color: 'bg-cyan-500', detail: 'JWT Role Middleware, Auth Guard, Audit Log' },
-        { label: 'Data Layer', percentage: 30, color: 'bg-emerald-500', detail: 'Staff Records, Monthly Timecard Schemas' }
-      ],
-      architecturePattern: '3-Tier Enterprise RBAC System',
-      apiSurface: 'Directory, Attendance & Role Flows',
-      runtimeTier: 'Enterprise Scalable'
-    },
-    previewSnippets: [
-      {
-        id: 'hrms-ui',
-        title: 'Enterprise Staff Directory & Hierarchy',
-        subtitle: 'Departmental grouping, attendance analytics, and role visualizer',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_hrms_system_1793725442160.jpg'
-      },
-      {
-        id: 'rbac-middleware',
-        title: 'Role-Based Access Control Middleware',
-        subtitle: 'Enforces hierarchy clearance across HR, Managers, and Employees',
-        type: 'code_snippet',
-        badge: 'RBAC Guard',
-        codeLanguage: 'TypeScript',
-        codeSnippet: `// Middleware: Enterprise RBAC Authorization Guard
-export const authorizeRoles = (...allowedRoles: string[]) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const userRole = req.user?.role;
-    if (!userRole || !allowedRoles.includes(userRole)) {
-      return res.status(403).json({
-        error: 'Forbidden: Insufficient privileges for this employee resource'
-      });
-    }
-    next();
-  };
-};`
-      },
-      {
-        id: 'hrms-hierarchy',
-        title: 'Departmental Hierarchy Tree Flow',
-        subtitle: 'Recursive organizational reporting structure model',
-        type: 'architecture_diagram',
-        badge: 'Org Structure',
-        codeLanguage: 'Tree Flow',
-        codeSnippet: `[ Executive Leadership ]
-           │
-     ┌─────┴──────────────┐
-     ▼                    ▼
-[ HR Operations ]    [ Engineering Lead ]
-     │                    │
-     ▼              ┌─────┴──────────────┐
-[ Staff Records ]   ▼                    ▼
-             [ Frontend Eng ]    [ Backend Eng ]`
-      }
-    ]
-  },
-  {
-    id: 'aethergrid',
-    title: 'AETHERGRID',
-    tagline: 'AI-Powered Planetary & Urban Environmental Intelligence Platform',
-    description: 'AI-powered planetary and urban environmental intelligence platform combining live weather, air quality, 3D Earth visualization, explainable risk analytics, ML modeling, and grounded AI decision support.',
-    image: '/assets/images/project_aethergrid.jpg',
-    githubUrl: 'https://github.com/SHUBHAMBANSAL58/AETHERGRID',
-    liveUrl: 'https://aethergrid-rouge.vercel.app',
-    technologies: ['TypeScript', 'React', '3D Visualization', 'Live Weather API', 'Air Quality Analytics', 'ML Modeling', 'Grounded AI'],
-    primaryTechnologies: ['TypeScript', 'React', 'Grounded AI'],
-    category: 'AI & Web',
-    projectTypes: ['AI/ML', 'Web'],
-    dateCompleted: 'Dec 2026',
-    timeline: 'Updated Dec 2026',
-    features: [
-      'Live weather and air quality telemetry surfaces paired with urban environmental views',
-      'Interactive 3D Earth visualization for inspecting planetary and regional conditions',
-      'Explainable risk analytics and ML modeling views for environmental trend review',
-      'Grounded AI decision support translating live signals into actionable summaries'
-    ],
-    highlights: ['3D Earth Visualization', 'Live Weather & AQI', 'Grounded AI Analytics'],
-    caseStudy: {
-      overview: 'AETHERGRID brings live weather signals, air quality telemetry, and 3D planetary visualization into a single environmental intelligence interface backed by explainable risk analytics and grounded AI decision support.',
-      problem: 'Environmental datasets across weather, air quality, and regional risk are typically fragmented across separate tools, making rapid urban assessment and decision support difficult.',
-      role: 'Creator & Full Stack Developer — Built the TypeScript frontend, 3D Earth visualization flow, risk analytics surfaces, and Vercel deployment.',
-      architecture: [
-        { layer: 'Presentation & 3D Layer', component: 'TypeScript + 3D Earth Visualization', description: 'Interactive globe canvas and environmental intelligence dashboards deployed on Vercel' },
-        { layer: 'Telemetry & Environmental Signals', component: 'Live Weather & Air Quality Feeds', description: 'Structured ingestion of live atmospheric and urban air quality indicators' },
-        { layer: 'Intelligence & Risk Layer', component: 'Explainable Risk Analytics & ML Modeling', description: 'Structured risk scoring paired with grounded AI decision support outputs' }
-      ],
-      challenges: [
-        {
-          challenge: 'Keeping 3D planetary visualization responsive alongside live environmental overlays and risk summaries.',
-          solution: 'Separated 3D visual scene rendering from structured telemetry panels so indicators stay legible and interactive.'
-        },
-        {
-          challenge: 'Presenting risk modeling outputs in a form reviewers can interpret quickly.',
-          solution: 'Paired ML modeling outputs with explainable risk framing and grounded AI decision support.'
-        }
-      ],
-      futureImprovements: [
-        'Expand regional telemetry comparisons and exportable environmental risk snapshots',
-        'Add automated historical trend comparisons across tracked urban zones'
-      ]
-    },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Frontend & 3D UI', percentage: 45, color: 'bg-cyan-500', detail: 'TypeScript Interface & 3D Earth Visualization' },
-        { label: 'AI & ML Analytics', percentage: 30, color: 'bg-indigo-500', detail: 'Explainable Risk Analytics & Grounded AI Support' },
-        { label: 'Live Telemetry', percentage: 25, color: 'bg-emerald-500', detail: 'Live Weather & Air Quality Integration' }
-      ],
-      architecturePattern: 'Spatial Visualization + Grounded AI Platform',
-      apiSurface: 'Live Weather, AQI & AI Workflows',
-      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
-      latencyBenchmark: 'Last Pushed: 2026-12-19',
-      runtimeTier: 'AI-Augmented'
-    },
-    previewSnippets: [
-      {
-        id: 'aethergrid-overview',
-        title: 'Planetary Environmental Intelligence View',
-        subtitle: '3D Earth visualization paired with weather and air quality telemetry',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_aethergrid.jpg'
-      },
-      {
-        id: 'aethergrid-schema',
-        title: 'Environmental Signal Model (Conceptual)',
-        subtitle: 'Typed domain schema covering live weather, AQI, and risk output',
-        type: 'code_snippet',
-        badge: 'Domain Model',
-        codeLanguage: 'TypeScript',
-        codeSnippet: `// Conceptual environmental telemetry model for AETHERGRID
-export interface RegionRiskSnapshot {
-  region: string;
-  observedAt: string;
-  airQualityIndex: number;
-  riskSummary: string;
-  groundedRecommendations: string[];
-}`
-      },
-      {
-        id: 'aethergrid-architecture',
-        title: 'Environmental Telemetry & Decision Flow',
-        subtitle: 'High-level layer mapping verified from project scope',
-        type: 'architecture_diagram',
-        badge: 'Architecture',
-        codeLanguage: 'Layer Map',
-        codeSnippet: `[ Live Weather & Air Quality Signals ]
-                  │
-                  ▼
-[ Explainable Risk Analytics & ML Modeling ]
-                  │
-       ┌──────────┴──────────┐
-       ▼                     ▼
-[ 3D Earth Globe ]  [ Grounded AI Support ]`
+        codeSnippet: `[ Client: React 19 + TypeScript + Recharts ]
+                   │
+                   ▼
+[ AI Engine: Google Gemini API ]
+                   │
+                   ▼
+[ Persistence: Firebase ]`
       }
     ]
   },
   {
     id: 'nexora-v3',
     title: 'NEXORA V3',
-    tagline: 'AI-Powered Indian Multi-Vendor E-Commerce Marketplace',
-    description: 'An Indian multi-vendor e-commerce marketplace featuring the NOVA AI shopping concierge, customer/seller/admin portals, INR GST invoicing with PDF export, interactive Razorpay checkout simulation, and real-time BlueDart Express GPS order tracking.',
+    tagline: 'AI Multi-Vendor Marketplace',
+    description: 'Customer, seller and admin workflows with an AI shopping concierge, order tracking and GST invoice exports.',
     image: '/assets/images/project_nexora_v3.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/NEXORA-V3-AI-Multi-Vendor-Marketplace',
     liveUrl: 'https://nexora-v3-ai-multi-vendor-marketpla.vercel.app',
-    technologies: ['TypeScript', 'React', 'AI Concierge', 'Multi-Vendor Portals', 'INR GST PDF', 'Razorpay Simulation', 'GPS Tracking'],
-    primaryTechnologies: ['TypeScript', 'React', 'Multi-Vendor Portals'],
+    technologies: ['React', 'TypeScript', 'Node.js', 'Express', 'PostgreSQL', 'Firebase', 'Gemini AI'],
+    primaryTechnologies: ['React', 'TypeScript', 'PostgreSQL'],
     category: 'E-commerce',
     projectTypes: ['AI/ML', 'Web'],
     dateCompleted: 'Dec 2026',
     timeline: 'Updated Dec 2026',
     features: [
-      'Role-separated customer, seller, and admin portals inside one marketplace app',
-      'NOVA AI shopping concierge assisting buyers with discovery and selection',
-      'INR GST invoicing with downloadable PDF export and interactive Razorpay checkout simulation',
-      'Real-time BlueDart Express GPS order tracking experience'
+      'Customer, seller, and admin role-separated marketplace workflows',
+      'AI shopping concierge assisting discovery and selection',
+      'Order tracking and exportable INR GST invoices',
+      'Built with React, TypeScript, Node.js, Express, PostgreSQL, Firebase, and Gemini AI'
     ],
-    highlights: ['NOVA AI Concierge', '3 Role Portals', 'GST PDF & GPS Tracking'],
+    highlights: ['AI Shopping Concierge', '3 Role Workflows', 'GST Invoice Exports'],
     caseStudy: {
-      overview: 'NEXORA V3 models an end-to-end Indian multi-vendor marketplace connecting buyers, sellers, and platform administrators with localized GST invoicing, checkout simulation, and live-style courier tracking.',
-      problem: 'Demo e-commerce projects often stop at a static product grid and skip seller operations, localized tax invoicing, checkout flows, and post-purchase tracking.',
-      role: 'Creator & Full Stack Developer — Designed and implemented the TypeScript marketplace portals, AI concierge flow, invoice export, checkout simulation, and Vercel deployment.',
+      overview: 'NEXORA V3 brings customer, seller, and admin marketplace workflows together with an AI shopping concierge, order tracking, and GST invoice exports.',
+      problem: 'Demo e-commerce projects often stop at a static product grid and skip seller operations, localized tax invoicing, and post-purchase tracking.',
+      role: 'Creator & Full Stack Developer — Built the React/TypeScript portals, Express backend, PostgreSQL/Firebase data flows, and Gemini AI concierge.',
       architecture: [
-        { layer: 'Multi-Role Portals', component: 'Customer, Seller & Admin Workspaces', description: 'Tailored navigation and operational views for shoppers, vendors, and platform administrators' },
-        { layer: 'Commerce Workflows', component: 'INR GST Invoicing & Razorpay Simulation', description: 'Localized billing calculations with PDF export and interactive checkout flow' },
-        { layer: 'Discovery & Fulfillment', component: 'NOVA AI Concierge & BlueDart GPS Tracking', description: 'Guided shopping assistance paired with live-style order transit visibility' }
+        { layer: 'Multi-Role Portals', component: 'React + TypeScript Workspaces', description: 'Customer, seller, and admin views in one marketplace application' },
+        { layer: 'Backend & APIs', component: 'Node.js + Express', description: 'Order management, GST invoice export, and concierge orchestration' },
+        { layer: 'Data & AI Layer', component: 'PostgreSQL + Firebase + Gemini AI', description: 'Structured commerce storage, auth/sync, and AI shopping concierge' }
       ],
       challenges: [
         {
@@ -579,36 +151,16 @@ export interface RegionRiskSnapshot {
           solution: 'Structured distinct role-focused portal workflows inside one shared marketplace application.'
         },
         {
-          challenge: 'Representing India-specific commerce details cleanly in a browser-first demo.',
-          solution: 'Built INR GST invoice generation with PDF export alongside an interactive Razorpay checkout simulation and courier tracking view.'
+          challenge: 'Representing India-specific commerce details cleanly in a web app.',
+          solution: 'Built INR GST invoice generation with export alongside end-to-end order tracking.'
         }
       ],
       futureImprovements: [
-        'Connect live merchant sandbox webhooks and persistent multi-vendor order storage',
+        'Connect live merchant sandbox webhooks and extended vendor analytics',
         'Add vendor fulfillment SLA summaries and comparative payout reports'
       ]
     },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Role Portals UI', percentage: 45, color: 'bg-indigo-500', detail: 'Customer, Seller & Admin Marketplace Views' },
-        { label: 'Commerce & PDF', percentage: 30, color: 'bg-emerald-500', detail: 'INR GST Invoicing, Razorpay Flow & GPS Tracking' },
-        { label: 'AI Concierge', percentage: 25, color: 'bg-cyan-500', detail: 'NOVA Shopping Assistant Workflow' }
-      ],
-      architecturePattern: 'Multi-Portal Commerce SPA + AI Concierge',
-      apiSurface: 'Customer · Seller · Admin Workflows',
-      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
-      latencyBenchmark: 'Last Pushed: 2026-12-03',
-      runtimeTier: 'Balanced Full-Stack'
-    },
     previewSnippets: [
-      {
-        id: 'nexora-overview',
-        title: 'Multi-Vendor Marketplace & Tracking View',
-        subtitle: 'Vendor catalog, invoice summaries, and GPS delivery route layout',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_nexora_v3.jpg'
-      },
       {
         id: 'nexora-schema',
         title: 'Marketplace Order & GST Model (Conceptual)',
@@ -623,8 +175,6 @@ export interface MarketplaceOrder {
   orderId: string;
   currency: 'INR';
   gstAmountInr: number;
-  paymentMode: 'razorpay_simulation';
-  carrier: 'BlueDart Express';
   trackingStatus: string;
 }`
       },
@@ -635,54 +185,134 @@ export interface MarketplaceOrder {
         type: 'architecture_diagram',
         badge: 'Architecture',
         codeLanguage: 'Flow Map',
-        codeSnippet: `[ NOVA AI Concierge ] ──► [ Customer Portal ]
-                                  │
-                                  ▼
-[ Seller Portal ] ◄── [ Razorpay Simulation ]
-        │                         │
-        ▼                         ▼
-[ INR GST PDF Invoice ]   [ BlueDart GPS Track ]`
+        codeSnippet: `[ Gemini AI Concierge ] ──► [ Customer / Seller / Admin ]
+                                        │
+                                        ▼
+                       [ Node.js + Express API ]
+                                        │
+                      ┌─────────────────┴─────────────────┐
+                      ▼                                   ▼
+            [ PostgreSQL / Firebase ]          [ GST Invoice Export ]`
+      }
+    ]
+  },
+  {
+    id: 'aethergrid',
+    title: 'AETHERGRID',
+    tagline: 'Environmental Intelligence',
+    description: 'Live weather and air-quality data, 3D WebGL Earth exploration, multi-hazard analytics and SHA-256 data provenance.',
+    image: '/assets/images/project_aethergrid.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/AETHERGRID',
+    liveUrl: 'https://aethergrid-rouge.vercel.app',
+    technologies: ['TypeScript', 'React', 'WebGL', 'Open-Meteo', 'CAMS'],
+    primaryTechnologies: ['TypeScript', 'React', 'WebGL'],
+    category: 'AI & Web',
+    projectTypes: ['AI/ML', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'Live weather and air-quality data powered by Open-Meteo and CAMS',
+      'Interactive 3D WebGL Earth exploration view',
+      'Multi-hazard environmental analytics dashboards',
+      'SHA-256 data provenance hashing for transparency'
+    ],
+    highlights: ['3D WebGL Earth', 'Open-Meteo & CAMS', 'SHA-256 Provenance'],
+    caseStudy: {
+      overview: 'AETHERGRID combines live weather and air-quality feeds, 3D WebGL Earth exploration, multi-hazard analytics, and SHA-256 data provenance in one interface.',
+      problem: 'Environmental datasets across weather, air quality, and regional hazards are typically fragmented across separate tools.',
+      role: 'Creator & Full Stack Developer — Built the TypeScript + React frontend, WebGL Earth view, Open-Meteo/CAMS integrations, and provenance pipeline.',
+      architecture: [
+        { layer: 'Presentation & 3D Layer', component: 'TypeScript + React + WebGL', description: 'Interactive 3D Earth canvas and multi-hazard dashboards' },
+        { layer: 'Environmental Feeds', component: 'Open-Meteo & CAMS APIs', description: 'Live weather and atmospheric air-quality ingestion' },
+        { layer: 'Verification Layer', component: 'SHA-256 Data Provenance', description: 'Cryptographic integrity hashes attached to fetched telemetry snapshots' }
+      ],
+      challenges: [
+        {
+          challenge: 'Keeping 3D planetary visualization responsive alongside live environmental overlays.',
+          solution: 'Separated WebGL scene rendering from structured telemetry panels so indicators stay legible.'
+        },
+        {
+          challenge: 'Verifying integrity of external telemetry snapshots displayed to users.',
+          solution: 'Computed SHA-256 data provenance hashes alongside multi-hazard analytics outputs.'
+        }
+      ],
+      futureImprovements: [
+        'Expand regional telemetry comparisons and exportable environmental risk snapshots',
+        'Add automated historical trend comparisons across tracked urban zones'
+      ]
+    },
+    previewSnippets: [
+      {
+        id: 'aethergrid-schema',
+        title: 'Environmental Signal Model (Conceptual)',
+        subtitle: 'Typed domain schema covering weather, AQI, and SHA-256 provenance',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual environmental telemetry model for AETHERGRID
+export interface RegionHazardSnapshot {
+  region: string;
+  observedAt: string;
+  airQualityIndex: number;
+  source: 'Open-Meteo' | 'CAMS';
+  provenanceSha256: string;
+}`
+      },
+      {
+        id: 'aethergrid-architecture',
+        title: 'Environmental Telemetry & Provenance Flow',
+        subtitle: 'Live atmospheric feeds mapped to WebGL Earth & analytics',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Layer Map',
+        codeSnippet: `[ Open-Meteo & CAMS Feeds ]
+            │
+            ▼
+[ SHA-256 Provenance & Hazard Analytics ]
+            │
+            ▼
+[ React + TypeScript + 3D WebGL Earth ]`
       }
     ]
   },
   {
     id: 'tracenest',
     title: 'TRACENEST',
-    tagline: 'AI-Powered Product Safety, Recall Intelligence & Inventory Platform',
-    description: 'AI-powered Product Safety, Recall Intelligence, and Personal Inventory Management Platform.',
+    tagline: 'Product Safety & Recall Intelligence',
+    description: 'Digital product passports, traceable product matching, investigation dossiers and exportable reports.',
     image: '/assets/images/project_tracenest.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/TRACENEST',
     liveUrl: 'https://tracenest.ai.studio',
-    technologies: ['TypeScript', 'React', 'AI Intelligence', 'Recall Monitoring', 'Inventory Management'],
-    primaryTechnologies: ['TypeScript', 'React', 'AI Intelligence'],
+    technologies: ['React', 'TypeScript', 'Express', 'Firebase', 'Gemini AI', 'Three.js'],
+    primaryTechnologies: ['React', 'TypeScript', 'Gemini AI'],
     category: 'AI & Web',
     projectTypes: ['AI/ML', 'Tools', 'Web'],
     dateCompleted: 'Dec 2026',
     timeline: 'Updated Dec 2026',
     features: [
-      'Personal inventory workspace for cataloging owned household or gear products',
-      'Product safety overview focused on surfacing recall intelligence signals',
-      'AI-assisted safety analysis helping users review tracked items efficiently',
-      'Published TypeScript web application hosted on AI Studio'
+      'Digital product passports tracking item provenance and details',
+      'Traceable product matching against safety and recall signals',
+      'Investigation dossiers powered by Gemini AI',
+      'Exportable safety and recall intelligence reports'
     ],
-    highlights: ['Product Safety Intel', 'Recall Monitoring', 'Personal Inventory Vault'],
+    highlights: ['Product Passports', 'Investigation Dossiers', 'Exportable Reports'],
     caseStudy: {
-      overview: 'TRACENEST combines personal inventory tracking with AI-powered product safety and recall intelligence so owners can keep tabs on the items they rely on.',
+      overview: 'TRACENEST delivers digital product passports, traceable product matching, investigation dossiers, and exportable safety reports.',
       problem: 'Households and buyers rarely cross-check their owned items against product safety notices or recalls once a purchase is completed.',
-      role: 'Creator & Full Stack Developer — Built the TypeScript inventory workflows, safety intelligence interface, and live hosted deployment.',
+      role: 'Creator & Full Stack Developer — Built the React/TypeScript frontend, Express backend, Firebase storage, Gemini AI analysis, and Three.js visuals.',
       architecture: [
-        { layer: 'Inventory Workspace', component: 'TypeScript Item Catalog UI', description: 'Structured personal inventory management for organizing owned products' },
-        { layer: 'Safety Intelligence', component: 'Recall Intelligence Layer', description: 'Surfaces product safety context and recall awareness alongside cataloged items' },
-        { layer: 'AI Assistance', component: 'Guided Safety Review', description: 'Helps users evaluate safety notices and prioritize affected inventory entries' }
+        { layer: 'Passport & Dossier UI', component: 'React + TypeScript + Three.js', description: 'Digital product passports and exportable investigation dossier views' },
+        { layer: 'API & AI Layer', component: 'Express + Gemini AI', description: 'Traceable product matching and guided safety review workflows' },
+        { layer: 'Persistence', component: 'Firebase', description: 'Stores product passports and saved investigation records' }
       ],
       challenges: [
         {
-          challenge: 'Balancing structured inventory organization with prominent safety and recall visibility.',
-          solution: 'Elevated verification status and recall context directly into the product tracking workflow.'
+          challenge: 'Balancing structured product passport records with prominent recall visibility.',
+          solution: 'Elevated verification status and recall context directly into the item dossier view.'
         },
         {
-          challenge: 'Keeping safety insights easy to scan without overwhelming everyday inventory management.',
-          solution: 'Grouped safety signals alongside clean item records so action items stand out immediately.'
+          challenge: 'Keeping safety insights easy to scan and share.',
+          solution: 'Structured findings into exportable investigation dossiers.'
         }
       ],
       futureImprovements: [
@@ -690,129 +320,163 @@ export interface MarketplaceOrder {
         'Support batch export of personal inventory safety records'
       ]
     },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Inventory UI', percentage: 40, color: 'bg-emerald-500', detail: 'TypeScript Personal Catalog & Status Views' },
-        { label: 'Recall Intelligence', percentage: 35, color: 'bg-cyan-500', detail: 'Product Safety Context & Verification Flow' },
-        { label: 'AI Layer', percentage: 25, color: 'bg-indigo-500', detail: 'AI-Assisted Safety Evaluation' }
-      ],
-      architecturePattern: 'Inventory Vault + AI Safety Intelligence',
-      apiSurface: 'Recall & Inventory Workflows',
-      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
-      latencyBenchmark: 'Last Pushed: 2026-12-14',
-      runtimeTier: 'AI-Augmented'
-    },
     previewSnippets: [
       {
-        id: 'tracenest-overview',
-        title: 'Product Safety & Inventory Interface',
-        subtitle: 'Shielded recall monitoring paired with personal item tracking',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_tracenest.jpg'
-      },
-      {
         id: 'tracenest-schema',
-        title: 'Inventory Safety Record (Conceptual)',
-        subtitle: 'Typed domain model linking owned items with recall intelligence',
+        title: 'Digital Product Passport Model (Conceptual)',
+        subtitle: 'Typed domain model linking product passports with recall dossiers',
         type: 'code_snippet',
         badge: 'Domain Model',
         codeLanguage: 'TypeScript',
-        codeSnippet: `// Conceptual product safety record for TRACENEST
-export interface InventorySafetyItem {
-  itemId: string;
+        codeSnippet: `// Conceptual digital product passport for TRACENEST
+export interface ProductPassport {
+  passportId: string;
   productName: string;
   recallStatus: 'clear' | 'review' | 'recalled';
-  safetyNotes: string;
+  dossierSummary: string;
 }`
       },
       {
         id: 'tracenest-architecture',
-        title: 'Inventory to Safety Alert Flow',
-        subtitle: 'Verified functional pipeline across catalog and recall intelligence',
+        title: 'Passport to Investigation Dossier Flow',
+        subtitle: 'React + Express + Firebase + Gemini AI',
         type: 'architecture_diagram',
         badge: 'Architecture',
         codeLanguage: 'Flow Map',
-        codeSnippet: `[ Personal Inventory Catalog ]
+        codeSnippet: `[ Digital Product Passports ]
               │
               ▼
-[ Recall Intelligence Check ]
+[ Express API + Gemini AI Matching ]
               │
               ▼
-[ AI Safety Review & Action Summary ]`
+[ Investigation Dossier & Exportable Report ]`
+      }
+    ]
+  },
+  {
+    id: 'quantum-core-x',
+    title: 'QUANTUM CORE X',
+    tagline: 'Scientific Computing Workspace',
+    description: 'Calculations, unit conversion, symbolic mathematics, 2D/3D graphing, physics simulations and an optional AI assistant.',
+    image: '/assets/images/project_quantum_core_x_1798538636308.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/QUANTUM-CORE',
+    liveUrl: 'https://quantum-core-weld.vercel.app',
+    technologies: ['React', 'TypeScript', 'Express', 'Three.js', 'D3.js', 'Firebase'],
+    primaryTechnologies: ['React', 'TypeScript', 'Three.js'],
+    category: 'Tools',
+    projectTypes: ['Tools', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'Scientific calculations, unit conversion, and symbolic mathematics',
+      'Interactive 2D graphing (D3.js) and 3D graphing (Three.js)',
+      'Browser-based physics simulations workspace',
+      'Optional AI assistant backed by Express and Firebase'
+    ],
+    highlights: ['Symbolic Math', '2D/3D Graphing', 'Physics Simulations'],
+    caseStudy: {
+      overview: 'QUANTUM CORE X is a scientific computing workspace combining calculations, unit conversion, symbolic mathematics, 2D/3D graphing, physics simulations, and an optional AI assistant.',
+      problem: 'Students and engineers frequently switch between separate calculators, unit converters, graphing tools, and simulation sandboxes.',
+      role: 'Creator & Full Stack Developer — Built the React + TypeScript interface, Express services, D3.js and Three.js visualization modules, and Firebase integration.',
+      architecture: [
+        { layer: 'Workspace UI', component: 'React + TypeScript', description: 'Unified interface for calculations, unit conversion, and symbolic mathematics' },
+        { layer: 'Visualization Engine', component: 'D3.js + Three.js', description: '2D plotting, 3D graphing, and interactive physics simulations' },
+        { layer: 'Backend & Persistence', component: 'Express + Firebase', description: 'Optional AI assistant routing and saved workspace state' }
+      ],
+      challenges: [
+        {
+          challenge: 'Supporting both precise 2D scientific charts and interactive 3D scenes in one browser app.',
+          solution: 'Paired D3.js for crisp 2D graphing with Three.js for 3D graphing and physics simulation views.'
+        }
+      ],
+      futureImprovements: [
+        'Add shareable equation presets and exportable SVG/PNG graph snapshots'
+      ]
+    },
+    previewSnippets: [
+      {
+        id: 'quantum-model',
+        title: 'Computation & Graphing Request Model',
+        subtitle: 'Typed workspace dispatch for math, units, and simulations',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual workspace command for QUANTUM CORE X
+export type WorkspaceMode =
+  | 'calculate'
+  | 'unit_convert'
+  | 'symbolic_math'
+  | 'graph_2d'
+  | 'graph_3d'
+  | 'physics_sim';
+
+export interface ComputeRequest {
+  mode: WorkspaceMode;
+  expression: string;
+}`
+      },
+      {
+        id: 'quantum-architecture',
+        title: 'Scientific Workspace Pipeline',
+        subtitle: 'React + TypeScript + Express + D3.js + Three.js + Firebase',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Layer Map',
+        codeSnippet: `[ React + TypeScript Scientific Workspace ]
+            │
+   ┌────────┴────────┐
+   ▼                 ▼
+[ D3.js 2D ]   [ Three.js 3D & Physics ]
+            │
+            ▼
+[ Express API & Firebase Persistence ]`
       }
     ]
   },
   {
     id: 'quizverse-nexus',
     title: 'QuizVerse Nexus',
-    tagline: 'AI-Powered Quiz, Learning & Live Multiplayer Assessment Ecosystem',
-    description: 'AI-powered quiz, learning, and assessment ecosystem with live multiplayer arena, adaptive analytics, and verified certificates.',
+    tagline: 'AI Quiz & Learning Ecosystem',
+    description: 'Quiz and assessment platform with a live multiplayer arena and adaptive analytics.',
     image: '/assets/images/project_quizverse_nexus.jpg',
     githubUrl: 'https://github.com/SHUBHAMBANSAL58/QuizVerse-Nexus',
     liveUrl: 'https://quiz-verse-nexus.vercel.app',
-    technologies: ['TypeScript', 'React', 'AI Quiz Generation', 'Multiplayer Arena', 'Adaptive Analytics', 'Certificates'],
-    primaryTechnologies: ['TypeScript', 'React', 'AI Quiz Generation'],
+    technologies: ['TypeScript'],
+    primaryTechnologies: ['TypeScript'],
     category: 'AI & Web',
     projectTypes: ['AI/ML', 'Web'],
     dateCompleted: 'Dec 2026',
     timeline: 'Updated Dec 2026',
     features: [
-      'AI-powered quiz creation, learning flows, and structured assessments',
-      'Live multiplayer arena designed for competitive real-time quiz sessions',
-      'Adaptive analytics tracking learner performance and topic progression',
-      'Verified certificate generation upon assessment completion'
+      'Quiz and assessment platform built in TypeScript',
+      'Live multiplayer arena for interactive sessions',
+      'Adaptive analytics tracking learner progression'
     ],
-    highlights: ['Live Multiplayer Arena', 'Adaptive Analytics', 'Verified Certificates'],
+    highlights: ['Live Multiplayer Arena', 'Adaptive Analytics', 'AI Quiz Platform'],
     caseStudy: {
-      overview: 'QuizVerse Nexus unites AI-assisted assessments, competitive live multiplayer quiz rooms, adaptive learner analytics, and verified certificates in one TypeScript web platform.',
-      problem: 'Most practice quiz apps treat learning as isolated multiple-choice drills without adaptive analytics, collaborative competition, or shareable completion credentials.',
-      role: 'Creator & Full Stack Developer — Built the TypeScript frontend, assessment ecosystem, multiplayer arena experience, analytics views, and Vercel deployment.',
+      overview: 'QuizVerse Nexus is a quiz and assessment platform featuring a live multiplayer arena and adaptive analytics.',
+      problem: 'Most practice quiz apps treat learning as isolated drills without adaptive analytics or live collaborative competition.',
+      role: 'Creator & Developer — Built the TypeScript quiz, arena, and adaptive analytics experience deployed on Vercel.',
       architecture: [
-        { layer: 'Learning & Arena UI', component: 'TypeScript Quiz & Multiplayer Interface', description: 'Supports solo assessments alongside live competitive arena sessions' },
-        { layer: 'Adaptive Analytics', component: 'Performance & Progression Tracking', description: 'Surfaces topic mastery patterns and learning feedback across attempts' },
-        { layer: 'Credentials Layer', component: 'Verified Certificate Workflows', description: 'Issues shareable completion certificates tied to finished assessments' }
+        { layer: 'Quiz & Arena UI', component: 'TypeScript Interface', description: 'Supports solo assessments alongside live multiplayer arena sessions' },
+        { layer: 'Adaptive Analytics', component: 'Performance Tracking', description: 'Surfaces topic mastery patterns and progression across attempts' },
+        { layer: 'Hosting', component: 'Vercel Deployment', description: 'Fast production delivery for public quiz sessions' }
       ],
       challenges: [
         {
-          challenge: 'Connecting solo adaptive learning, live multiplayer sessions, and credentialing without fragmenting navigation.',
-          solution: 'Organized the platform into focused quiz, arena, analytics, and certificate modules under one unified ecosystem.'
-        },
-        {
-          challenge: 'Making assessment progress meaningful rather than showing only a raw final score.',
-          solution: 'Built adaptive analytics surfaces alongside verified certificate milestones.'
+          challenge: 'Connecting solo practice, live multiplayer rooms, and analytics in a unified interface.',
+          solution: 'Organized the platform into modular quiz, arena, and analytics views.'
         }
       ],
       futureImprovements: [
-        'Expand host moderation controls for larger classroom or club competitions',
-        'Add downloadable cohort analytics summaries for instructors'
+        'Expand host moderation controls for larger classroom or club sessions'
       ]
-    },
-    stackMetrics: {
-      stackDistribution: [
-        { label: 'Arena & Quiz UI', percentage: 45, color: 'bg-indigo-500', detail: 'TypeScript Learning Flows & Multiplayer Arena' },
-        { label: 'Adaptive Analytics', percentage: 30, color: 'bg-cyan-500', detail: 'Performance & Mastery Feedback Views' },
-        { label: 'Certificates & AI', percentage: 25, color: 'bg-emerald-500', detail: 'AI Assessment Tools & Verified Certificates' }
-      ],
-      architecturePattern: 'Assessment Ecosystem + Multiplayer Arena',
-      apiSurface: 'Solo, Arena & Certificate Flows',
-      bundleOrFootprint: 'TypeScript · GitHub (1 Star)',
-      latencyBenchmark: 'Last Pushed: 2026-12-02',
-      runtimeTier: 'AI-Augmented'
     },
     previewSnippets: [
       {
-        id: 'quizverse-overview',
-        title: 'Multiplayer Arena & Adaptive Analytics View',
-        subtitle: 'Interactive quiz progression rings, rankings, and credential highlights',
-        type: 'ui_screenshot',
-        badge: 'UI View',
-        image: '/assets/images/project_quizverse_nexus.jpg'
-      },
-      {
         id: 'quizverse-schema',
-        title: 'Assessment & Certificate Model (Conceptual)',
-        subtitle: 'Typed domain model covering arena sessions, analytics, and certificates',
+        title: 'Assessment Model (Conceptual)',
+        subtitle: 'Typed domain model covering arena sessions and adaptive analytics',
         type: 'code_snippet',
         badge: 'Domain Model',
         codeLanguage: 'TypeScript',
@@ -821,25 +485,178 @@ export interface AssessmentOutcome {
   sessionId: string;
   mode: 'solo' | 'multiplayer_arena';
   adaptiveTopics: string[];
-  certificateIssued: boolean;
 }`
       },
       {
         id: 'quizverse-architecture',
-        title: 'Assessment, Arena & Certificate Flow',
-        subtitle: 'Unified learning ecosystem verified from live repository metadata',
+        title: 'Assessment & Arena Flow',
+        subtitle: 'Unified learning ecosystem built in TypeScript',
         type: 'architecture_diagram',
         badge: 'Architecture',
         codeLanguage: 'Flow Map',
-        codeSnippet: `[ AI Quiz & Learning Module ]
-              │
-       ┌──────┴──────┐
-       ▼             ▼
-[ Solo Practice ]  [ Live Multiplayer Arena ]
-       │             │
-       └──────┬──────┘
-              ▼
-[ Adaptive Analytics & Verified Certificate ]`
+        codeSnippet: `[ Quiz & Assessment Module ]
+            │
+     ┌──────┴──────┐
+     ▼             ▼
+[ Solo Mode ]  [ Live Multiplayer Arena ]
+     │             │
+     └──────┬──────┘
+            ▼
+  [ Adaptive Analytics ]`
+      }
+    ]
+  },
+  {
+    id: 'inkwave-nexus',
+    title: 'INKWAVE Nexus',
+    tagline: 'AI Social Publishing Platform',
+    description: 'Social publishing with a four-agent task orchestration workspace and dependency graphs.',
+    image: '/assets/images/project_inkwave_nexus_1798538636916.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/INKWAVE-NEXUS',
+    liveUrl: 'https://inkwave-nexus.vercel.app',
+    technologies: ['TypeScript'],
+    primaryTechnologies: ['TypeScript'],
+    category: 'AI & Web',
+    projectTypes: ['AI/ML', 'Tools', 'Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'AI-powered social publishing workflow built in TypeScript',
+      'Four-agent task orchestration workspace',
+      'Interactive task dependency graphs for coordinated execution'
+    ],
+    highlights: ['4-Agent Orchestration', 'Dependency Graphs', 'Social Publishing'],
+    caseStudy: {
+      overview: 'INKWAVE Nexus pairs an AI social publishing platform with a four-agent task orchestration workspace and dependency graphs.',
+      problem: 'Managing multi-step content creation workflows often fragments across separate planning tools and publishing editors.',
+      role: 'Creator & Developer — Built the TypeScript social publishing platform, four-agent orchestration workspace, and dependency graph visualization.',
+      architecture: [
+        { layer: 'Publishing Studio', component: 'TypeScript Frontend', description: 'Content drafting, scheduling, and social publishing interface' },
+        { layer: 'Orchestration Layer', component: 'Four-Agent Task Workspace', description: 'Coordinates parallel and sequential tasks across four specialized agent roles' },
+        { layer: 'Graph Layer', component: 'Dependency Graphs', description: 'Visualizes task relationships and execution order' }
+      ],
+      challenges: [
+        {
+          challenge: 'Representing multi-agent task dependencies clearly alongside publishing workflows.',
+          solution: 'Structured task orchestration around explicit dependency graphs inside the creator workspace.'
+        }
+      ],
+      futureImprovements: [
+        'Add exportable workflow templates for recurring publishing campaigns'
+      ]
+    },
+    previewSnippets: [
+      {
+        id: 'inkwave-model',
+        title: 'Four-Agent Task Node Model',
+        subtitle: 'Typed dependency graph node for orchestrated publishing',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `// Conceptual task node for INKWAVE Nexus
+export interface AgentTaskNode {
+  id: string;
+  agentSlot: 1 | 2 | 3 | 4;
+  title: string;
+  dependsOn: string[];
+  status: 'queued' | 'running' | 'done';
+}`
+      },
+      {
+        id: 'inkwave-architecture',
+        title: 'Four-Agent Orchestration Flow',
+        subtitle: 'Dependency-driven social publishing pipeline',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Flow Map',
+        codeSnippet: `[ Creator Brief ]
+        │
+        ▼
+[ 4-Agent Orchestration Workspace ]
+        │
+        ▼
+[ Dependency Graph Scheduler ]
+        │
+        ▼
+[ Social Publishing Studio ]`
+      }
+    ]
+  },
+  {
+    id: 'developer-portfolio',
+    title: 'Developer Portfolio',
+    tagline: 'Personal Website',
+    description: 'Interactive website presenting projects, technical skills, experience and certifications.',
+    image: '/assets/images/project_developer_portfolio_1798538635567.jpg',
+    githubUrl: 'https://github.com/SHUBHAMBANSAL58/Shubham-Bansal--Portfolio',
+    liveUrl: 'https://shubham-bansal-full-stack-developer-portfolio.ai.studio/',
+    technologies: ['TypeScript'],
+    primaryTechnologies: ['TypeScript'],
+    category: 'Web',
+    projectTypes: ['Web'],
+    dateCompleted: 'Dec 2026',
+    timeline: 'Updated Dec 2026',
+    features: [
+      'Interactive showcase of featured projects, technical skills, experience, and certifications',
+      'Direct View CV and Download CV access backed by the official resume PDF',
+      'Dynamic project filtering, responsive layout, and accessible navigation'
+    ],
+    highlights: ['Personal Showcase', 'Interactive Filters', 'Resume Access'],
+    caseStudy: {
+      overview: 'My personal interactive developer portfolio presenting featured engineering projects, technical skills, internships, education, achievements, certifications, and resume access.',
+      problem: 'Static résumés limit how much architecture detail, live demos, and interactive context reviewers can explore.',
+      role: 'Creator & Full Stack Developer — Built and maintained the TypeScript portfolio site with live GitHub integration and CMS controls.',
+      architecture: [
+        { layer: 'Frontend Interface', component: 'TypeScript Web App', description: 'Responsive portfolio sections, interactive filters, and case study pages' },
+        { layer: 'Content & Data Layer', component: 'Structured Portfolio Store & CMS', description: 'Single source of truth keeping profile, projects, skills, and CV synchronized' },
+        { layer: 'Deployment', component: 'AI Studio & Public Hosting', description: 'Serves the live app and official PDF resume publicly' }
+      ],
+      challenges: [
+        {
+          challenge: 'Keeping static baseline data, live GitHub sync, and CMS updates synchronized without stale content.',
+          solution: 'Centralized authoritative data models and added automated test checks covering portfolio consistency.'
+        }
+      ],
+      futureImprovements: [
+        'Continue keeping project screenshots and CV releases synchronized as new builds ship'
+      ]
+    },
+    previewSnippets: [
+      {
+        id: 'portfolio-model',
+        title: 'Authoritative Portfolio Stats Helper',
+        subtitle: 'Single-source derived metrics keeping UI counts accurate',
+        type: 'code_snippet',
+        badge: 'Domain Model',
+        codeLanguage: 'TypeScript',
+        codeSnippet: `export function getDerivedPortfolioStats(overrides?: {
+  projectsCount?: number;
+  githubReposCount?: number;
+  experiencesCount?: number;
+  certificationsCount?: number;
+}) {
+  return [
+    { label: 'Featured Case Studies', value: String(overrides?.projectsCount ?? 8) },
+    { label: 'Public GitHub Repos', value: String(overrides?.githubReposCount ?? 10) },
+    { label: 'Internships & Roles', value: String(overrides?.experiencesCount ?? 5) },
+    { label: 'Listed Certifications', value: String(overrides?.certificationsCount ?? 10) },
+  ];
+}`
+      },
+      {
+        id: 'portfolio-architecture',
+        title: 'Portfolio Architecture Flow',
+        subtitle: 'Synchronized personal site and live CV delivery',
+        type: 'architecture_diagram',
+        badge: 'Architecture',
+        codeLanguage: 'Layer Map',
+        codeSnippet: `[ Authoritative Portfolio Data & CV PDF ]
+                   │
+                   ▼
+[ Interactive Sections, Search & Case Studies ]
+                   │
+                   ▼
+[ Responsive Desktop & Mobile Web Delivery ]`
       }
     ]
   }
@@ -847,266 +664,319 @@ export interface AssessmentOutcome {
 
 export const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
-    year: '2021',
-    title: 'Secondary Education Milestone',
-    organization: 'CBSE Board',
+    year: '2021–2022',
+    title: 'Matriculation (Class X)',
+    organization: 'Central Board of Secondary Education',
     category: 'Education',
-    description: 'Achieved 73% in Class X with strong academic performance in Mathematics, Science, and Foundations of Information Technology.',
-    badges: ['Academic Excellence', 'Logical Foundations', '73% Score']
+    description: 'Completed Class X under CBSE with 73%.',
+    badges: ['CBSE', '73%']
   },
   {
-    year: '2023',
-    title: 'Senior Secondary Graduation (Class XII)',
-    organization: 'CBSE Board',
+    year: '2023–2024',
+    title: 'Intermediate (Class XII)',
+    organization: 'Central Board of Secondary Education',
     category: 'Education',
-    description: 'Graduated Science stream (70%) with Computer Science and Mathematics, building early algorithmic programming and computational logic.',
-    badges: ['Science Stream', 'Computer Science', '70% Score']
+    description: 'Completed Intermediate (Class XII) under Central Board of Secondary Education with 70%.',
+    badges: ['CBSE', '70%']
   },
   {
-    year: '2025',
-    title: 'B.Tech in Computer Science Engineering',
-    organization: 'IMS Engineering College (AKTU)',
+    year: '2025–2029',
+    title: 'B.Tech in Computer Science & Engineering',
+    organization: 'IMS Engineering College, Ghaziabad | AKTU',
     category: 'Education',
-    description: 'Commenced undergraduate engineering studies in CSE (2025–2029). Engaged in active software development, data structures, and tech clubs.',
-    badges: ['Undergrad CSE', 'Software Engineering', 'AKTU Affiliated']
-  },
-  {
-    year: 'Mid 2025',
-    title: 'Web Development Internship',
-    organization: 'CodSoft',
-    category: 'Internship',
-    description: 'Built responsive client web applications, mastering semantic HTML5, modern CSS3 layouts, cross-browser compatibility, and Git workflows.',
-    badges: ['Frontend Dev', 'Responsive UI', 'Git Collaboration']
-  },
-  {
-    year: 'Late 2025',
-    title: 'Full Stack Development Internship',
-    organization: 'CodeAlpha',
-    category: 'Internship',
-    description: 'Delivered two major applications: the Agile Project Management Tool (MERN stack) and the Simple E-commerce Store with SQLite.',
-    badges: ['Full Stack Dev', 'MERN Stack', 'SQLite & REST APIs']
-  },
-  {
-    year: '2025 – 2026',
-    title: 'Full Stack Internship & Campus Leadership',
-    organization: 'Thiranex & MyGov India',
-    category: 'Leadership',
-    description: 'Deepened full-stack engineering at Thiranex while leading campus digital awareness and civic technical challenges as MyGov Campus Ambassador.',
-    badges: ['Full Stack Web', 'Campus Ambassador', 'Leadership']
+    description: 'Pursuing B.Tech CSE (currently in 2nd year, 3rd semester). First-year CGPA: 7.0/10.',
+    badges: ['B.Tech CSE', 'AKTU', '2025–2029']
   },
   {
     year: '2026',
-    title: 'SkillSync AI Platform & Verified Credentials',
-    organization: 'Independent Engineering & Industry Certifications',
-    category: 'Project',
-    description: 'Architected SkillSync AI platform. Earned verified credentials from IBM SkillsBuild (AI), Google Skills Profile, be10x, and Unstop.',
-    badges: ['SkillSync AI', 'IBM Credly Badge', 'Google Skills Profile']
+    title: 'Hacktoberfest 2026 Hack Day',
+    organization: 'New Delhi x South Asian University',
+    category: 'Leadership',
+    description: 'Participated in Hacktoberfest 2026 Hack Day — New Delhi x South Asian University.',
+    badges: ['Hacktoberfest 2026', 'Community']
   },
   {
-    year: '2026+',
-    title: 'Future Ambition: Production Software Engineering',
-    organization: 'Career Horizon',
+    year: 'Oct 2026 – Present',
+    title: 'Campus Ambassador',
+    organization: 'MyGov India',
     category: 'Leadership',
-    description: 'Actively preparing for software engineering and full-stack internships, focusing on robust distributed architectures and intelligent AI systems.',
-    badges: ['Continuous Learning', 'Engineering Impact', 'Internship Ready']
+    description: 'Serving as Campus Ambassador for MyGov India.',
+    badges: ['Leadership', 'MyGov India']
+  },
+  {
+    year: 'Nov 2026 – Dec 2026',
+    title: 'Web Development Intern',
+    organization: 'CodSoft & InternNova',
+    category: 'Internship',
+    description: 'Completed web development internships at CodSoft and InternNova and received Certificates of Completion.',
+    badges: ['Completed', 'Web Development']
+  },
+  {
+    year: 'Dec 2026 – Present',
+    title: 'Google Student Ambassador 2026',
+    organization: 'Google Student Ambassador 2026 · India',
+    category: 'Leadership',
+    description: 'Google Student Ambassador 2026 (India).',
+    badges: ['Leadership', 'India']
+  },
+  {
+    year: 'Dec 2026 – Present',
+    title: 'Winter Intern (Web Developer)',
+    organization: 'Codec Technologies India',
+    category: 'Internship',
+    description: '6-month hybrid internship (22 Dec 2026 – 22 Jun 2027), offered through the National Internship Portal.',
+    badges: ['Current', 'Hybrid', '6 Months']
   }
 ];
 
 export const EXPERIENCES: Experience[] = [
   {
+    id: 'exp-codec-technologies',
+    organization: 'Codec Technologies India',
+    role: 'Winter Intern (Web Developer)',
+    period: 'Dec 2026 – Present',
+    type: 'Internship',
+    description: 'Hybrid · 6-month internship: 22 Dec 2026 – 22 Jun 2027; offered through the National Internship Portal. Working on practical web development and assigned project work.',
+    responsibilities: [
+      'Working on practical web development and assigned project work.',
+      '6-month hybrid internship (22 December 2026 – 22 June 2027) offered through the National Internship Portal.'
+    ],
+    technologies: ['Web Development'],
+    verifiedStatus: 'Currently Working'
+  },
+  {
     id: 'exp-codsoft',
     organization: 'CodSoft',
     role: 'Web Development Intern',
-    period: 'Verified Internship',
+    period: 'Nov 2026 – Dec 2026',
     type: 'Internship',
-    description: 'Engineered responsive web applications and modular UI components, focusing on cross-browser compatibility, clean code standards, and modern frontend development best practices.',
+    description: 'Completed the internship and received a Certificate of Completion; worked with HTML5, CSS3, JavaScript and responsive design.',
     responsibilities: [
-      'Developed modern user interfaces using semantic HTML5, CSS3, and modern JavaScript',
-      'Implemented responsive design techniques ensuring seamless mobile and desktop experiences',
-      'Structured reusable web components and collaborated on version control via Git and GitHub',
-      'Refactored client-side code for enhanced speed, accessibility, and clean architecture'
+      'Completed the web development internship and received a Certificate of Completion.',
+      'Worked with HTML5, CSS3, JavaScript, and responsive design.'
     ],
-    technologies: ['HTML5', 'CSS3', 'JavaScript', 'Git', 'Responsive Design'],
-    verifiedStatus: 'Verified Internship Certificate'
+    technologies: ['HTML5', 'CSS3', 'JavaScript', 'Responsive Design'],
+    verifiedStatus: 'Completed'
   },
   {
-    id: 'exp-codealpha',
-    organization: 'CodeAlpha',
-    role: 'Full Stack Development Intern',
-    period: 'Verified Internship',
+    id: 'exp-internnova',
+    organization: 'InternNova',
+    role: 'Web Development Intern',
+    period: 'Nov 2026 – Dec 2026',
     type: 'Internship',
-    description: 'Built end-to-end web applications including full-stack project management systems and e-commerce stores, connecting robust backend APIs with responsive client interfaces.',
+    description: 'Completed the web development internship and received a Certificate of Completion.',
     responsibilities: [
-      'Engineered the Project Management Tool using React.js, Node.js, Express.js, and MongoDB',
-      'Developed the Simple E-commerce Store with authentication, cart handling, and SQLite database',
-      'Designed and documented RESTful API endpoints for CRUD operations and data persistence',
-      'Implemented client-side state management and error boundary feedback'
+      'Completed the web development internship and received a Certificate of Completion.'
     ],
-    technologies: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'SQLite', 'REST APIs'],
-    verifiedStatus: 'Verified Internship Certificate'
+    technologies: ['Web Development'],
+    verifiedStatus: 'Completed'
   },
   {
-    id: 'exp-thiranex',
-    organization: 'Thiranex',
-    role: 'Full Stack Web Development Intern',
-    period: 'Verified Internship',
-    type: 'Internship',
-    description: 'Contributed to full-stack web solutions, backend service endpoints, database integration, and component lifecycle management in an agile learning environment.',
+    id: 'exp-google-student-ambassador',
+    organization: 'Google Student Ambassador 2026',
+    role: 'Google Student Ambassador (India)',
+    period: 'Dec 2026 – Present',
+    type: 'Ambassadorship',
+    description: 'Leadership & Position of Responsibility — Google Student Ambassador 2026, India (December 2026 – Present).',
     responsibilities: [
-      'Implemented full stack web workflows integrating frontend components with server routes',
-      'Participated in code reviews, bug fixes, and feature enhancements',
-      'Deepened practical skills in modern asynchronous JavaScript, API testing, and database queries',
-      'Applied software design patterns to maintain scalable, clean project structures'
+      'Serving as Google Student Ambassador 2026 in India.'
     ],
-    technologies: ['Full Stack Web', 'Node.js', 'JavaScript', 'Database Management', 'Git'],
-    verifiedStatus: 'Verified Internship Certificate'
+    technologies: [],
+    verifiedStatus: 'Active Role'
   },
   {
     id: 'exp-mygov',
     organization: 'MyGov India',
     role: 'Campus Ambassador',
-    period: 'Leadership & Outreach',
+    period: 'Oct 2026 – Present',
     type: 'Ambassadorship',
-    description: 'Represented MyGov India initiatives across campus, fostering student engagement in national digital literacy programs, hackathons, and citizen participation challenges.',
+    description: 'Leadership & Position of Responsibility — Campus Ambassador at MyGov India (October 2026 – Present).',
     responsibilities: [
-      'Conducted outreach and awareness sessions for digital governance and student innovation campaigns',
-      'Coordinated participation in technical competitions, quizzes, and policy awareness drives',
-      'Facilitated student peer networks and communicated community feedback to regional coordinators',
-      'Strengthened campus leadership, public speaking, and community-building capabilities'
+      'Serving as Campus Ambassador for MyGov India.'
     ],
-    technologies: ['Campus Leadership', 'Community Outreach', 'Communication', 'Digital Governance'],
-    verifiedStatus: 'Official Campus Ambassador'
+    technologies: [],
+    verifiedStatus: 'Active Role'
   }
 ];
 
 export const SKILL_CATEGORIES: SkillCategory[] = [
   {
-    title: 'Frontend Development',
+    title: 'Programming Languages',
     skills: [
-      { name: 'HTML5', level: 'Used in projects', description: 'Semantic structure, accessibility, modern standards' },
-      { name: 'CSS3', level: 'Used in projects', description: 'Flexbox, Grid, custom animations, responsive layouts' },
-      { name: 'JavaScript (ES6+)', level: 'Used in projects', description: 'Modern syntax, async/await, DOM manipulation' },
-      { name: 'React.js', level: 'Used in projects', description: 'Functional components, hooks, component architecture' },
-      { name: 'Tailwind CSS', level: 'Used in projects', description: 'Utility-first modern styling, responsive layouts' }
+      { name: 'Python', level: 'Familiar with', description: 'Core programming, scripting, and foundational problem solving' },
+      { name: 'JavaScript', level: 'Used in projects', description: 'Modern ES6+, async workflows, and interactive web applications' },
+      { name: 'TypeScript', level: 'Used in projects', description: 'Static typing, strict interfaces, and primary language across featured builds' },
+      { name: 'HTML5', level: 'Used in projects', description: 'Semantic markup, accessibility, and modern web standards' },
+      { name: 'CSS3', level: 'Used in projects', description: 'Flexbox, Grid, animations, and responsive styling' }
     ]
   },
   {
-    title: 'Backend Development',
+    title: 'Frontend Development',
     skills: [
-      { name: 'Node.js', level: 'Used in projects', description: 'Server-side runtime, event loop, asynchronous IO' },
-      { name: 'Express.js', level: 'Used in projects', description: 'RESTful routing, middleware pipelines, error handling' },
-      { name: 'REST APIs', level: 'Used in projects', description: 'Resource architecture, status codes, JSON payload design' }
+      { name: 'React', level: 'Used in projects', description: 'Functional components, hooks, and modular UI architecture' },
+      { name: 'Tailwind CSS', level: 'Used in projects', description: 'Utility-first styling and responsive design systems' },
+      { name: 'Vite', level: 'Used in projects', description: 'Fast development server and optimized production bundling' },
+      { name: 'Three.js', level: 'Used in projects', description: 'Interactive 3D visuals, WebGL scenes, and graphing canvases' },
+      { name: 'Responsive UI', level: 'Used in projects', description: 'Mobile-first layouts tested across desktop and phone viewports' }
+    ]
+  },
+  {
+    title: 'Backend & APIs',
+    skills: [
+      { name: 'Node.js', level: 'Used in projects', description: 'Server-side JavaScript runtime and asynchronous I/O' },
+      { name: 'Express.js', level: 'Used in projects', description: 'RESTful routing, middleware pipelines, and API handlers' },
+      { name: 'REST APIs', level: 'Used in projects', description: 'Resource design, status codes, and JSON payloads' }
     ]
   },
   {
     title: 'Databases',
     skills: [
-      { name: 'SQLite', level: 'Used in projects', description: 'File-based relational database, local embedded storage' },
-      { name: 'MongoDB', level: 'Used in projects', description: 'NoSQL document modeling, Mongoose ODM, collections' },
-      { name: 'SQL', level: 'Currently learning', description: 'Relational queries, table joins, schema design' }
+      { name: 'SQLite', level: 'Familiar with', description: 'File-based relational database fundamentals' },
+      { name: 'Firebase / Firestore', level: 'Used in projects', description: 'Document storage, authentication, and real-time sync' },
+      { name: 'PostgreSQL', level: 'Used in projects', description: 'Relational database modeling used in full-stack marketplace flows' },
+      { name: 'MongoDB fundamentals', level: 'Familiar with', description: 'Document modeling and NoSQL fundamentals' }
     ]
   },
   {
-    title: 'Programming & Foundations',
+    title: 'AI & Visualization',
     skills: [
-      { name: 'TypeScript', level: 'Used in projects', description: 'Static typing, strict interfaces, primary language across live GitHub repositories' },
-      { name: 'Python', level: 'Familiar with', description: 'Core programming, automation scripts, profile tooling' },
-      { name: 'Data Structures & Algorithms', level: 'Currently learning', description: 'Arrays, linked lists, sorting, complexity analysis' }
+      { name: 'Google Gemini API', level: 'Used in projects', description: 'AI-enabled application features, analysis, and assistant flows' },
+      { name: 'Prompt Engineering', level: 'Demonstrated in verified work', description: 'Structured prompting workflows for reliable AI outputs' },
+      { name: 'D3.js', level: 'Used in projects', description: 'Data-driven 2D graphing and interactive visual analytics' }
     ]
   },
   {
-    title: 'Developer Tools',
+    title: 'Tools & Foundations',
     skills: [
-      { name: 'Git', level: 'Demonstrated in verified work', description: 'Version control, branching, merge conflict resolution' },
-      { name: 'GitHub', level: 'Demonstrated in verified work', description: 'Remote repositories, pull requests, collaboration' },
-      { name: 'VS Code', level: 'Demonstrated in verified work', description: 'Modern development environment, extensions, debugging' }
+      { name: 'Git', level: 'Demonstrated in verified work', description: 'Version control, branching, and history tracking' },
+      { name: 'GitHub', level: 'Demonstrated in verified work', description: 'Repository hosting, collaboration, and code portfolios' },
+      { name: 'GitHub Actions', level: 'Familiar with', description: 'Automated CI workflows and repository checks' },
+      { name: 'VS Code', level: 'Demonstrated in verified work', description: 'Primary development environment and debugging' },
+      { name: 'Vercel', level: 'Used in projects', description: 'Web application hosting and preview deployments' },
+      { name: 'Google AI Studio', level: 'Used in projects', description: 'AI prototyping and web app hosting' },
+      { name: 'Cloud computing fundamentals', level: 'Familiar with', description: 'Cloud service models, hosting, and deployment basics' },
+      { name: 'Cybersecurity fundamentals', level: 'Familiar with', description: 'Authentication principles and secure web fundamentals' }
     ]
   },
   {
-    title: 'Additional Knowledge',
+    title: 'Currently Learning',
     skills: [
-      { name: 'AI Fundamentals', level: 'Demonstrated in verified work', description: 'Machine learning concepts, prompt engineering, neural basics' },
-      { name: 'AI Coding Tools', level: 'Used in projects', description: 'Leveraging AI for rapid prototyping, debugging, and review' },
-      { name: 'Cloud Computing Fundamentals', level: 'Familiar with', description: 'Cloud architectures, deployment, storage basics' },
-      { name: 'Cybersecurity Fundamentals', level: 'Familiar with', description: 'Security best practices, auth principles, protection' }
+      { name: 'C++', level: 'Currently learning', description: 'Core language syntax and competitive programming practice' },
+      { name: 'Data Structures & Algorithms', level: 'Currently learning', description: 'Practising DSA on LeetCode (shubhambansal58)' },
+      { name: 'SQL', level: 'Currently learning', description: 'Relational querying, joins, and schema design' },
+      { name: 'NumPy', level: 'Currently learning', description: 'Numerical arrays and foundational Python computing' },
+      { name: 'pandas', level: 'Currently learning', description: 'Tabular data manipulation and analysis basics' }
     ]
   }
 ];
 
 export const CERTIFICATIONS: Certification[] = [
   {
+    id: 'cert-google-prompting',
+    title: 'Google Prompting Essentials Specialization',
+    issuer: 'Google / Coursera',
+    description: 'Specialization focused on structured prompting workflows and practical generative AI communication.',
+    skillsGained: ['Prompt Engineering', 'Generative AI', 'Structured Workflows']
+  },
+  {
+    id: 'cert-mongodb-agents',
+    title: 'Building an App with Code Agents & MongoDB',
+    issuer: 'MongoDB',
+    description: 'Program covering app development workflows combining code agents with MongoDB.',
+    skillsGained: ['MongoDB', 'Code Agents', 'App Development']
+  },
+  {
     id: 'cert-ibm-ai',
-    title: 'Getting Started with Artificial Intelligence',
+    title: 'Getting Started with AI',
     issuer: 'IBM SkillsBuild',
     verificationUrl: 'https://www.credly.com/badges/08a80293-7df7-4d1d-b095-a1b0a3d46e3a',
     badgeUrl: 'https://www.credly.com/badges/08a80293-7df7-4d1d-b095-a1b0a3d46e3a',
-    description: 'Comprehensive IBM credential covering core AI principles, natural language processing, computer vision, and machine learning foundations.',
-    skillsGained: ['Artificial Intelligence', 'Machine Learning Concepts', 'NLP Basics', 'AI Ethics']
-  },
-  {
-    id: 'cert-google-skills',
-    title: 'Google for Education / Google Skills Profile',
-    issuer: 'Google Skills',
-    verificationUrl: 'https://www.skills.google/public_profiles/ce4bcd61-6585-4179-bb76-dc4781eb64fc',
-    description: 'Verified public skill achievements in Google technical curricula and modern digital productivity pathways.',
-    skillsGained: ['Cloud Literacy', 'Digital Tools', 'Modern Computing', 'Technical Skills']
+    description: 'IBM SkillsBuild credential covering core AI concepts, machine learning basics, NLP, and AI ethics.',
+    skillsGained: ['Artificial Intelligence', 'Machine Learning Basics', 'NLP', 'AI Ethics']
   },
   {
     id: 'cert-be10x-ai',
-    title: 'AI Tools and Claude Workshop',
+    title: 'AI Tools & Claude Workshop',
     issuer: 'be10x',
-    description: 'Intensive workshop focused on modern AI tools, Claude prompting strategies, and workflow automation for software developers.',
-    skillsGained: ['Claude Prompting', 'AI Workflows', 'Developer Automation', 'Productivity']
+    description: 'Workshop focused on AI productivity tools and Claude prompting strategies.',
+    skillsGained: ['Claude Prompting', 'AI Tools', 'Workflow Automation']
+  },
+  {
+    id: 'cert-cisco-ccna',
+    title: 'Cisco Certified Network Associate (CCNA) - Networking',
+    issuer: 'Cisco',
+    description: 'Networking fundamentals program listed from Cisco.',
+    skillsGained: ['Networking Fundamentals', 'Routing & Switching Basics']
+  },
+  {
+    id: 'cert-infosys-oop-python',
+    title: 'OOP Using Python',
+    issuer: 'Infosys',
+    description: 'Course covering object-oriented programming concepts using Python.',
+    skillsGained: ['Python', 'Object-Oriented Programming']
+  },
+  {
+    id: 'cert-infosys-python-fundamentals',
+    title: 'Programming Fundamentals Using Python',
+    issuer: 'Infosys',
+    description: 'Foundational programming concepts and problem solving in Python.',
+    skillsGained: ['Python', 'Programming Fundamentals']
   },
   {
     id: 'cert-unstop-cloud',
     title: 'Cloud Computing with AI',
     issuer: 'Unstop',
-    description: 'Rigorous assessment in cloud infrastructure models, virtualized systems, and integration of AI services on cloud platforms.',
-    skillsGained: ['Cloud Architectures', 'Virtualization', 'AI on Cloud', 'Deployment Basics']
+    description: 'Program covering cloud computing fundamentals and AI service integration.',
+    skillsGained: ['Cloud Computing', 'AI on Cloud']
   },
   {
     id: 'cert-unstop-cybersecurity',
     title: 'Cybersecurity Mastery',
     issuer: 'Unstop',
-    description: 'Certification assessing network defense mechanisms, web security vulnerabilities, data privacy, and secure coding practices.',
-    skillsGained: ['Web Application Security', 'Authentication', 'Threat Mitigation', 'Secure Coding']
+    description: 'Program covering cybersecurity fundamentals, web safety, and secure practices.',
+    skillsGained: ['Cybersecurity Fundamentals', 'Web Security']
+  },
+  {
+    id: 'cert-google-skills',
+    title: 'Google for Education Certifications',
+    issuer: 'Google',
+    verificationUrl: 'https://www.skills.google/public_profiles/ce4bcd61-6585-4179-bb76-dc4781eb64fc',
+    description: 'Google for Education certifications and public Google Skills profile achievements.',
+    skillsGained: ['Google Workspace & Tools', 'Digital Literacy', 'Cloud Basics']
   }
 ];
 
 export const EDUCATION: EducationItem[] = [
   {
-    degree: 'B.Tech – Computer Science Engineering',
-    institution: 'IMS Engineering College',
-    affiliation: 'Dr. A.P.J. Abdul Kalam Technical University (AKTU)',
-    period: '2025 – 2029',
-    status: 'Currently Pursuing (Second Year)',
+    degree: 'B.Tech – Computer Science & Engineering',
+    institution: 'IMS Engineering College, Ghaziabad',
+    affiliation: 'AKTU',
+    period: '2025–2029',
+    status: 'Currently in 2nd year, 3rd semester',
+    score: '7.0 / 10*',
     highlights: [
-      'Focusing on Full Stack Web Development, Operating Systems, Database Management Systems, and Object-Oriented Programming',
-      'Active participant in technical student clubs and collaborative developer teams',
-      'Maintaining strong academic rigor alongside self-driven practical project engineering'
+      '*First-year CGPA (7.0/10); currently in 2nd year, 3rd semester.',
+      'Focusing on full-stack web development, applied AI, and core computer science fundamentals.'
     ]
   },
   {
-    degree: 'Senior Secondary (Class XII)',
-    institution: 'CBSE Board',
-    period: 'Completed',
-    status: 'Graduated',
+    degree: 'Intermediate (Class XII)',
+    institution: 'Central Board of Secondary Education',
+    period: '2023–2024',
+    status: 'Completed',
     score: '70%',
     highlights: [
-      'Science Stream with Computer Science and Mathematics foundations',
-      'Developed strong algorithmic analytical thinking and logical problem-solving skills'
+      'Completed Intermediate (Class XII) under Central Board of Secondary Education.'
     ]
   },
   {
-    degree: 'Secondary School (Class X)',
-    institution: 'CBSE Board',
-    period: 'Completed',
-    status: 'Graduated',
+    degree: 'Matriculation (Class X)',
+    institution: 'Central Board of Secondary Education',
+    period: '2021–2022',
+    status: 'Completed',
     score: '73%',
     highlights: [
-      'Core science, mathematics, and English communication excellence',
-      'Active involvement in co-curricular science exhibitions and competitions'
+      'Completed secondary education under Central Board of Secondary Education.'
     ]
   }
 ];

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useCmsPortfolio } from '../context/CmsContext';
 import { useTheme } from '../context/ThemeContext';
-import { detectLowPowerDevice } from '../utils/lowPower';
 
 const SECTION_TINTS_DARK: Record<string, string> = {
   home: 'rgba(79, 70, 229, 0.14)',
@@ -112,39 +111,27 @@ export const BackgroundGlow: React.FC = () => {
       window.matchMedia && window.matchMedia('(pointer: fine)').matches;
     if (!supportsFinePointer) return;
 
-    let rafId = 0;
+    let rafPending = false;
     let lastX = window.innerWidth * 0.5;
     let lastY = window.innerHeight * 0.35;
 
     const updateTransform = () => {
-      rafId = 0;
-      if (!spotlightRef.current || document.hidden) return;
-      spotlightRef.current.style.transform = `translate3d(${lastX - 240}px, ${lastY - 240}px, 0)`;
+      rafPending = false;
+      if (!spotlightRef.current) return;
+      spotlightRef.current.style.transform = `translate3d(${lastX - 280}px, ${lastY - 280}px, 0)`;
     };
 
     const onMove = (e: MouseEvent) => {
-      if (document.hidden) return;
       lastX = e.clientX;
       lastY = e.clientY;
-      if (!rafId) {
-        rafId = requestAnimationFrame(updateTransform);
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden && rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(updateTransform);
       }
     };
 
     window.addEventListener('mousemove', onMove, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('mousemove', onMove);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
+    return () => window.removeEventListener('mousemove', onMove);
   }, [cursorLighting, effectiveAnimationIntensity, mode, highContrast]);
 
   // Lightweight 2D Canvas atmospheric constellation/starfield layer
@@ -172,9 +159,15 @@ export const BackgroundGlow: React.FC = () => {
     let rafId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const isLowPowerDevice =
+      typeof navigator !== 'undefined' &&
+      ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        window.innerWidth < 768);
+    const dpr = isLowPowerDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    let resizeRaf = 0;
 
-    const resize = () => {
+    const resizeNow = () => {
+      resizeRaf = 0;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -183,9 +176,13 @@ export const BackgroundGlow: React.FC = () => {
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
+    const resize = () => {
+      if (!resizeRaf) {
+        resizeRaf = requestAnimationFrame(resizeNow);
+      }
+    };
+    resizeNow();
 
-    const lowPower = detectLowPowerDevice();
     const baseCount =
       width < 768
         ? mode === 'particle_universe'
@@ -198,10 +195,9 @@ export const BackgroundGlow: React.FC = () => {
             : mode === 'crystal'
               ? 24
               : 26;
-    const hardwareScale = lowPower ? 0.55 : 1;
-    const count = Math.max(6, Math.round(baseCount * particleStrength * hardwareScale));
+    const count = Math.max(8, Math.round(baseCount * particleStrength));
     const speedScale =
-      lowPower || effectiveAnimationIntensity === 'minimal'
+      effectiveAnimationIntensity === 'minimal'
         ? 0
         : effectiveAnimationIntensity === 'balanced'
           ? 0.45
@@ -244,57 +240,58 @@ export const BackgroundGlow: React.FC = () => {
       document.addEventListener('mouseleave', handlePointerLeave, { passive: true });
     }
 
+    const dotColor =
+      themeVariant === 'aurora'
+        ? '45, 212, 191'
+        : themeVariant === 'cosmic-blue'
+          ? '125, 211, 252'
+          : themeVariant === 'midnight'
+            ? '125, 211, 252'
+            : themeVariant === 'monochrome'
+              ? '212, 212, 216'
+              : isDark
+                ? mode === 'aurora'
+                  ? '45, 212, 191'
+                  : mode === 'holographic'
+                    ? '192, 132, 252'
+                    : mode === 'crystal'
+                      ? '165, 243, 252'
+                      : mode === 'particle_universe'
+                        ? '199, 210, 254'
+                        : '129, 140, 248'
+                : mode === 'crystal'
+                  ? '14, 116, 144'
+                  : '67, 56, 202';
+    const linkColor =
+      themeVariant === 'aurora'
+        ? '52, 211, 153'
+        : themeVariant === 'cosmic-blue'
+          ? '56, 189, 248'
+          : themeVariant === 'midnight'
+            ? '96, 165, 250'
+            : themeVariant === 'monochrome'
+              ? '161, 161, 170'
+              : isDark
+                ? mode === 'crystal'
+                  ? '103, 232, 249'
+                  : '56, 189, 248'
+                : '79, 70, 229';
+    const highlightColor =
+      themeVariant === 'aurora'
+        ? '110, 231, 183'
+        : themeVariant === 'cosmic-blue'
+          ? '186, 230, 253'
+          : themeVariant === 'midnight'
+            ? '147, 197, 253'
+            : themeVariant === 'monochrome'
+              ? '244, 244, 245'
+              : isDark
+                ? '125, 211, 252'
+                : '79, 70, 229';
+
     const drawFrame = () => {
       tickTime += 0.025 * (speedScale || 0);
       ctx.clearRect(0, 0, width, height);
-      const dotColor =
-        themeVariant === 'aurora'
-          ? '45, 212, 191'
-          : themeVariant === 'cosmic-blue'
-            ? '125, 211, 252'
-            : themeVariant === 'midnight'
-              ? '125, 211, 252'
-              : themeVariant === 'monochrome'
-                ? '212, 212, 216'
-                : isDark
-                  ? mode === 'aurora'
-                    ? '45, 212, 191'
-                    : mode === 'holographic'
-                      ? '192, 132, 252'
-                      : mode === 'crystal'
-                        ? '165, 243, 252'
-                        : mode === 'particle_universe'
-                          ? '199, 210, 254'
-                          : '129, 140, 248'
-                  : mode === 'crystal'
-                    ? '14, 116, 144'
-                    : '67, 56, 202';
-      const linkColor =
-        themeVariant === 'aurora'
-          ? '52, 211, 153'
-          : themeVariant === 'cosmic-blue'
-            ? '56, 189, 248'
-            : themeVariant === 'midnight'
-              ? '96, 165, 250'
-              : themeVariant === 'monochrome'
-                ? '161, 161, 170'
-                : isDark
-                  ? mode === 'crystal'
-                    ? '103, 232, 249'
-                    : '56, 189, 248'
-                  : '79, 70, 229';
-      const highlightColor =
-        themeVariant === 'aurora'
-          ? '110, 231, 183'
-          : themeVariant === 'cosmic-blue'
-            ? '186, 230, 253'
-            : themeVariant === 'midnight'
-              ? '147, 197, 253'
-              : themeVariant === 'monochrome'
-                ? '244, 244, 245'
-                : isDark
-                  ? '125, 211, 252'
-                  : '79, 70, 229';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -384,43 +381,67 @@ export const BackgroundGlow: React.FC = () => {
     }
 
     let lastTick = 0;
-    const minIntervalMs = effectiveAnimationIntensity === 'balanced' ? 42 : 28;
+    let isScrolling = false;
+    let scrollIdleTimer: number | null = null;
+    const minIntervalMs = isLowPowerDevice
+      ? 50
+      : effectiveAnimationIntensity === 'balanced'
+        ? 45
+        : 34;
     const tick = (ts: number) => {
-      rafId = 0;
-      if (disposed || document.hidden) return;
+      if (disposed || document.hidden || isScrolling) {
+        rafId = 0;
+        return;
+      }
       if (ts - lastTick >= minIntervalMs) {
         lastTick = ts;
         drawFrame();
       }
       rafId = requestAnimationFrame(tick);
     };
-
-    const startParticleLoop = () => {
-      if (!disposed && !document.hidden && !rafId) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    const stopParticleLoop = () => {
+    const handleScrollPause = () => {
+      isScrolling = true;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      if (scrollIdleTimer !== null) {
+        window.clearTimeout(scrollIdleTimer);
+      }
+      scrollIdleTimer = window.setTimeout(() => {
+        scrollIdleTimer = null;
+        isScrolling = false;
+        if (!disposed && !document.hidden && !rafId) {
+          lastTick = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      }, 120);
     };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) stopParticleLoop();
-      else startParticleLoop();
+    const handleVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!disposed && !isScrolling && !rafId) {
+        lastTick = 0;
+        rafId = requestAnimationFrame(tick);
+      }
     };
-
-    startParticleLoop();
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(tick);
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('scroll', handleScrollPause, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
 
     return () => {
       disposed = true;
-      stopParticleLoop();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      if (scrollIdleTimer !== null) window.clearTimeout(scrollIdleTimer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('scroll', handleScrollPause);
       window.removeEventListener('resize', resize);
       if (allowPointerLinks) {
         window.removeEventListener('mousemove', handlePointerMove);
@@ -436,19 +457,6 @@ export const BackgroundGlow: React.FC = () => {
     particleStrength,
     cursorLighting,
   ]);
-
-  if (themeVariant === 'signal' || themeVariant === 'paper') {
-    return (
-      <div
-        data-testid="atmospheric-background"
-        data-bg-mode="console"
-        className="no-print fixed inset-0 pointer-events-none z-0 overflow-hidden"
-        aria-hidden="true"
-      >
-        <div className="nexus-film-grain absolute inset-0" />
-      </div>
-    );
-  }
 
   if (mode === 'minimal' || highContrast) {
     return (
@@ -494,20 +502,29 @@ export const BackgroundGlow: React.FC = () => {
         }}
       />
 
-      {/* Layer 2: Mode-specific atmospheric curtains / ribbons (radial gradients for zero-cost 60fps compositing) */}
+      {/* Layer 2: Mode-specific atmospheric curtains / ribbons (zero-blur radial gradients) */}
       {mode === 'cosmic' && auroraStrength > 0 && (
         <div className="absolute inset-0" style={{ opacity: auroraStrength }}>
           <div
             className="absolute -top-[28%] -left-[18%] w-[860px] h-[860px] rounded-full"
-            style={{ background: 'radial-gradient(circle, var(--glow-orb-1) 0%, transparent 68%)' }}
+            style={{
+              background:
+                'radial-gradient(circle, var(--glow-orb-1) 0%, transparent 68%)',
+            }}
           />
           <div
-            className="absolute top-[25%] -right-[22%] w-[940px] h-[940px] rounded-full"
-            style={{ background: 'radial-gradient(circle, var(--glow-orb-2) 0%, transparent 68%)' }}
+            className="absolute top-[22%] -right-[22%] w-[920px] h-[920px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, var(--glow-orb-2) 0%, transparent 68%)',
+            }}
           />
           <div
-            className="absolute bottom-[-8%] left-[12%] w-[1000px] h-[1000px] rounded-full"
-            style={{ background: 'radial-gradient(circle, var(--glow-orb-3) 0%, transparent 68%)' }}
+            className="absolute -bottom-[10%] left-[12%] w-[980px] h-[980px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, var(--glow-orb-3) 0%, transparent 68%)',
+            }}
           />
         </div>
       )}
@@ -515,22 +532,22 @@ export const BackgroundGlow: React.FC = () => {
       {mode === 'aurora' && auroraStrength > 0 && (
         <div className="absolute inset-0" style={{ opacity: auroraStrength }}>
           <div
-            className={`absolute -top-[26%] -left-[4%] w-[1080px] h-[720px] rounded-full ${
+            className={`absolute -top-[26%] left-[0%] w-[1040px] h-[640px] rounded-full ${
               allowMotion ? 'aurora-drift-layer' : ''
             }`}
             style={{
               background:
-                'radial-gradient(ellipse at center, var(--glow-orb-1) 0%, var(--glow-orb-3) 38%, transparent 72%)',
+                'radial-gradient(ellipse 65% 58% at 45% 48%, var(--glow-orb-1) 0%, var(--glow-orb-3) 34%, transparent 72%)',
             }}
           />
           <div
-            className={`absolute -bottom-[6%] -right-[4%] w-[980px] h-[700px] rounded-full ${
+            className={`absolute -bottom-[4%] right-[0%] w-[960px] h-[620px] rounded-full ${
               allowMotion ? 'aurora-drift-layer' : ''
             }`}
             style={{
               animationDelay: '-9s',
               background:
-                'radial-gradient(ellipse at center, var(--glow-orb-3) 0%, var(--glow-orb-2) 40%, transparent 72%)',
+                'radial-gradient(ellipse 65% 58% at 55% 52%, var(--glow-orb-3) 0%, var(--glow-orb-2) 38%, transparent 72%)',
             }}
           />
           <svg
@@ -557,11 +574,11 @@ export const BackgroundGlow: React.FC = () => {
             }}
           />
           <div
-            className="absolute -bottom-[28%] left-1/2 -translate-x-1/2 w-[1120px] h-[560px] rounded-full"
+            className="absolute -bottom-[34%] left-1/2 -translate-x-1/2 w-[1120px] h-[620px] rounded-full"
             style={{
               background: isDark
-                ? 'radial-gradient(ellipse at center, rgba(30, 41, 59, 0.52) 0%, transparent 68%)'
-                : 'radial-gradient(ellipse at center, rgba(203, 213, 225, 0.34) 0%, transparent 68%)',
+                ? 'radial-gradient(ellipse 68% 62% at 50% 55%, rgba(30, 41, 59, 0.55), transparent 72%)'
+                : 'radial-gradient(ellipse 68% 62% at 50% 55%, rgba(203, 213, 225, 0.35), transparent 72%)',
             }}
           />
         </div>
@@ -570,22 +587,22 @@ export const BackgroundGlow: React.FC = () => {
       {mode === 'holographic' && (
         <div className="absolute inset-0" style={{ opacity: Math.max(0.28, auroraStrength) }}>
           <div
-            className={`absolute -top-[20%] left-[8%] w-[980px] h-[680px] rounded-full ${
+            className={`absolute -top-[24%] left-[4%] w-[1020px] h-[720px] rounded-full ${
               allowMotion ? 'holographic-prism-layer' : ''
             }`}
             style={{
               background:
-                'radial-gradient(ellipse at 42% 45%, var(--glow-orb-1) 0%, var(--glow-orb-3) 34%, var(--glow-orb-2) 52%, transparent 72%)',
+                'radial-gradient(ellipse 62% 58% at 50% 50%, var(--glow-orb-1) 0%, var(--glow-orb-3) 34%, transparent 72%)',
             }}
           />
           <div
-            className={`absolute bottom-[0%] right-[2%] w-[880px] h-[600px] rounded-full ${
+            className={`absolute -bottom-[4%] right-[0%] w-[920px] h-[640px] rounded-full ${
               allowMotion ? 'aurora-drift-layer' : ''
             }`}
             style={{
               animationDelay: '-7s',
               background:
-                'radial-gradient(ellipse at center, var(--glow-orb-3) 0%, var(--glow-orb-2) 38%, transparent 70%)',
+                'radial-gradient(ellipse 62% 58% at 50% 50%, var(--glow-orb-3) 0%, var(--glow-orb-2) 36%, transparent 72%)',
             }}
           />
           <svg
@@ -613,19 +630,19 @@ export const BackgroundGlow: React.FC = () => {
       {mode === 'crystal' && auroraStrength > 0 && (
         <div className="absolute inset-0" style={{ opacity: Math.max(0.3, auroraStrength) }}>
           <div
-            className={`absolute -top-[22%] right-[2%] w-[960px] h-[680px] rounded-full ${
+            className={`absolute -top-[24%] right-[0%] w-[980px] h-[720px] rounded-full ${
               allowMotion ? 'crystal-caustic-layer' : ''
             }`}
             style={{
               background:
-                'radial-gradient(ellipse at 40% 45%, var(--glow-orb-3) 0%, var(--glow-orb-1) 42%, transparent 70%)',
+                'radial-gradient(circle at 44% 46%, var(--glow-orb-3), var(--glow-orb-1) 42%, transparent 72%)',
             }}
           />
           <div
-            className="absolute bottom-[-2%] left-[0%] w-[860px] h-[600px] rounded-full"
+            className="absolute -bottom-[6%] left-[0%] w-[880px] h-[620px] rounded-full"
             style={{
               background:
-                'radial-gradient(ellipse at center, var(--glow-orb-2) 0%, var(--glow-orb-3) 40%, transparent 68%)',
+                'radial-gradient(circle, var(--glow-orb-2), var(--glow-orb-3) 44%, transparent 70%)',
             }}
           />
           <svg
@@ -657,19 +674,19 @@ export const BackgroundGlow: React.FC = () => {
       {mode === 'particle_universe' && auroraStrength > 0 && (
         <div className="absolute inset-0" style={{ opacity: Math.max(0.32, auroraStrength) }}>
           <div
-            className={`absolute top-[4%] left-[12%] w-[940px] h-[680px] rounded-full ${
+            className={`absolute top-[0%] left-[8%] w-[960px] h-[720px] rounded-full ${
               allowMotion ? 'aurora-drift-layer' : ''
             }`}
             style={{
               background:
-                'radial-gradient(ellipse at center, var(--glow-orb-1) 0%, var(--glow-orb-3) 42%, transparent 70%)',
+                'radial-gradient(circle, var(--glow-orb-1), var(--glow-orb-3) 44%, transparent 72%)',
             }}
           />
           <div
-            className="absolute bottom-[2%] right-[4%] w-[860px] h-[600px] rounded-full"
+            className="absolute -bottom-[6%] right-[0%] w-[880px] h-[620px] rounded-full"
             style={{
               background:
-                'radial-gradient(ellipse at center, var(--glow-orb-2) 0%, var(--glow-orb-3) 40%, transparent 68%)',
+                'radial-gradient(circle, var(--glow-orb-2), var(--glow-orb-3) 42%, transparent 72%)',
             }}
           />
           <svg
@@ -801,7 +818,7 @@ export const BackgroundGlow: React.FC = () => {
         />
       )}
 
-      {/* Layer 5: Pointer-following illumination orb (GPU translate3d) */}
+      {/* Layer 5: Pointer-following illumination orb (GPU translate3d, zero-blur radial gradient) */}
       {cursorLighting && (effectiveAnimationIntensity === 'full' || effectiveAnimationIntensity === 'balanced') && (
         <div
           ref={spotlightRef}
@@ -809,16 +826,16 @@ export const BackgroundGlow: React.FC = () => {
           style={{
             background:
               themeVariant === 'aurora'
-                ? 'radial-gradient(circle, rgba(45, 212, 191, 0.65) 0%, rgba(45, 212, 191, 0.16) 40%, transparent 70%)'
+                ? 'radial-gradient(circle, rgba(45, 212, 191, 0.72) 0%, transparent 68%)'
                 : themeVariant === 'cosmic-blue'
-                  ? 'radial-gradient(circle, rgba(56, 189, 248, 0.7) 0%, rgba(56, 189, 248, 0.16) 40%, transparent 70%)'
+                  ? 'radial-gradient(circle, rgba(56, 189, 248, 0.78) 0%, transparent 68%)'
                   : themeVariant === 'midnight'
-                    ? 'radial-gradient(circle, rgba(96, 165, 250, 0.65) 0%, rgba(96, 165, 250, 0.15) 40%, transparent 70%)'
+                    ? 'radial-gradient(circle, rgba(96, 165, 250, 0.72) 0%, transparent 68%)'
                     : themeVariant === 'monochrome'
-                      ? 'radial-gradient(circle, rgba(228, 228, 231, 0.4) 0%, rgba(228, 228, 231, 0.1) 40%, transparent 70%)'
+                      ? 'radial-gradient(circle, rgba(228, 228, 231, 0.45) 0%, transparent 68%)'
                       : isDark
-                        ? 'radial-gradient(circle, rgba(56, 189, 248, 0.65) 0%, rgba(56, 189, 248, 0.16) 40%, transparent 70%)'
-                        : 'radial-gradient(circle, rgba(79, 70, 229, 0.4) 0%, rgba(79, 70, 229, 0.1) 40%, transparent 70%)',
+                        ? 'radial-gradient(circle, rgba(56, 189, 248, 0.75) 0%, transparent 68%)'
+                        : 'radial-gradient(circle, rgba(79, 70, 229, 0.45) 0%, transparent 68%)',
             transform: 'translate3d(40vw, 20vh, 0)',
           }}
         />

@@ -309,10 +309,14 @@ test('searchPortfolioQuery, sortAndFilterProjects, and buildProjectComparisonRow
 
   const filtered = sortAndFilterProjects(baseline.projects, {
     category: 'All',
-    query: 'SQLite',
+    query: 'TypeScript',
     sortBy: 'featured',
   });
-  assert.ok(filtered.some((p) => p.id === 'simple-ecommerce-store'));
+  assert.ok(filtered.some((p) => p.id === 'skillsync-ai'));
+  assert.equal(
+    filtered.some((p) => ['simple-ecommerce-store', 'project-management-tool', 'hrms-system'].includes(p.id)),
+    false
+  );
 
   const comparison = buildProjectComparisonRows(
     baseline.projects.slice(0, 2),
@@ -338,7 +342,7 @@ test('buildRecruiterExecutiveSummary compiles live CMS profile, stack, education
   assert.ok(summary.includes('CORE TECHNICAL STACK:'));
   assert.ok(summary.includes('VERIFIED EXPERIENCE:'));
   assert.ok(summary.includes('FEATURED DELIVERABLES:'));
-  assert.ok(summary.includes('AETHERGRID') || summary.includes(baseline.projects[0].title));
+  assert.ok(baseline.projects.some((p) => summary.includes(p.title)));
 });
 
 test('role-tailored recruiter helpers parse query params, rank live projects per lens, and include share URL', () => {

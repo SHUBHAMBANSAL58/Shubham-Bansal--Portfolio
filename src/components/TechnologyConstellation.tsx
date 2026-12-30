@@ -22,10 +22,6 @@ import {
   buildTechConstellationGraph,
   type ConstellationNode,
 } from '../utils/portfolioIntelligence';
-import { detectLowPowerDevice } from '../utils/lowPower';
-
-const _edgeHighlightColor = new THREE.Color();
-const _edgeMutedColor = new THREE.Color();
 
 const CONSTELLATION_PALETTES: Record<
   ThemeVariant,
@@ -41,28 +37,6 @@ const CONSTELLATION_PALETTES: Record<
     dotProject: string;
   }
 > = {
-  signal: {
-    project: 0xff5b2e,
-    category: 0xf3f1ea,
-    tech: 0x8b8f99,
-    selected: 0x7cf4d2,
-    edgeHot: 0xff5b2e,
-    edgeMuted: 0x262c38,
-    dotCategory: '#F3F1EA',
-    dotTech: '#8B8F99',
-    dotProject: '#FF5B2E',
-  },
-  paper: {
-    project: 0xb93814,
-    category: 0x0b0c0f,
-    tech: 0x525763,
-    selected: 0x0e6b56,
-    edgeHot: 0xff5b2e,
-    edgeMuted: 0xd5cec0,
-    dotCategory: '#0B0C0F',
-    dotTech: '#525763',
-    dotProject: '#B93814',
-  },
   'omega-dark': {
     project: 0x22d3ee,
     category: 0x818cf8,
@@ -255,7 +229,12 @@ export const TechnologyConstellation: React.FC<TechnologyConstellationProps> = (
 
     const gl = renderer.getContext();
     const isSoftwareGl = detectSoftwareGl(gl);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const isLowPower =
+      typeof navigator !== 'undefined' &&
+      (navigator.hardwareConcurrency || 8) <= 4;
+    renderer.setPixelRatio(
+      isSoftwareGl || isLowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+    );
     renderer.setSize(width, height);
     setContextLost(false);
     setWebglActive(true);
@@ -364,12 +343,12 @@ export const TechnologyConstellation: React.FC<TechnologyConstellationProps> = (
 
       const colorAttr = edgeGeo.getAttribute('color') as THREE.BufferAttribute;
       const cArr = colorAttr.array as Float32Array;
-      _edgeHighlightColor.setHex(palette.edgeHot);
-      _edgeMutedColor.setHex(palette.edgeMuted);
+      const highlight = new THREE.Color(palette.edgeHot);
+      const muted = new THREE.Color(palette.edgeMuted);
 
       graph.edges.forEach((edge, i) => {
         const isHot = edge.sourceId === activeId || edge.targetId === activeId;
-        const c = isHot ? _edgeHighlightColor : _edgeMutedColor;
+        const c = isHot ? highlight : muted;
         cArr[i * 6] = c.r;
         cArr[i * 6 + 1] = c.g;
         cArr[i * 6 + 2] = c.b;
@@ -417,7 +396,6 @@ export const TechnologyConstellation: React.FC<TechnologyConstellationProps> = (
       requestRenderRef.current?.();
     };
 
-    const pickMeshes = meshEntries.map((m) => m.mesh);
     const pickNodeAtEvent = (ev: PointerEvent): string | null => {
       if (!renderer) return null;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -425,7 +403,10 @@ export const TechnologyConstellation: React.FC<TechnologyConstellationProps> = (
       pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -(((ev.clientY - rect.top) / rect.height) * 2 - 1);
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(pickMeshes, false);
+      const hits = raycaster.intersectObjects(
+        meshEntries.map((m) => m.mesh),
+        false
+      );
       if (hits.length > 0) {
         const hitId = hits[0].object.userData?.nodeId;
         return typeof hitId === 'string' ? hitId : null;
@@ -492,16 +473,33 @@ export const TechnologyConstellation: React.FC<TechnologyConstellationProps> = (
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp);
 
+    let resizeRaf = 0;
     const onResize = () => {
-      if (!host || !renderer) return;
-      const nextW = Math.max(300, host.clientWidth || 640);
-      const nextH = Math.max(320, host.clientHeight || 440);
-      camera.aspect = nextW / nextH;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nextW, nextH);
-      drawFrame();
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (!host || !renderer || disposed) return;
+        const nextW = Math.max(300, host.clientWidth || 640);
+        const nextH = Math.max(320, host.clientHeight || 440);
+        camera.aspect = nextW / nextH;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nextW, nextH);
+        drawFrame();
+      });
     };
     window.addEventListener('resize', onResize, { passive: true });
+
+    let isInViewport = true;
+    let viewportObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      viewportObserver = new IntersectionObserver(
+        (entries) => {
+          isInViewport = entries.some((entry) => entry.isIntersecting);
+        },
+        { threshold: 0.05 }
+      );
+      viewportObserver.observe(host);
+    }
 
     // Initial synchronous draw (skip compile on software GL)
     if (!isSoftwareGl) {
@@ -509,58 +507,27 @@ export const TechnologyConstellation: React.FC<TechnologyConstellationProps> = (
     }
     drawFrame();
 
-    // Gentle orbital drift ONLY when visible, tab active, capable hardware, and motion enabled
+    // Gentle orbital drift ONLY when motion is full/balanced, visible, and not software GL spinning blindly
     let driftTimer: number | null = null;
-    let isConstellationVisible = true;
-    const allowDrift =
+    if (
       !isSoftwareGl &&
-      !detectLowPowerDevice() &&
-      (effectiveAnimationIntensity === 'full' || effectiveAnimationIntensity === 'balanced');
-    const stepMs = effectiveAnimationIntensity === 'full' ? 32 : 55;
-
-    const startDrift = () => {
-      if (!allowDrift || driftTimer !== null || disposed || !isConstellationVisible || document.hidden) return;
+      (effectiveAnimationIntensity === 'full' || effectiveAnimationIntensity === 'balanced')
+    ) {
+      const stepMs = effectiveAnimationIntensity === 'full' ? 32 : 55;
       driftTimer = window.setInterval(() => {
-        if (!dragging && !disposed && isConstellationVisible && !document.hidden) {
+        if (!dragging && !disposed && isInViewport && !document.hidden) {
           yaw += 0.003;
           requestRenderRef.current?.();
         }
       }, stepMs);
-    };
-
-    const stopDrift = () => {
-      if (driftTimer !== null) {
-        window.clearInterval(driftTimer);
-        driftTimer = null;
-      }
-    };
-
-    const io =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(
-            (entries) => {
-              isConstellationVisible = Boolean(entries[0]?.isIntersecting);
-              if (isConstellationVisible) startDrift();
-              else stopDrift();
-            },
-            { threshold: 0.05 }
-          )
-        : null;
-    io?.observe(host);
-
-    const onVisibility = () => {
-      if (document.hidden) stopDrift();
-      else startDrift();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    startDrift();
+    }
 
     return () => {
       disposed = true;
-      stopDrift();
-      io?.disconnect();
-      document.removeEventListener('visibilitychange', onVisibility);
       if (rafId) cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      if (driftTimer !== null) window.clearInterval(driftTimer);
+      viewportObserver?.disconnect();
       requestRenderRef.current = null;
       resetRotationRef.current = null;
       dom.removeEventListener('pointerdown', onPointerDown);

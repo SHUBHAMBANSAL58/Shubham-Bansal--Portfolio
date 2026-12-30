@@ -1,10 +1,14 @@
-import { getAnalytics, isSupported, logEvent, Analytics } from 'firebase/analytics';
-import app from '../lib/firebase';
+import type { Analytics } from 'firebase/analytics';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-let analyticsPromise: Promise<Analytics | null> | null = null;
+interface AnalyticsHandle {
+  analytics: Analytics;
+  logEvent: (analyticsInstance: Analytics, eventName: string, params?: Record<string, unknown>) => void;
+}
 
-function getAnalyticsInstance(): Promise<Analytics | null> {
+let analyticsPromise: Promise<AnalyticsHandle | null> | null = null;
+
+function getAnalyticsInstance(): Promise<AnalyticsHandle | null> {
   if (typeof window === 'undefined') {
     return Promise.resolve(null);
   }
@@ -13,11 +17,18 @@ function getAnalyticsInstance(): Promise<Analytics | null> {
     return Promise.resolve(null);
   }
   if (!analyticsPromise) {
-    analyticsPromise = isSupported()
-      .then((supported) => {
+    analyticsPromise = Promise.all([
+      import('firebase/analytics'),
+      import('../lib/firebase'),
+    ])
+      .then(async ([analyticsMod, firebaseMod]) => {
+        const supported = await analyticsMod.isSupported();
         if (supported && firebaseConfig.measurementId) {
           try {
-            return getAnalytics(app);
+            return {
+              analytics: analyticsMod.getAnalytics(firebaseMod.default),
+              logEvent: analyticsMod.logEvent,
+            };
           } catch (err) {
             console.debug('Firebase Analytics initialization skipped:', err);
             return null;
@@ -35,9 +46,9 @@ function getAnalyticsInstance(): Promise<Analytics | null> {
  */
 export async function trackEvent(eventName: string, params?: Record<string, unknown>): Promise<void> {
   try {
-    const analytics = await getAnalyticsInstance();
-    if (analytics) {
-      logEvent(analytics, eventName, params);
+    const handle = await getAnalyticsInstance();
+    if (handle) {
+      handle.logEvent(handle.analytics, eventName, params);
     }
   } catch (err) {
     // Analytics failures should never break the user experience

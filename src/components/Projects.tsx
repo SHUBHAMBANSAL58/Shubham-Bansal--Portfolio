@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCmsPortfolio } from '../context/CmsContext';
@@ -7,12 +7,8 @@ import { CmsProject } from '../types/cms';
 import { ProjectStackMetrics } from './ProjectStackMetrics';
 import { ProjectPreviewCarousel } from './ProjectPreviewCarousel';
 import { ScrollLinkedProjectCard } from './ScrollLinkedProjectCard';
+import { ProjectGalaxyView } from './ProjectGalaxyView';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
-
-const ProjectGalaxyView = lazyWithRetry(
-  () => import('./ProjectGalaxyView').then((m) => ({ default: m.ProjectGalaxyView })),
-  'ProjectGalaxyView'
-);
 
 const ProjectModal = lazyWithRetry(
   () => import('./ProjectModal').then((m) => ({ default: m.ProjectModal })),
@@ -70,7 +66,8 @@ import {
   Trash2,
   Send,
   LayoutGrid,
-  Orbit
+  Orbit,
+  MoreHorizontal
 } from 'lucide-react';
 import {
   useSavedProjects,
@@ -81,15 +78,14 @@ import {
   parseCompareIdsFromSearch,
   parseArchIdFromSearch,
   parseProjectIdFromSearch,
-  parseProjectFiltersFromSearch,
-  buildProjectFilterShareUrl,
   writeSavedProjectIds,
 } from '../utils/savedProjects';
-import { filterProjects } from '../utils/validation';
+import { filterProjects, deriveProjectFilterOptions } from '../utils/validation';
 import { sortAndFilterProjects, type ProjectSortOption } from '../utils/portfolioIntelligence';
 import { semanticRankProjects } from '../utils/semanticSearch';
 import { calculateProjectReadingTime } from '../utils/readingTime';
 import { getPrimaryTechBadge } from '../utils/projectBadges';
+import { getGitHubLinkCopy } from '../utils/githubLinkLabel';
 import {
   AUDIO_PREF_CHANGED_EVENT,
   playProjectCardHoverSound,
@@ -103,6 +99,7 @@ import {
   INITIAL_PROJECT_VIEWS
 } from '../utils/projectViewCounter';
 import { AnalyticsEvents } from '../utils/firebaseAnalytics';
+import { getCaseStudyPath, isFeaturedCaseStudyId } from '../utils/caseStudies';
 
 interface ProjectsProps {
   externalSelectedProjectId?: string | null;
@@ -112,6 +109,7 @@ interface ProjectsProps {
   externalOpenCompare?: boolean;
   onClearExternalOpenCompare?: () => void;
   onOpenReadmeGenerator?: (projectId?: string) => void;
+  onNavigate?: (path: string) => void;
 }
 
 export const Projects: React.FC<ProjectsProps> = ({
@@ -121,7 +119,8 @@ export const Projects: React.FC<ProjectsProps> = ({
   onClearExternalOpenArchitecture,
   externalOpenCompare,
   onClearExternalOpenCompare,
-  onOpenReadmeGenerator
+  onOpenReadmeGenerator,
+  onNavigate
 }) => {
   const { portfolio } = useCmsPortfolio();
   const projects = portfolio.projects;
@@ -155,12 +154,32 @@ export const Projects: React.FC<ProjectsProps> = ({
   const [isShortlistOpen, setIsShortlistOpen] = useState<boolean>(false);
   const [shortlistCopied, setShortlistCopied] = useState<boolean>(false);
   const [shortlistLinkCopied, setShortlistLinkCopied] = useState<boolean>(false);
-  const [filterLinkCopied, setFilterLinkCopied] = useState<boolean>(false);
   const hydratedSavedUrlRef = useRef<boolean>(false);
   const quickFeedbackTimerRef = useRef<number | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'galaxy'>('cards');
   const [showExtraFilters, setShowExtraFilters] = useState<boolean>(false);
+  const [openMoreMenuId, setOpenMoreMenuId] = useState<string | null>(null);
+  const [showAllProjects, setShowAllProjects] = useState<boolean>(false);
+  const INITIAL_VISIBLE_PROJECTS = 4;
   const extraFilterCount = (selectedTech !== 'All' ? 1 : 0) + selectedTags.length;
+
+  useEffect(() => {
+    if (!openMoreMenuId) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-project-more-menu]')) return;
+      setOpenMoreMenuId(null);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMoreMenuId(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMoreMenuId]);
 
   // Real-time Firestore subscription to live project view counters
   useEffect(() => {
@@ -222,27 +241,7 @@ export const Projects: React.FC<ProjectsProps> = ({
     const compareUrlIds = parseCompareIdsFromSearch(window.location.search, validIds);
     const archUrlId = parseArchIdFromSearch(window.location.search, validIds);
     const projectUrlId = parseProjectIdFromSearch(window.location.search, validIds);
-    const filterUrlState = parseProjectFiltersFromSearch(window.location.search);
     hydratedSavedUrlRef.current = true;
-    const hasFilterUrl =
-      Boolean(filterUrlState.category) ||
-      Boolean(filterUrlState.tech) ||
-      Boolean(filterUrlState.tags?.length) ||
-      Boolean(filterUrlState.q) ||
-      Boolean(filterUrlState.sort) ||
-      Boolean(filterUrlState.view);
-    if (filterUrlState.category) setSelectedCategory(filterUrlState.category);
-    if (filterUrlState.tech) setSelectedTech(filterUrlState.tech);
-    if (filterUrlState.tags) {
-      setSelectedTags(filterUrlState.tags);
-      setShowExtraFilters(true);
-    }
-    if (filterUrlState.tech && filterUrlState.tech !== 'All') {
-      setShowExtraFilters(true);
-    }
-    if (filterUrlState.q) setSearchQuery(filterUrlState.q);
-    if (filterUrlState.sort) setSortBy(filterUrlState.sort);
-    if (filterUrlState.view) setViewMode(filterUrlState.view);
     if (urlIds.length > 0) {
       writeSavedProjectIds(urlIds);
       setSelectedCategory('All');
@@ -265,93 +264,12 @@ export const Projects: React.FC<ProjectsProps> = ({
         incrementProjectView(targetProj.id);
       }
     }
-    if (urlIds.length > 0 || compareUrlIds.length >= 2 || archUrlId || projectUrlId || hasFilterUrl) {
+    if (urlIds.length > 0 || compareUrlIds.length >= 2 || archUrlId || projectUrlId) {
       window.setTimeout(() => {
         document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
       }, 120);
     }
   }, [projects]);
-
-  // Keep shareable deep-link query params in sync with active project filters and modals
-  useEffect(() => {
-    if (!hydratedSavedUrlRef.current || typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    const params = url.searchParams;
-
-    if (selectedCategory && selectedCategory !== 'All') {
-      params.set('category', selectedCategory);
-    } else {
-      params.delete('category');
-    }
-
-    if (selectedTech && selectedTech !== 'All') {
-      params.set('tech', selectedTech);
-    } else {
-      params.delete('tech');
-    }
-
-    if (selectedTags.length > 0) {
-      params.set('tags', selectedTags.slice(0, 6).join(','));
-    } else {
-      params.delete('tags');
-    }
-
-    const cleanQ = searchQuery.trim().slice(0, 80);
-    if (cleanQ) {
-      params.set('q', cleanQ);
-    } else {
-      params.delete('q');
-    }
-
-    if (sortBy !== 'featured') {
-      params.set('sort', sortBy);
-    } else {
-      params.delete('sort');
-    }
-
-    if (viewMode === 'galaxy') {
-      params.set('view', 'galaxy');
-    } else {
-      params.delete('view');
-    }
-
-    if (activeModalProject?.id) {
-      params.set('project', activeModalProject.id);
-    } else {
-      params.delete('project');
-    }
-
-    if (isArchitectureModalOpen && selectedArchitectureProjectId) {
-      params.set('arch', selectedArchitectureProjectId);
-    } else {
-      params.delete('arch');
-    }
-
-    if (isCompareModalOpen && compareIds.length >= 2) {
-      params.set('compare', compareIds.slice(0, 3).join(','));
-    } else {
-      params.delete('compare');
-    }
-
-    const nextQuery = params.toString();
-    const nextUrl = `${url.pathname}${nextQuery ? `?${nextQuery}` : ''}${url.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState({}, '', nextUrl);
-    }
-  }, [
-    selectedCategory,
-    selectedTech,
-    selectedTags,
-    searchQuery,
-    sortBy,
-    viewMode,
-    activeModalProject,
-    isArchitectureModalOpen,
-    selectedArchitectureProjectId,
-    isCompareModalOpen,
-    compareIds,
-  ]);
 
   const toggleAudioFx = () => {
     const next = !soundActive;
@@ -527,25 +445,6 @@ export const Projects: React.FC<ProjectsProps> = ({
     }
   };
 
-  const handleCopyFilterLink = async () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const shareUrl = buildProjectFilterShareUrl(origin, {
-      category: selectedCategory,
-      tech: selectedTech,
-      tags: selectedTags,
-      q: searchQuery,
-      sort: sortBy,
-      view: viewMode,
-    });
-    if (!shareUrl) return;
-    const copied = await copyTextWithFallback(shareUrl);
-    if (copied) {
-      playProjectCardClickSound();
-      setFilterLinkCopied(true);
-      window.setTimeout(() => setFilterLinkCopied(false), 2000);
-    }
-  };
-
   const handleAttachShortlistToInquiry = () => {
     setIsShortlistOpen(false);
     window.dispatchEvent(new CustomEvent('nexus:attach-saved-projects'));
@@ -654,16 +553,10 @@ export const Projects: React.FC<ProjectsProps> = ({
     });
   };
 
-  const availableTags = [
-    'React',
-    'Firebase',
-    'AI',
-    'Node.js',
-    'MongoDB',
-    'SQLite',
-    'Express.js',
-    'Tailwind CSS'
-  ];
+  const { primaryTechOptions: dynamicStacks, availableTags } = useMemo(
+    () => deriveProjectFilterOptions(projects),
+    [projects]
+  );
 
   // Primary Category Type Filters (Web, AI/ML, Tools)
   const categoryFilters = [
@@ -673,16 +566,35 @@ export const Projects: React.FC<ProjectsProps> = ({
     { id: 'Tools', label: 'Tools', icon: <Wrench className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> }
   ];
 
-  // Quick primary tech options for user filtration
-  const primaryTechOptions = [
-    { label: 'All Stacks', key: 'All', icon: <Layers className="w-3 h-3" /> },
-    { label: 'React', key: 'React', icon: <Code2 className="w-3 h-3 text-cyan-600 dark:text-cyan-400" /> },
-    { label: 'Node.js', key: 'Node', icon: <Server className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> },
-    { label: 'AI / ML', key: 'AI', icon: <Sparkles className="w-3 h-3 theme-text-accent" /> },
-    { label: 'MongoDB', key: 'MongoDB', icon: <Database className="w-3 h-3 text-teal-600 dark:text-teal-400" /> },
-    { label: 'SQLite', key: 'SQLite', icon: <Database className="w-3 h-3 text-amber-600 dark:text-amber-400" /> },
-    { label: 'JavaScript', key: 'JavaScript', icon: <Terminal className="w-3 h-3 text-yellow-600 dark:text-yellow-400" /> }
-  ];
+  const getStackIcon = (key: string) => {
+    switch (key) {
+      case 'React':
+        return <Code2 className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />;
+      case 'TypeScript':
+        return <Code2 className="w-3 h-3 text-blue-600 dark:text-blue-400" />;
+      case 'Node':
+        return <Server className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />;
+      case 'AI':
+        return <Sparkles className="w-3 h-3 theme-text-accent" />;
+      case 'Firebase':
+      case 'MongoDB':
+        return <Database className="w-3 h-3 text-teal-600 dark:text-teal-400" />;
+      case 'SQLite':
+        return <Database className="w-3 h-3 text-amber-600 dark:text-amber-400" />;
+      case 'Three.js':
+        return <Orbit className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />;
+      case 'JavaScript':
+        return <Terminal className="w-3 h-3 text-yellow-600 dark:text-yellow-400" />;
+      default:
+        return <Layers className="w-3 h-3" />;
+    }
+  };
+
+  // Dynamic primary tech options derived strictly from active projects
+  const primaryTechOptions = useMemo(
+    () => dynamicStacks.map((opt) => ({ ...opt, icon: getStackIcon(opt.key) })),
+    [dynamicStacks]
+  );
 
   const baseFiltered = filterProjects(projects, selectedCategory, selectedTech, selectedTags) as CmsProject[];
   const savedFiltered = showSavedOnly
@@ -697,27 +609,35 @@ export const Projects: React.FC<ProjectsProps> = ({
           query: searchQuery,
           sortBy,
         });
+  const hasActiveProjectFilter =
+    selectedCategory !== 'All' ||
+    selectedTech !== 'All' ||
+    selectedTags.length > 0 ||
+    showSavedOnly ||
+    trimmedSearch.length > 0;
+  const visibleProjects =
+    showAllProjects || hasActiveProjectFilter
+      ? filtered
+      : filtered.slice(0, INITIAL_VISIBLE_PROJECTS);
+  const hiddenProjectCount = Math.max(0, filtered.length - visibleProjects.length);
   const selectedCompareProjects = projects.filter((p) => compareIds.includes(p.id));
   const savedProjects = resolveSavedProjects(projects, savedProjectIds);
 
   return (
-    <section id="projects" className="py-20 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative">
-      <div className="max-w-7xl mx-auto px-5 sm:px-6">
+    <section id="projects" className="py-24 border-t border-slate-200 dark:border-slate-800/60 relative">
+      <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <div className="mb-10 space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="max-w-2xl space-y-3">
-              <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold block">
-                Featured Projects
+            <div className="max-w-xl space-y-3">
+              <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
+                Featured Engineering
               </span>
-              <h2
-                className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]"
-                style={{ fontFamily: 'var(--font-heading)' }}
-              >
-                Selected Work
+              <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Selected Software Projects
               </h2>
-              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[var(--text-body)]">
-                Shipped full-stack applications, AI-powered workflows, and real-time engineering tools.
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Verified software products, AI platforms, and full-stack solutions built with modern production standards.
               </p>
             </div>
 
@@ -726,17 +646,17 @@ export const Projects: React.FC<ProjectsProps> = ({
               <div
                 role="group"
                 aria-label="Project layout view mode"
-                className="inline-flex items-center p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-mono"
+                className="inline-flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-slate-900/75 text-xs font-mono shadow-xs"
               >
                 <button
                   type="button"
                   data-testid="projects-view-cards"
                   aria-pressed={viewMode === 'cards'}
                   onClick={() => setViewMode('cards')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     viewMode === 'cards'
-                      ? 'theme-accent-active font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? 'theme-accent-active font-semibold shadow-sm'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -747,10 +667,10 @@ export const Projects: React.FC<ProjectsProps> = ({
                   data-testid="projects-view-galaxy"
                   aria-pressed={viewMode === 'galaxy'}
                   onClick={() => setViewMode('galaxy')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     viewMode === 'galaxy'
-                      ? 'theme-accent-active font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? 'theme-accent-active font-semibold shadow-sm'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   <Orbit className="w-3.5 h-3.5" aria-hidden="true" />
@@ -763,10 +683,10 @@ export const Projects: React.FC<ProjectsProps> = ({
                 onClick={toggleAudioFx}
                 title={soundActive ? 'Mute interactive card hover sound effects' : 'Enable interactive card hover sound effects'}
                 aria-label={soundActive ? 'Mute card hover sound effects' : 'Enable card hover sound effects'}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono rounded-lg transition-colors border cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono rounded-xl transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
                   soundActive
-                    ? 'theme-accent-soft'
-                    : 'text-[var(--text-muted)] bg-[var(--bg-card)] hover:text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-medium)]'
+                    ? 'theme-accent-soft shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
                 }`}
               >
                 {soundActive ? (
@@ -776,7 +696,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                   </>
                 ) : (
                   <>
-                    <VolumeX className="w-3.5 h-3.5 shrink-0" />
+                    <VolumeX className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                     <span className="hidden sm:inline text-[11px] font-medium">Sound: Off</span>
                   </>
                 )}
@@ -785,7 +705,7 @@ export const Projects: React.FC<ProjectsProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenArchitecture()}
-                className="theme-btn-cyan inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer"
+                className="theme-btn-cyan inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 theme-text-secondary-accent" />
                 <span>Architecture Explorer</span>
@@ -864,31 +784,12 @@ export const Projects: React.FC<ProjectsProps> = ({
                 </div>
               </div>
 
-              {/* Active Filter Share, Clear & Count */}
-              {(selectedCategory !== 'All' || selectedTech !== 'All' || selectedTags.length > 0 || searchQuery.trim() !== '' || sortBy !== 'featured' || viewMode === 'galaxy') && (
+              {/* Active Filter Clear & Count */}
+              {(selectedCategory !== 'All' || selectedTech !== 'All' || selectedTags.length > 0 || searchQuery.trim() !== '' || sortBy !== 'featured') && (
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                   <span className="text-[11px] font-mono theme-text-accent">
                     Showing {filtered.length} of {projects.length}
                   </span>
-                  <button
-                    type="button"
-                    data-testid="projects-copy-filter-link"
-                    onClick={handleCopyFilterLink}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors cursor-pointer"
-                    title="Copy shareable link for this view"
-                  >
-                    {filterLinkCopied ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-500" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Link2 className="w-3 h-3 theme-text-accent" />
-                        <span>Copy link</span>
-                      </>
-                    )}
-                  </button>
                   <button
                     type="button"
                     onClick={handleResetFilters}
@@ -1133,31 +1034,21 @@ export const Projects: React.FC<ProjectsProps> = ({
           </div>
         )}
 
-        {/* Project Galaxy Interactive View (lazy-loaded on demand) */}
+        {/* Project Galaxy Interactive View */}
         {filtered.length > 0 && viewMode === 'galaxy' && (
-          <Suspense
-            fallback={
-              <div className="theme-card-surface p-12 text-center text-xs font-mono text-slate-600 dark:text-slate-400">
-                Loading interactive Galaxy view...
-              </div>
-            }
-          >
-            <ProjectGalaxyView
-              projects={filtered}
-              compareIds={compareIds}
-              onToggleCompare={handleToggleCompare}
-              onInspectProject={handleInspectProject}
-              onOpenLivePreview={handleOpenLivePreview}
-              onOpenArchitecture={handleOpenArchitecture}
-            />
-          </Suspense>
+          <ProjectGalaxyView
+            projects={filtered}
+            compareIds={compareIds}
+            onToggleCompare={handleToggleCompare}
+            onInspectProject={handleInspectProject}
+            onOpenLivePreview={handleOpenLivePreview}
+            onOpenArchitecture={handleOpenArchitecture}
+          />
         )}
 
-        {/* Projects List with Alternating High-Fidelity Cards */}
-        <div className={viewMode === 'cards' ? 'space-y-16' : 'hidden'}>
-          {filtered.map((project, index) => {
-            const isReversed = index % 2 === 1;
-
+        {/* Projects Compact 2-Column Grid */}
+        <div className={viewMode === 'cards' ? 'grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-7 items-stretch' : 'hidden'}>
+          {visibleProjects.map((project, index) => {
             // Get primary tech configurations & estimated reading time
             const primaryList = project.primaryTechnologies || project.technologies.slice(0, 3);
             const primaryBadges = primaryList.map(getPrimaryTechBadge);
@@ -1172,13 +1063,13 @@ export const Projects: React.FC<ProjectsProps> = ({
               <ScrollLinkedProjectCard
                 key={project.id}
                 index={index}
-                className="scroll-mt-28"
+                className="scroll-mt-28 h-full"
                 floatingToolbar={
                   <div
                     role="toolbar"
                     aria-label={`Quick actions for ${project.title}`}
                     data-testid={`project-quick-toolbar-${project.id}`}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-[var(--bg-card-elevated)]/95 border border-[var(--border-accent)]/60 shadow-lg dark:shadow-black/50"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-accent)]/60 shadow-lg dark:shadow-black/50"
                   >
                     <button
                       type="button"
@@ -1299,7 +1190,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                 <div
                   id={`project-card-${project.id}`}
                   onMouseEnter={() => playProjectCardHoverSound()}
-                  className="theme-card-surface group/card relative rounded-2xl hover:border-[var(--border-accent)] transition-colors duration-300 ease-out overflow-hidden"
+                  className="theme-card-surface group/card relative h-full flex flex-col rounded-2xl hover:border-[var(--border-accent)] transition-colors duration-300 ease-out overflow-hidden"
                 >
                 {/* Specular top-edge theme-synced radiant light beam */}
                 <div
@@ -1331,48 +1222,61 @@ export const Projects: React.FC<ProjectsProps> = ({
                       <span>Saved</span>
                     </span>
                   )}
-                  <a
-                    href={hasLiveDemo ? project.liveUrl : project.githubUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-testid={`project-status-badge-${project.id}`}
-                    aria-label={
-                      hasLiveDemo
-                        ? `${project.title} live deployment`
-                        : `${project.title} public GitHub repository`
+                  {(() => {
+                    const githubCopy = getGitHubLinkCopy(project.githubUrl);
+                    const badgeContent = (
+                      <>
+                        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                          <span
+                            className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping motion-reduce:animate-none ${
+                              hasLiveDemo ? 'bg-emerald-400' : 'bg-cyan-400'
+                            }`}
+                          />
+                          <span
+                            className={`relative inline-flex rounded-full h-2 w-2 ${
+                              hasLiveDemo
+                                ? 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
+                                : 'bg-cyan-500 dark:bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]'
+                            }`}
+                          />
+                        </span>
+                        <span>{hasLiveDemo ? 'Live' : githubCopy.statusBadge}</span>
+                      </>
+                    );
+                    if (hasLiveDemo) {
+                      return (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-testid={`project-status-badge-${project.id}`}
+                          aria-label={`${project.title} live deployment`}
+                          title="Live deployment available — click to open"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border transition-transform hover:scale-105 bg-emerald-500/12 border-emerald-500/45 text-emerald-700 dark:text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.28)]"
+                        >
+                          {badgeContent}
+                        </a>
+                      );
                     }
-                    title={
-                      hasLiveDemo
-                        ? 'Live deployment available — click to open'
-                        : 'Public GitHub repository — click to inspect'
-                    }
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border transition-transform hover:scale-105 ${
-                      hasLiveDemo
-                        ? 'bg-emerald-500/12 border-emerald-500/45 text-emerald-700 dark:text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.28)]'
-                        : 'bg-cyan-500/12 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 shadow-[0_0_14px_rgba(6,182,212,0.22)]'
-                    }`}
-                  >
-                    <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    return (
                       <span
-                        className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping motion-reduce:animate-none ${
-                          hasLiveDemo ? 'bg-emerald-400' : 'bg-cyan-400'
-                        }`}
-                      />
-                      <span
-                        className={`relative inline-flex rounded-full h-2 w-2 ${
-                          hasLiveDemo
-                            ? 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
-                            : 'bg-cyan-500 dark:bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]'
-                        }`}
-                      />
-                    </span>
-                    <span>{hasLiveDemo ? 'Live' : 'Repo'}</span>
-                  </a>
+                        data-testid={`project-status-badge-${project.id}`}
+                        title={
+                          githubCopy.isProfileOnly
+                            ? 'GitHub profile link — no dedicated repo URL yet'
+                            : 'Public GitHub repository'
+                        }
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border bg-cyan-500/12 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 shadow-[0_0_14px_rgba(6,182,212,0.22)]"
+                      >
+                        {badgeContent}
+                      </span>
+                    );
+                  })()}
                 </div>
 
-                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start px-6 pb-6 pt-12 sm:px-8 sm:pb-8 sm:pt-14">
-                  {/* Visual Preview Side with Interactive Carousel (col-span-7) */}
-                  <div className={`lg:col-span-7 ${isReversed ? 'lg:order-2' : 'lg:order-1'}`}>
+                <div className="relative z-10 flex flex-col flex-1 gap-5 px-5 pb-5 pt-11 sm:px-6 sm:pb-6 sm:pt-12">
+                  {/* Visual Preview Carousel */}
+                  <div className="w-full shrink-0">
                     <ProjectPreviewCarousel
                       project={project}
                       onInspect={() => handleInspectProject(project)}
@@ -1382,20 +1286,24 @@ export const Projects: React.FC<ProjectsProps> = ({
                     />
                   </div>
 
-                  {/* Informational Side (col-span-5) */}
-                  <div className={`lg:col-span-5 space-y-5 ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
+                  {/* Informational Body */}
+                  <div className="flex flex-col flex-1 space-y-3.5">
                     {/* Header row with category, date completed/timeline, live Firestore view counter, and View Repository */}
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                         <span className="theme-text-secondary-accent font-semibold">{project.category}</span>
-                        <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
-                        <span
-                          className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium theme-text-secondary-accent"
-                          title="Real-time verified project views recorded in Firestore"
-                        >
-                          <Eye className="w-3 h-3 theme-text-secondary-accent shrink-0" />
-                          <span>{projectViews[project.id] ?? (INITIAL_PROJECT_VIEWS[project.id] || 100)} views</span>
-                        </span>
+                        {typeof projectViews[project.id] === 'number' && projectViews[project.id] > 0 && (
+                          <>
+                            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
+                            <span
+                              className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium theme-text-secondary-accent"
+                              title="Verified project views recorded in Firestore"
+                            >
+                              <Eye className="w-3 h-3 theme-text-secondary-accent shrink-0" />
+                              <span>{projectViews[project.id]} views</span>
+                            </span>
+                          </>
+                        )}
                         {(project.dateCompleted || project.timeline) && (
                           <>
                             <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
@@ -1410,46 +1318,17 @@ export const Projects: React.FC<ProjectsProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      {compareIds.includes(project.id) && (
                         <button
                           type="button"
                           onClick={() => handleToggleCompare(project.id)}
-                          aria-pressed={compareIds.includes(project.id)}
-                          disabled={!compareIds.includes(project.id) && compareIds.length >= 3}
-                          title={
-                            compareIds.includes(project.id)
-                              ? `Remove ${project.title} from comparison`
-                              : compareIds.length >= 3
-                                ? 'Maximum 3 projects can be compared at once'
-                                : `Compare ${project.title}`
-                          }
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-45 ${
-                            compareIds.includes(project.id)
-                              ? 'theme-accent-active'
-                              : 'bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-[var(--border-subtle)] hover:bg-slate-200 dark:hover:bg-slate-800'
-                          }`}
+                          aria-label={`Remove ${project.title} from comparison`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold rounded-lg border theme-accent-active cursor-pointer"
                         >
-                          {compareIds.includes(project.id) ? (
-                            <Check className="w-3 h-3" />
-                          ) : (
-                            <GitCompare className="w-3 h-3 theme-text-accent" />
-                          )}
-                          <span>{compareIds.includes(project.id) ? 'Selected' : 'Compare'}</span>
+                          <Check className="w-3 h-3" />
+                          <span>Comparing</span>
                         </button>
-
-                        {/* View Repository Icon Button */}
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={`View Repository: ${project.title}`}
-                          aria-label={`View Repository for ${project.title}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg border border-[var(--border-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
-                        >
-                          <Github className="w-3.5 h-3.5 theme-text-accent" />
-                          <span className="text-[11px] font-semibold hidden sm:inline">View Repository</span>
-                        </a>
-                      </div>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -1458,10 +1337,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                           <img
                             src={project.logoUrl}
                             alt={`${project.title} logo`}
-                            width={32}
-                            height={32}
                             loading="lazy"
-                            decoding="async"
                             onError={() =>
                               setBrokenLogos((prev) => ({ ...prev, [project.id]: true }))
                             }
@@ -1611,17 +1487,34 @@ export const Projects: React.FC<ProjectsProps> = ({
                     {/* Technical Metrics & Stack Weight Profile */}
                     <ProjectStackMetrics metrics={project.stackMetrics} projectTitle={project.title} />
 
-                    {/* Action Links */}
-                    <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenLivePreview(project)}
-                        aria-label={`Launch Live Preview for ${project.title}`}
-                        className="theme-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer"
-                      >
-                        <MonitorPlay className="w-3.5 h-3.5" />
-                        <span>Live Preview</span>
-                      </button>
+                    {/* Primary Action Row (pinned to bottom for even 2-column alignment) */}
+                    <div className="mt-auto pt-3 flex flex-wrap items-center gap-2.5">
+                      {isFeaturedCaseStudyId(project.id) ? (
+                        <a
+                          href={getCaseStudyPath(project.id)}
+                          data-testid={`project-case-study-link-${project.id}`}
+                          onClick={(e) => {
+                            if (onNavigate) {
+                              e.preventDefault();
+                              playProjectCardClickSound();
+                              onNavigate(getCaseStudyPath(project.id));
+                            }
+                          }}
+                          className="theme-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] shadow-xs"
+                        >
+                          <span>Case Study Page</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleInspectProject(project)}
+                          className="theme-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer shadow-xs"
+                        >
+                          <span>Full Case Study</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
 
                       {project.liveUrl && (
                         <a
@@ -1637,108 +1530,147 @@ export const Projects: React.FC<ProjectsProps> = ({
                         </a>
                       )}
 
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        title={`View Repository: ${project.title}`}
-                        aria-label={`View Repository for ${project.title}`}
-                        className="theme-btn-secondary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] shadow-xs"
-                      >
-                        <Github className="w-3.5 h-3.5 theme-text-accent" />
-                        <span>View Repository</span>
-                      </a>
+                      {(() => {
+                        const githubCopy = getGitHubLinkCopy(project.githubUrl);
+                        return (
+                          <a
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            data-testid={`project-github-link-${project.id}`}
+                            title={`${githubCopy.titlePrefix}: ${project.title}`}
+                            aria-label={`${githubCopy.titlePrefix} for ${project.title}`}
+                            className="theme-btn-secondary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] shadow-xs"
+                          >
+                            <Github className="w-3.5 h-3.5 theme-text-accent" />
+                            <span>{githubCopy.buttonLabel}</span>
+                          </a>
+                        );
+                      })()}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playProjectCardClickSound();
-                          handleOpenArchitecture(project.id);
-                        }}
-                        className="theme-btn-cyan inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer"
-                      >
-                        <Layers className="w-3.5 h-3.5 theme-text-secondary-accent" />
-                        <span>Tech Architecture</span>
-                      </button>
+                      <div className="relative" data-project-more-menu>
+                        <button
+                          type="button"
+                          data-testid={`project-more-menu-${project.id}`}
+                          aria-haspopup="menu"
+                          aria-expanded={openMoreMenuId === project.id}
+                          aria-label={`More actions for ${project.title}`}
+                          onClick={() =>
+                            setOpenMoreMenuId((prev) => (prev === project.id ? null : project.id))
+                          }
+                          className="theme-btn-ghost inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer border border-[var(--border-subtle)]"
+                        >
+                          <MoreHorizontal className="w-4 h-4 theme-text-accent" aria-hidden="true" />
+                          <span>More</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleInspectProject(project)}
-                        className="theme-btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer shadow-2xs"
-                      >
-                        <span>Full Case Study</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 theme-text-accent" />
-                      </button>
+                        {openMoreMenuId === project.id && (
+                          <div
+                            role="menu"
+                            aria-label={`Additional actions for ${project.title}`}
+                            className="absolute bottom-full mb-2 left-0 z-40 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5"
+                          >
+                            {isFeaturedCaseStudyId(project.id) && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMoreMenuId(null);
+                                  handleInspectProject(project);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                              >
+                                <ArrowUpRight className="w-3.5 h-3.5 theme-text-accent shrink-0" aria-hidden="true" />
+                                <span>Quick View Modal</span>
+                              </button>
+                            )}
 
-                      <a
-                        href={`/work/${project.id}`}
-                        className="theme-btn-ghost inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] shadow-2xs"
-                        aria-label={`Open dedicated case study page for ${project.title}`}
-                        title={`Dedicated page: /work/${project.id}`}
-                      >
-                        <span>Page</span>
-                      </a>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenMoreMenuId(null);
+                                handleOpenLivePreview(project);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <MonitorPlay className="w-3.5 h-3.5 theme-text-accent shrink-0" aria-hidden="true" />
+                              <span>Live Preview</span>
+                            </button>
 
-                      <button
-                        type="button"
-                        data-testid={`project-ask-ai-${project.id}`}
-                        onClick={() => {
-                          playProjectCardClickSound();
-                          window.dispatchEvent(
-                            new CustomEvent('nexus:ask-ai-project', {
-                              detail: {
-                                projectId: project.id,
-                                title: project.title,
-                                prompt: `Walk me through ${project.title} (${project.category}): what problem does it solve, how is it architected, and which technologies power it?`,
-                              },
-                            })
-                          );
-                        }}
-                        className="theme-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer shadow-2xs"
-                        title={`Ask Gemini AI about ${project.title}`}
-                        aria-label={`Ask AI about ${project.title}`}
-                      >
-                        <Sparkles className="w-3.5 h-3.5 theme-text-accent" />
-                        <span>Ask AI</span>
-                      </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenMoreMenuId(null);
+                                playProjectCardClickSound();
+                                handleOpenArchitecture(project.id);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <Layers className="w-3.5 h-3.5 theme-text-secondary-accent shrink-0" aria-hidden="true" />
+                              <span>Tech Architecture</span>
+                            </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playProjectCardClickSound();
-                          onOpenReadmeGenerator?.(project.id);
-                        }}
-                        className="theme-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer shadow-2xs"
-                        title={`Generate README.md for ${project.title}`}
-                      >
-                        <FileText className="w-3.5 h-3.5 theme-text-accent" />
-                        <span>README.md</span>
-                      </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenMoreMenuId(null);
+                                playProjectCardClickSound();
+                                onOpenReadmeGenerator?.(project.id);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <FileText className="w-3.5 h-3.5 theme-text-accent shrink-0" aria-hidden="true" />
+                              <span>Generate README.md</span>
+                            </button>
 
-                      <button
-                        type="button"
-                        data-testid={`project-copy-link-${project.id}`}
-                        onClick={() => handleCopyProjectLink(project.id)}
-                        aria-label={
-                          copiedProjectId === project.id
-                            ? `Link copied for ${project.title}`
-                            : `Copy direct link to ${project.title}`
-                        }
-                        title={`Copy shareable link to ${project.title}`}
-                        className="theme-btn-ghost inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] cursor-pointer shadow-2xs"
-                      >
-                        {copiedProjectId === project.id ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                            <span className="text-emerald-700 dark:text-emerald-400">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Share2 className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
-                            <span>Copy Link</span>
-                          </>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={!compareIds.includes(project.id) && compareIds.length >= 3}
+                              onClick={() => {
+                                setOpenMoreMenuId(null);
+                                handleToggleCompare(project.id);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              {compareIds.includes(project.id) ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                              ) : (
+                                <GitCompare className="w-3.5 h-3.5 theme-text-accent shrink-0" aria-hidden="true" />
+                              )}
+                              <span>
+                                {compareIds.includes(project.id) ? 'Remove from Compare' : 'Compare Project'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              data-testid={`project-copy-link-${project.id}`}
+                              onClick={() => {
+                                handleCopyProjectLink(project.id);
+                                setOpenMoreMenuId(null);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 dark:border-slate-800 mt-1 pt-2"
+                            >
+                              {copiedProjectId === project.id ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                                  <span className="text-emerald-700 dark:text-emerald-400">Link Copied!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Share2 className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" aria-hidden="true" />
+                                  <span>Copy Direct Link</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         )}
-                      </button>
+                      </div>
                     </div>
 
                   </div>
@@ -1748,6 +1680,29 @@ export const Projects: React.FC<ProjectsProps> = ({
           );
         })}
         </div>
+
+        {/* Show More / Show Fewer Toggle for Compact Grid */}
+        {viewMode === 'cards' && !hasActiveProjectFilter && filtered.length > INITIAL_VISIBLE_PROJECTS && (
+          <div className="mt-8 flex justify-center">
+            <button
+              type="button"
+              data-testid="projects-show-more-toggle"
+              aria-expanded={showAllProjects}
+              onClick={() => {
+                playProjectCardClickSound();
+                setShowAllProjects((prev) => !prev);
+              }}
+              className="theme-btn-secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-mono font-semibold cursor-pointer transition-all hover:scale-[1.02]"
+            >
+              <Layers className="w-3.5 h-3.5 theme-text-accent" aria-hidden="true" />
+              <span>
+                {showAllProjects
+                  ? `Show Fewer Projects (${INITIAL_VISIBLE_PROJECTS})`
+                  : `Show All Projects (${filtered.length} · +${hiddenProjectCount} more)`}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       <Suspense fallback={null}>
@@ -1766,6 +1721,14 @@ export const Projects: React.FC<ProjectsProps> = ({
               handleCloseModal();
               handleOpenLivePreview(proj);
             }}
+            onOpenCaseStudyPage={
+              onNavigate
+                ? (projId) => {
+                    handleCloseModal();
+                    onNavigate(getCaseStudyPath(projId));
+                  }
+                : undefined
+            }
           />
         )}
 

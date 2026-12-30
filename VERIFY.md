@@ -10,32 +10,26 @@ These numbers could not be independently verified from public repositories or au
 | SkillSync AI | `apiSurface` | `14 REST Endpoints` | `Career Roadmap & Skill Gap Flows` |
 | SkillSync AI | `bundleOrFootprint` | `< 82 KB Client Gzip` | `TypeScript · GitHub (1 Star)` |
 | SkillSync AI | `latencyBenchmark` | `P95 < 85ms Evaluation` | *(omitted)* |
-| Project Management Tool | `apiSurface` | `18 RESTful Routes` | `Kanban, Sprint & Task CRUD Flows` |
-| Project Management Tool | `bundleOrFootprint` | `< 94 KB Client Gzip` | *(omitted)* |
-| Project Management Tool | `latencyBenchmark` | `P95 < 40ms Pipeline` | *(omitted)* |
-| Simple E-commerce Store | `apiSurface` | `11 Express Endpoints` | `Catalog, Cart & Order Flows` |
-| Simple E-commerce Store | `bundleOrFootprint` | `< 28 KB Zero-Framework UI` | *(omitted)* |
-| Simple E-commerce Store | `latencyBenchmark` | `P95 < 15ms SQLite I/O` | *(omitted)* |
-| Human Resource Management System | `apiSurface` | `24 Protected Endpoints` | `Directory, Attendance & Role Flows` |
-| Human Resource Management System | `bundleOrFootprint` | `< 115 KB Modular App` | *(omitted)* |
-| Human Resource Management System | `latencyBenchmark` | `P95 < 55ms Attendance Sync` | *(omitted)* |
 
 *Note*: The visual `stackDistribution` bars are explicitly labeled **Approximate Layer Focus (Qualitative Breakdown)** so they are not mistaken for measured telemetry. If you want exact numbers restored, measure them (e.g., actual route counts and `vite build` gzip output) and link the benchmark source.
 
 ## 2. Softened Role Title
 - **SkillSync AI `caseStudy.role`**: Changed from `"Lead Architect & Full Stack Developer"` to `"Full Stack Developer & System Designer"` for accurate solo/student portfolio framing. Confirm or revert if you prefer the original phrasing.
 
-## 3. Missing Proof Links (Internships & Roles)
-Add verifiable certificate or offer-letter links for these entries in `EXPERIENCES` (via `/admin` or `src/data/portfolioData.ts`):
-- **CodSoft** — Web Development Intern (`Verified Internship Certificate`, no URL)
-- **CodeAlpha** — Full Stack Development Intern (`Verified Internship Certificate`, no URL)
-- **Thiranex** — Full Stack Web Development Intern (`Verified Internship Certificate`, no URL)
-- **MyGov India** — Campus Ambassador (`Official Campus Ambassador`, no direct proof URL)
-- **Certifications without URL**: `be10x — AI Tools and Claude Workshop`, `Unstop — Cloud Computing with AI`, `Unstop — Cybersecurity Mastery`.
+## 3. Missing Proof Links (Internships & Roles — Synced to Latest CV)
+Add verifiable certificate or offer-letter links for these active CV entries in `EXPERIENCES` (via `/admin` or `src/data/portfolioData.ts`):
+- **Codec Technologies India** — Winter Intern (Web Developer), Dec 2026 – Present (`Hybrid · 6-month internship: 22 Dec 2026 – 22 Jun 2027`)
+- **CodSoft** — Web Development Intern, Nov 2026 – Dec 2026 (`Certificate of Completion`, no direct proof URL)
+- **InternNova** — Web Development Intern, Nov 2026 – Dec 2026 (`Certificate of Completion`, no direct proof URL)
+- **Google Student Ambassador 2026** — India, Dec 2026 – Present (no direct proof URL)
+- **MyGov India** — Campus Ambassador, Oct 2026 – Present (no direct proof URL)
+- **Certifications without URL**: `Google Prompting Essentials Specialization`, `Building an App with Code Agents & MongoDB`, `AI Tools & Claude Workshop`, `CCNA - Networking`, `Cloud Computing with AI; Cybersecurity Mastery`, `OOP Using Python; Programming Fundamentals Using Python`.
 
-## 4. Hero Positioning Headline & Portrait (Owner Confirmed)
-- **Hero headline kept**: *"Full-stack builder. AI-curious. Shipping real products."* (with sub-label *"Aspiring Full Stack Developer & AI Enthusiast"*).
-- **Hero portrait treatment kept**: Duotone hover-for-color portrait (`public/assets/aistudio/293931133_96f63d69.jpg`).
+*Historical note*: Superseded earlier internship records (`CodeAlpha`, `Thiranex`) were removed from active CV data (`src/data/portfolioData.ts`). Their legacy IDs remain listed only in `src/services/baselinePortfolio.ts` so the Admin CMS one-click Purge tool can delete stale Firestore records if still present.
+
+## 4. Hero Positioning Headline & Portrait (Restored Original Design)
+- **Hero headline**: *"Hi, I'm Shubham Bansal."* with rotating subtitle starting at *"Aspiring Full Stack Developer & AI Enthusiast"* and eyebrow *"BUILD. INNOVATE. ENGINEER THE FUTURE."*
+- **Hero portrait treatment**: Natural full-color rounded portrait (`public/assets/aistudio/293931133_96f63d69.jpg`) with optional `3D Core` / `Photo` toggle (`OmegaCoreCanvas`) when low-power mode is off.
 
 ## 5. Unreferenced User Assets (Cleaned Up)
 - Removed ~5.4 MB of unreferenced `public/assets/aistudio/Screenshot__*.png` attachments per owner approval.

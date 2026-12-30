@@ -174,13 +174,30 @@ export const NexusCompanion: React.FC<NexusCompanionProps> = ({ enabled, onDisab
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const isLowPower =
+      typeof navigator !== 'undefined' &&
+      (navigator.hardwareConcurrency || 8) <= 4;
+    const dpr = isLowPower ? 1 : Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(SIZE_PX * dpr);
     canvas.height = Math.round(SIZE_PX * dpr);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
     let lastMs = performance.now();
+    let cachedCx = 0;
+    let cachedCy = 0;
+    let cachedScaleX = Math.max(120, window.innerWidth * 0.35);
+    let cachedScaleY = Math.max(120, window.innerHeight * 0.35);
+    let resizeTimeout: number | null = null;
+
+    const refreshBounds = () => {
+      const rect = canvas.getBoundingClientRect();
+      cachedCx = rect.left + rect.width / 2;
+      cachedCy = rect.top + rect.height / 2;
+      cachedScaleX = Math.max(120, window.innerWidth * 0.35);
+      cachedScaleY = Math.max(120, window.innerHeight * 0.35);
+    };
+    refreshBounds();
 
     const scheduleFrame = () => {
       if (!rafId && !document.hidden) {
@@ -190,23 +207,31 @@ export const NexusCompanion: React.FC<NexusCompanionProps> = ({ enabled, onDisab
     };
     scheduleFrameRef.current = scheduleFrame;
 
-    let cachedCx = 53;
-    let cachedCy = window.innerHeight - 53;
-    const updateCenter = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        cachedCx = rect.left + rect.width / 2;
-        cachedCy = rect.top + rect.height / 2;
-      }
-    };
-    updateCenter();
-
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || document.hidden) return;
-      const dx = (e.clientX - cachedCx) / Math.max(120, window.innerWidth * 0.35);
-      const dy = (e.clientY - cachedCy) / Math.max(120, window.innerHeight * 0.35);
+      if (e.pointerType === 'touch') return;
+      const dx = (e.clientX - cachedCx) / cachedScaleX;
+      const dy = (e.clientY - cachedCy) / cachedScaleY;
       targetLookRef.current = { x: dx, y: dy };
       scheduleFrame();
+    };
+
+    const onResize = () => {
+      if (resizeTimeout !== null) window.clearTimeout(resizeTimeout);
+      resizeTimeout = window.setTimeout(() => {
+        resizeTimeout = null;
+        refreshBounds();
+      }, 150);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        scheduleFrame();
+      }
     };
 
     const drawFrame = (now: number) => {
@@ -292,24 +317,18 @@ export const NexusCompanion: React.FC<NexusCompanionProps> = ({ enabled, onDisab
       }
     };
 
-    const onVisibility = () => {
-      if (document.hidden && rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('resize', updateCenter, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
     scheduleFrame();
 
     return () => {
       scheduleFrameRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeTimeout !== null) window.clearTimeout(resizeTimeout);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('resize', updateCenter);
-      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [shouldRender]);
 

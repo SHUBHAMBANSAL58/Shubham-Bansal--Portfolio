@@ -329,6 +329,65 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           },
         ]
       : []),
+    ...(onNavigate
+      ? [
+          {
+            id: 'case-study-skillsync-ai',
+            category: 'Projects' as const,
+            title: 'Case Study: SkillSync AI',
+            subtitle: 'Shareable deep-dive page (/case-study/skillsync-ai)',
+            icon: Layers,
+            action: () => {
+              onClose();
+              onNavigate('/case-study/skillsync-ai');
+            },
+          },
+          {
+            id: 'case-study-aethergrid',
+            category: 'Projects' as const,
+            title: 'Case Study: AETHERGRID',
+            subtitle: 'Shareable deep-dive page (/case-study/aethergrid)',
+            icon: Layers,
+            action: () => {
+              onClose();
+              onNavigate('/case-study/aethergrid');
+            },
+          },
+          {
+            id: 'case-study-tracenest',
+            category: 'Projects' as const,
+            title: 'Case Study: TRACENEST',
+            subtitle: 'Shareable deep-dive page (/case-study/tracenest)',
+            icon: Layers,
+            action: () => {
+              onClose();
+              onNavigate('/case-study/tracenest');
+            },
+          },
+          {
+            id: 'case-study-nexora-v3',
+            category: 'Projects' as const,
+            title: 'Case Study: NEXORA V3',
+            subtitle: 'Shareable deep-dive page (/case-study/nexora-v3)',
+            icon: Layers,
+            action: () => {
+              onClose();
+              onNavigate('/case-study/nexora-v3');
+            },
+          },
+          {
+            id: 'case-study-quizverse-nexus',
+            category: 'Projects' as const,
+            title: 'Case Study: QuizVerse Nexus',
+            subtitle: 'Shareable deep-dive page (/case-study/quizverse-nexus)',
+            icon: Layers,
+            action: () => {
+              onClose();
+              onNavigate('/case-study/quizverse-nexus');
+            },
+          },
+        ]
+      : []),
     {
       id: 'action-email',
       category: 'Actions',
@@ -441,7 +500,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       id: 'nav-experience',
       category: 'Navigation',
       title: 'Experience & Internships',
-      subtitle: 'CodSoft, CodeAlpha, Thiranex, and MyGov India',
+      subtitle: 'Codec Technologies India, CodSoft, InternNova, Google Student Ambassador & MyGov India',
       icon: ArrowRight,
       action: () => {
         document.getElementById('experience')?.scrollIntoView({ behavior: 'smooth' });
@@ -452,7 +511,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       id: 'nav-projects',
       category: 'Navigation',
       title: 'Featured Projects',
-      subtitle: 'All 8 builds: SkillSync AI, AETHERGRID, NEXORA V3, TraceNest, QuizVerse Nexus & more',
+      subtitle: 'All 8 featured projects: SkillSync AI 4.0, NEXORA V3, AETHERGRID, TRACENEST, QUANTUM CORE X, QuizVerse Nexus, INKWAVE Nexus & Portfolio',
       icon: ArrowRight,
       action: () => {
         document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
@@ -784,7 +843,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-medium)] overflow-hidden flex flex-col max-h-[78vh]"
+        className="relative w-full max-w-2xl rounded-2xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden flex flex-col max-h-[78vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
@@ -832,9 +891,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 type="button"
                 data-testid={`command-filter-${category.toLowerCase()}`}
                 onClick={() => setActiveCategory(category)}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-mono font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer border ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer border ${
                   active
-                    ? 'theme-accent-active font-semibold'
+                    ? 'theme-accent-active font-semibold shadow-sm'
                     : 'bg-[var(--bg-surface)] text-[var(--text-body)] border-[var(--border-subtle)] hover:border-[var(--border-accent)]'
                 }`}
               >
@@ -881,7 +940,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   }
                   inputRef.current?.focus();
                 }}
-                className={`px-2 py-0.5 rounded-xl text-[11px] font-mono shrink-0 transition-colors cursor-pointer border ${
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono shrink-0 transition-colors cursor-pointer border ${
                   isChipActive
                     ? 'theme-accent-soft font-semibold'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-accent)]'
@@ -908,7 +967,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     setQuery('');
                     setActiveCategory('All');
                   }}
-                  className="px-3 py-1.5 rounded-xl text-xs font-mono theme-accent-soft border cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs font-mono bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer"
                 >
                   Reset filters
                 </button>
@@ -932,7 +991,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className={`p-2 rounded-xl shrink-0 ${
+                    <div className={`p-2 rounded-lg shrink-0 ${
                       isSelected ? 'theme-accent-active' : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
                     }`}>
                       <Icon className="w-4 h-4" />
@@ -962,14 +1021,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
         {/* Footer Hint Bar */}
         <div className="px-5 py-2.5 bg-[var(--bg-canvas-subtle)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[var(--text-accent)] font-semibold">
-              {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
+          <div className="flex items-center gap-3">
+            <span className="theme-text-secondary-accent font-semibold">
+              Showing {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
             </span>
-            <span className="hidden sm:inline">Type <kbd className="px-1.5 py-0.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-medium)] text-[var(--text-primary)]">build</kbd> anywhere for terminal</span>
-            <span className="hidden md:inline"><kbd className="px-1.5 py-0.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-medium)] text-[var(--text-primary)]">↑↓</kbd> navigate · <kbd className="px-1.5 py-0.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-medium)] text-[var(--text-primary)]">↵</kbd> run</span>
+            <span className="hidden sm:inline">Use <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">↑</kbd> <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">↓</kbd> to navigate</span>
+            <span className="hidden sm:inline"><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">↵</kbd> to select</span>
           </div>
-          <span><kbd className="px-1.5 py-0.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-medium)] text-[var(--text-primary)]">ESC</kbd> close</span>
+          <span><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300">ESC</kbd> to close</span>
         </div>
       </div>
     </div>,

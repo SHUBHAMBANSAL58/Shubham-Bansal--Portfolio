@@ -13,6 +13,7 @@ export interface ProjectCaseStudy {
     challenge: string;
     solution: string;
   }[];
+  learnings?: string[];
   futureImprovements: string[];
 }
 

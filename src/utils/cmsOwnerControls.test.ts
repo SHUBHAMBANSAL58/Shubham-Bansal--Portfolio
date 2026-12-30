@@ -21,7 +21,11 @@ import {
   normalizePageSlug,
   sanitizeNavigationConfig,
 } from './cmsOwnerHelpers';
-import { getBaselinePortfolioData, DEFAULT_VISIBLE_SECTIONS } from '../services/portfolioCms';
+import {
+  getBaselinePortfolioData,
+  DEFAULT_VISIBLE_SECTIONS,
+  findPurgeableRecycleBinItems,
+} from '../services/portfolioCms';
 
 test('designTokens sanitizes hex colors and computes CSS variables cleanly', () => {
   assert.equal(sanitizeHexColor('#abc', '#000000'), '#aabbcc');
@@ -114,9 +118,41 @@ test('getBaselinePortfolioData projects never emit undefined githubRepoName keys
   for (const p of baseline.projects) {
     assert.equal(hasUndefined(p), false, `Project ${p.id} contains undefined values`);
   }
-  const manualProj = baseline.projects.find((p) => p.id === 'simple-ecommerce-store');
-  assert.ok(manualProj);
-  assert.equal('githubRepoName' in manualProj, false);
+  for (const removedId of ['simple-ecommerce-store', 'project-management-tool', 'hrms-system']) {
+    assert.equal(
+      baseline.projects.some((p) => p.id === removedId),
+      false,
+      `Removed project ${removedId} must not exist in baseline.projects`
+    );
+    assert.ok(
+      baseline.profile.suppressedIds?.projects?.includes(removedId),
+      `Removed project ${removedId} must be in baseline suppressedIds.projects`
+    );
+  }
+  assert.equal(
+    baseline.achievements.some((a) => a.id === 'ach-hrms-colead'),
+    false
+  );
+  assert.ok(baseline.profile.suppressedIds?.achievements?.includes('ach-hrms-colead'));
+  for (const p of baseline.projects) {
+    assert.equal('githubRepoName' in p && p.githubRepoName === undefined, false);
+  }
+});
+
+test('findPurgeableRecycleBinItems selects only permanently removed projects and achievement', () => {
+  const sampleBin = [
+    { id: 'b1', originalCollection: 'cmsProjects', originalId: 'simple-ecommerce-store' },
+    { id: 'b2', originalCollection: 'cmsProjects', originalId: 'project-management-tool' },
+    { id: 'b3', originalCollection: 'cmsProjects', originalId: 'hrms-system' },
+    { id: 'b4', originalCollection: 'cmsAchievements', originalId: 'ach-hrms-colead' },
+    { id: 'b5', originalCollection: 'cmsProjects', originalId: 'skillsync-ai' },
+    { id: 'b6', originalCollection: 'cmsAchievements', originalId: 'ach-ibm-credly' },
+  ];
+  const purgeable = findPurgeableRecycleBinItems(sampleBin);
+  assert.deepEqual(
+    purgeable.map((x) => x.id),
+    ['b1', 'b2', 'b3', 'b4']
+  );
 });
 
 test('cmsImportExport builds JSON/CSV exports and runs strict schema preview validation', () => {

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useCmsPortfolio } from '../context/CmsContext';
 import { resolveCursorLabel, shouldEnableCustomCursor } from '../utils/scrollPhysics';
-import { detectLowPowerDevice } from '../utils/lowPower';
 
 const INTERACTIVE_SELECTOR =
   'a, button, [role="button"], [role="tab"], input, textarea, select, [data-cursor="magnetic"], [data-cursor-label]';
@@ -27,15 +26,13 @@ export const CustomCursor: React.FC = () => {
     const mqlFine = window.matchMedia?.('(pointer: fine)');
 
     const evaluate = () => {
-      const enabled =
-        !detectLowPowerDevice() &&
-        shouldEnableCustomCursor({
-          reducedMotion: Boolean(mqlReduced?.matches),
-          hasFinePointer: Boolean(mqlFine?.matches),
-          animationIntensity: effectiveAnimationIntensity,
-          highContrastMode: Boolean(effectiveDesignSettings.highContrastMode),
-          cursorLightingEnabled: effectiveDesignSettings.effectiveEnableCursorLighting,
-        });
+      const enabled = shouldEnableCustomCursor({
+        reducedMotion: Boolean(mqlReduced?.matches),
+        hasFinePointer: Boolean(mqlFine?.matches),
+        animationIntensity: effectiveAnimationIntensity,
+        highContrastMode: Boolean(effectiveDesignSettings.highContrastMode),
+        cursorLightingEnabled: effectiveDesignSettings.effectiveEnableCursorLighting,
+      });
       setActive(enabled);
     };
 
@@ -64,6 +61,8 @@ export const CustomCursor: React.FC = () => {
     let targetY = -100;
     let ringX = -100;
     let ringY = -100;
+    let pendingTarget: HTMLElement | null = null;
+    let lastInspectedTarget: HTMLElement | null = null;
 
     const applyVisualState = () => {
       const dot = dotRef.current;
@@ -90,6 +89,11 @@ export const CustomCursor: React.FC = () => {
     };
 
     const tick = () => {
+      if (pendingTarget !== lastInspectedTarget) {
+        lastInspectedTarget = pendingTarget;
+        hovered = Boolean(pendingTarget?.closest?.(INTERACTIVE_SELECTOR));
+        currentLabel = hovered ? extractLabelFromTarget(pendingTarget) : null;
+      }
       ringX += (targetX - ringX) * 0.18;
       ringY += (targetY - ringY) * 0.18;
       applyVisualState();
@@ -107,7 +111,7 @@ export const CustomCursor: React.FC = () => {
     };
 
     const extractLabelFromTarget = (el: HTMLElement | null): string | null => {
-      if (!el) return null;
+      if (!el || typeof el.closest !== 'function') return null;
       const labeledAncestor = el.closest('[data-cursor-label]') as HTMLElement | null;
       if (labeledAncestor) {
         const raw = labeledAncestor.getAttribute('data-cursor-label');
@@ -133,9 +137,7 @@ export const CustomCursor: React.FC = () => {
       }
       targetX = e.clientX;
       targetY = e.clientY;
-      const el = e.target as HTMLElement | null;
-      hovered = Boolean(el?.closest(INTERACTIVE_SELECTOR));
-      currentLabel = hovered ? extractLabelFromTarget(el) : null;
+      pendingTarget = e.target as HTMLElement | null;
       scheduleTick();
     };
 
@@ -181,16 +183,17 @@ export const CustomCursor: React.FC = () => {
     >
       <div
         ref={ringRef}
-        className="custom-cursor-ring fixed top-0 left-0 w-14 h-14 rounded-full border border-[var(--text-accent)]/70 bg-[var(--text-accent)]/10 opacity-0 flex items-center justify-center transition-[width,height,opacity,border-color,background-color] duration-200 will-change-transform"
+        className="custom-cursor-ring fixed top-0 left-0 w-8 h-8 rounded-full border border-[var(--text-cyan-accent)]/75 bg-[var(--accent-soft-bg)]/10 opacity-0 flex items-center justify-center transition-[width,height,opacity,border-color,background-color] duration-200 will-change-transform"
       >
         <span
           ref={labelRef}
-          className="custom-cursor-label font-mono text-[10px] font-bold tracking-[0.14em] leading-none text-[var(--text-primary)] opacity-0 whitespace-nowrap select-none transition-opacity duration-150"
+          className="custom-cursor-label font-mono text-[9px] font-bold tracking-[0.14em] leading-none text-[var(--text-primary)] opacity-0 whitespace-nowrap select-none transition-opacity duration-150"
         />
       </div>
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 w-1.5 h-1.5 rounded-full bg-[var(--text-accent)] opacity-0 transition-opacity duration-150 will-change-transform"
+        className="fixed top-0 left-0 w-1.5 h-1.5 rounded-full bg-[var(--text-cyan-accent)] opacity-0 transition-opacity duration-150 will-change-transform"
+        style={{ boxShadow: '0 0 8px var(--text-cyan-accent)' }}
       />
     </div>
   );

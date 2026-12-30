@@ -12,8 +12,6 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 import { usePointerLighting } from './hooks/usePointerLighting';
 import { SmoothScrollProvider } from './components/SmoothScrollProvider';
 import { CustomCursor } from './components/CustomCursor';
-import { runViewTransition } from './utils/viewTransition';
-import { detectLowPowerDevice } from './utils/lowPower';
 import {
   COMPANION_PREF_CHANGED_EVENT,
   getInitialCompanionEnabled,
@@ -54,10 +52,6 @@ const AdminDashboard = lazyWithRetry(
   () => import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
   'AdminDashboard'
 );
-const CaseStudyPage = lazyWithRetry(
-  () => import('./components/CaseStudyPage').then((m) => ({ default: m.CaseStudyPage })),
-  'CaseStudyPage'
-);
 const DeveloperTerminalModal = lazyWithRetry(
   () => import('./components/DeveloperTerminalModal').then((m) => ({ default: m.DeveloperTerminalModal })),
   'DeveloperTerminalModal'
@@ -78,6 +72,11 @@ const PrivacyPolicyPage = lazyWithRetry(
   () => import('./components/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
   'PrivacyPolicyPage'
 );
+const CaseStudyPage = lazyWithRetry(
+  () => import('./components/CaseStudyPage').then((m) => ({ default: m.CaseStudyPage })),
+  'CaseStudyPage'
+);
+import { parseCaseStudySlug } from './utils/caseStudies';
 import type { TourId } from './components/GuidedTourOverlay';
 
 function setOrCreateMetaTag(name: string, content: string, attr: 'name' | 'property' = 'name') {
@@ -118,7 +117,6 @@ export function PortfolioContent({
     return parseRecruiterLensParam(param) !== null;
   });
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
-  const [aiInitialPrompt, setAiInitialPrompt] = useState<string | null>(null);
   const [isArchitectureOpen, setIsArchitectureOpen] = useState(false);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
@@ -135,68 +133,21 @@ export function PortfolioContent({
   usePointerLighting(true);
 
   useEffect(() => {
-    const onAskAiProject = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ title?: string; prompt?: string }>).detail;
-      const prompt =
-        detail?.prompt?.trim() ||
-        (detail?.title
-          ? `Walk me through ${detail.title}: what problem does it solve, how is it architected, and which technologies power it?`
-          : null);
-      if (!prompt) return;
-      AnalyticsEvents.trackAskAIAssistantClicked();
-      setAiInitialPrompt(prompt);
-      setIsAIAssistantOpen(true);
-    };
-    window.addEventListener('nexus:ask-ai-project', onAskAiProject);
-    return () => window.removeEventListener('nexus:ask-ai-project', onAskAiProject);
-  }, []);
-
-  useEffect(() => {
     const syncCompanion = () => setCompanionEnabled(getInitialCompanionEnabled());
     window.addEventListener(COMPANION_PREF_CHANGED_EVENT, syncCompanion);
     return () => window.removeEventListener(COMPANION_PREF_CHANGED_EVENT, syncCompanion);
   }, []);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K for Command Center, typing "build" opens Terminal
+  // Global keyboard shortcut for Command Center (Cmd+K / Ctrl+K)
   useEffect(() => {
-    let keyBuffer = '';
-    let resetTimer: number | null = null;
-
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandCenterOpen((prev) => !prev);
-        return;
-      }
-
-      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
-        return;
-      }
-
-      keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-5);
-      if (resetTimer) window.clearTimeout(resetTimer);
-      resetTimer = window.setTimeout(() => {
-        keyBuffer = '';
-      }, 1500);
-
-      if (keyBuffer === 'build') {
-        keyBuffer = '';
-        setIsTerminalOpen(true);
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleGlobalKeyDown);
-      if (resetTimer) window.clearTimeout(resetTimer);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    document.documentElement.dataset.lowPower = detectLowPowerDevice() ? 'true' : 'false';
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
   const handleSelectProjectFromCommand = (projectId: string) => {
@@ -239,10 +190,18 @@ export function PortfolioContent({
         {/* Desktop precision reticle cursor (auto-disabled on touch / reduced motion) */}
         <CustomCursor />
 
+        {/* Slim color-changing top scroll progress bar */}
+        <ScrollProgressBarWrapper />
+
         {/* Ambient background gradients and technical mesh */}
         <BackgroundGlow />
 
-      {/* Sticky top navigation bar with dark/light mode toggle & signal scroll progress line */}
+      {/* Keyboard skip link */}
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+
+      {/* Sticky top navigation bar with dark/light mode toggle */}
       <Navbar
         onOpenResume={() => setIsResumeOpen(true)}
         onOpenCommandCenter={() => setIsCommandCenterOpen(true)}
@@ -252,7 +211,7 @@ export function PortfolioContent({
       />
 
       {/* Main content flow with scroll-reveal & dynamic CMS ordering */}
-      <main id="main-content" className="relative z-10 flex-1">
+      <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 focus:outline-none">
         {customSlug ? (
           matchedCustomPage ? (
             <>
@@ -380,7 +339,7 @@ export function PortfolioContent({
             AnalyticsEvents.trackAskAIAssistantClicked();
             setIsAIAssistantOpen(true);
           }}
-          className="theme-btn-primary gap-2 px-5 py-3 rounded-full font-semibold text-sm shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all cursor-pointer"
+          className="theme-btn-primary gap-2 px-4 py-2.5 rounded-full font-medium text-xs shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer"
           aria-label="Open AI Portfolio Assistant"
         >
           <Sparkles className="w-4 h-4" />
@@ -473,13 +432,8 @@ export function PortfolioContent({
         {isAIAssistantOpen && (
           <AIAssistantModal
             isOpen={isAIAssistantOpen}
-            onClose={() => {
-              setIsAIAssistantOpen(false);
-              setAiInitialPrompt(null);
-            }}
+            onClose={() => setIsAIAssistantOpen(false)}
             onSelectProject={handleSelectProjectFromCommand}
-            initialPrompt={aiInitialPrompt}
-            onClearInitialPrompt={() => setAiInitialPrompt(null)}
           />
         )}
 
@@ -538,6 +492,11 @@ export function PortfolioContent({
   );
 }
 
+import { ScrollProgressBar } from './components/ScrollProgressBar';
+function ScrollProgressBarWrapper() {
+  return <ScrollProgressBar />;
+}
+
 function AppShell() {
   const { portfolio } = useCmsPortfolio();
   const [pathname, setPathname] = useState<string>(() =>
@@ -554,8 +513,7 @@ function AppShell() {
 
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const isPrivacyRoute = pathname === '/privacy-policy' || pathname === '/privacy-policy/';
-  const workPageMatch = pathname.match(/^\/work\/([a-z0-9-]+)\/?$/i);
-  const workSlug = workPageMatch ? workPageMatch[1].toLowerCase() : null;
+  const caseStudySlug = parseCaseStudySlug(pathname);
   const customPageMatch = pathname.match(/^\/p\/([a-z0-9-]+)\/?$/i);
   const customSlug = customPageMatch ? customPageMatch[1].toLowerCase() : null;
 
@@ -564,11 +522,9 @@ function AppShell() {
     const [rawPath, hash] = nextPath.split('#');
     const cleanPath = rawPath || '/';
     if (window.location.pathname !== cleanPath) {
-      runViewTransition(() => {
-        window.history.pushState({}, '', nextPath);
-        setPathname(cleanPath);
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      });
+      window.history.pushState({}, '', nextPath);
+      setPathname(cleanPath);
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
     if (hash) {
       setTimeout(() => {
@@ -597,11 +553,13 @@ function AppShell() {
       return;
     }
 
-    if (workSlug) {
-      const matchedProject = portfolio.projects.find((p) => p.id.toLowerCase() === workSlug);
+    if (caseStudySlug) {
+      const matchedProject = portfolio.projects.find(
+        (p) => p.id.toLowerCase() === caseStudySlug
+      );
       if (matchedProject) {
         const seoTitle = `${matchedProject.title} — Case Study | ${portfolio.profile.name}`;
-        const seoDesc = `${matchedProject.tagline}. ${matchedProject.description}`.slice(0, 160);
+        const seoDesc = matchedProject.tagline || matchedProject.description;
         document.title = seoTitle;
         setOrCreateMetaTag('description', seoDesc);
         setOrCreateMetaTag('og:title', seoTitle, 'property');
@@ -648,7 +606,7 @@ function AppShell() {
     setOrCreateMetaTag('og:description', seoDesc, 'property');
     setOrCreateMetaTag('robots', 'index, follow');
     setOrCreateMetaTag('googlebot', 'index, follow');
-  }, [isAdminRoute, isPrivacyRoute, workSlug, customSlug, portfolio.profile, portfolio.pages, portfolio.projects, portfolio.cmsLoaded]);
+  }, [isAdminRoute, isPrivacyRoute, caseStudySlug, customSlug, portfolio.profile, portfolio.pages, portfolio.projects, portfolio.cmsLoaded]);
 
   if (isAdminRoute) {
     const isIntegrationsRoute = pathname === '/admin/integrations' || pathname === '/admin/integrations/';
@@ -685,7 +643,7 @@ function AppShell() {
     );
   }
 
-  if (workSlug) {
+  if (caseStudySlug) {
     return (
       <Suspense
         fallback={
@@ -695,7 +653,7 @@ function AppShell() {
         }
       >
         <CaseStudyPage
-          slug={workSlug}
+          slug={caseStudySlug}
           onNavigate={navigateTo}
           onOpenAdmin={() => navigateTo('/admin')}
         />

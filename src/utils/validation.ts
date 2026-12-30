@@ -113,6 +113,54 @@ export function filterProjects(
   return result;
 }
 
+export interface ProjectTechFilterOption {
+  label: string;
+  key: string;
+}
+
+const CANDIDATE_STACK_FILTERS: readonly ProjectTechFilterOption[] = [
+  { label: 'React', key: 'React' },
+  { label: 'TypeScript', key: 'TypeScript' },
+  { label: 'AI / ML', key: 'AI' },
+  { label: 'Node.js', key: 'Node' },
+  { label: 'Firebase', key: 'Firebase' },
+  { label: 'Three.js', key: 'Three.js' },
+  { label: 'MongoDB', key: 'MongoDB' },
+  { label: 'SQLite', key: 'SQLite' },
+  { label: 'JavaScript', key: 'JavaScript' },
+];
+
+const CANDIDATE_TAG_FILTERS: readonly string[] = [
+  'React',
+  'TypeScript',
+  'AI',
+  'Gemini API',
+  'Firebase',
+  'Three.js',
+  'Node.js',
+  'Express.js',
+  'Tailwind CSS',
+  'MongoDB',
+  'SQLite',
+];
+
+export function deriveProjectFilterOptions(projects: Project[]): {
+  primaryTechOptions: ProjectTechFilterOption[];
+  availableTags: string[];
+} {
+  const activeStacks = CANDIDATE_STACK_FILTERS.filter(
+    (opt) => filterProjects(projects, 'All', opt.key, []).length > 0
+  );
+  const availableTags = CANDIDATE_TAG_FILTERS.filter(
+    (tag) => filterProjects(projects, 'All', 'All', [tag]).length > 0
+  );
+  return {
+    primaryTechOptions: [{ label: 'All Stacks', key: 'All' }, ...activeStacks],
+    availableTags,
+  };
+}
+
+
 
 export function searchSkills<
   T extends { title: string; skills: { name: string; description: string; level?: string }[] }

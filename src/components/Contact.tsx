@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Mail,
   Linkedin,
@@ -11,6 +11,7 @@ import {
   Check,
   BookmarkCheck,
   X,
+  ExternalLink,
 } from 'lucide-react';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useCmsPortfolio } from '../context/CmsContext';
@@ -26,6 +27,22 @@ import {
 } from '../utils/savedProjects';
 import { TiltGlowCard } from './ui/TiltGlowCard';
 
+const SUBMIT_COOLDOWN_MS = 30_000;
+const SUBMIT_COOLDOWN_KEY = 'sb_portfolio_contact_last_submit';
+
+function getRemainingCooldownSeconds(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = window.sessionStorage.getItem(SUBMIT_COOLDOWN_KEY);
+    if (!raw) return 0;
+    const elapsed = Date.now() - Number(raw);
+    if (!Number.isFinite(elapsed) || elapsed >= SUBMIT_COOLDOWN_MS) return 0;
+    return Math.ceil((SUBMIT_COOLDOWN_MS - elapsed) / 1000);
+  } catch {
+    return 0;
+  }
+}
+
 export const Contact: React.FC = () => {
   const { portfolio } = useCmsPortfolio();
   const profile = portfolio.profile;
@@ -36,6 +53,9 @@ export const Contact: React.FC = () => {
     message: ''
   });
 
+  const [websiteTrap, setWebsiteTrap] = useState('');
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => getRemainingCooldownSeconds());
+  const formStartedAtRef = useRef<number>(Date.now());
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -44,10 +64,16 @@ export const Contact: React.FC = () => {
   const [emailCopied, setEmailCopied] = useState(false);
   const [activeInquiryPreset, setActiveInquiryPreset] = useState<string | null>(null);
   const [shortlistAttached, setShortlistAttached] = useState<boolean>(false);
-  const [honeypotWebsite, setHoneypotWebsite] = useState<string>('');
-  const [formStartedAt] = useState<number>(() => Date.now());
   const { savedIds } = useSavedProjects();
   const savedProjects = resolveSavedProjects(portfolio.projects, savedIds);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
 
   useEffect(() => {
     const onAttachEvent = () => {
@@ -152,11 +178,23 @@ export const Contact: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Silent honeypot protection against automated spam bots
-    if (honeypotWebsite.trim().length > 0) {
+
+    // Hidden honeypot trap — silently drop automated bot submissions
+    if (websiteTrap.trim().length > 0) {
       setSubmitSuccess(true);
+      setWebsiteTrap('');
+      setFormData({ name: '', email: '', subject: '', message: '' });
       return;
     }
+
+    // Client-side rate limit / cooldown between submissions
+    const activeCooldown = getRemainingCooldownSeconds();
+    if (activeCooldown > 0) {
+      setCooldownSeconds(activeCooldown);
+      setSubmitError(`Please wait ${activeCooldown}s before sending another message.`);
+      return;
+    }
+
     const validationErrors = validateContactForm(formData);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -212,8 +250,8 @@ export const Contact: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          website: honeypotWebsite,
-          startedAt: formStartedAt,
+          website: websiteTrap,
+          startedAt: formStartedAtRef.current,
         }),
       });
       if (response.ok) {
@@ -233,6 +271,14 @@ export const Contact: React.FC = () => {
       return;
     }
 
+    try {
+      window.sessionStorage.setItem(SUBMIT_COOLDOWN_KEY, String(Date.now()));
+    } catch {
+      // Ignore storage failures in private browsing
+    }
+    setCooldownSeconds(Math.ceil(SUBMIT_COOLDOWN_MS / 1000));
+    formStartedAtRef.current = Date.now();
+
     AnalyticsEvents.trackContactFormSubmitted(true);
     setSubmitSuccess(true);
 
@@ -247,45 +293,33 @@ export const Contact: React.FC = () => {
   };
 
   return (
-    <section id="contact" className="pt-20 pb-24 sm:py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] relative">
-      <div className="max-w-7xl mx-auto px-5 sm:px-6">
+    <section id="contact" className="pt-24 pb-28 sm:pb-24 border-t border-slate-200 dark:border-slate-800/60 relative">
+      <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
-        <div className="max-w-3xl mb-14 space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
-              Contact
-            </span>
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--btn-cyan-border)] bg-[var(--btn-cyan-bg)] text-[var(--text-cyan-accent)] text-xs font-medium">
-              <span
-                aria-hidden="true"
-                className="inline-block w-2 h-2 rounded-full bg-[var(--text-cyan-accent)]"
-              />
-              <span>Open to internships</span>
-            </span>
-          </div>
-          <h2
-            className="text-3xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-heading)' }}
-          >
-            Let&apos;s build something.
+        <div className="max-w-2xl mb-16 space-y-3">
+          <span className="text-xs font-mono uppercase tracking-widest theme-text-accent font-semibold">
+            Get In Touch
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Let's Build Something Great Together.
           </h2>
-          <p className="text-[17px] leading-[1.6] text-[var(--text-body)] max-w-[58ch]">
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed text-pretty">
             {profile.contactIntro ||
-              "Have an internship opportunity, product idea, or engineering collaboration in mind? Send a message directly or copy my email below."}
+              "Have an opportunity, project idea, or collaboration in mind? I'd love to connect and discuss how we can create something meaningful."}
           </p>
         </div>
 
         {/* 2-Column Contact Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left Column: Direct Contact Info (col-span-5) */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-8">
             <TiltGlowCard
-              maxTilt={1.5}
+              maxTilt={2.2}
               glowColor="accent"
               className="theme-card-surface p-6 rounded-2xl space-y-6"
             >
-              <h3 className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-muted)] font-semibold">
-                Direct Channels
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Contact Information
               </h3>
 
               <div className="space-y-4">
@@ -306,15 +340,14 @@ export const Contact: React.FC = () => {
                       <button
                         type="button"
                         data-testid="contact-copy-email-btn"
-                        data-cursor-label="COPY"
                         onClick={() => void handleCopyEmail()}
                         aria-label={emailCopied ? 'Email copied to clipboard' : 'Copy email address'}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-accent)] transition-colors cursor-pointer shrink-0 min-h-[32px]"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:border-[var(--border-accent)] transition-colors cursor-pointer shrink-0"
                       >
                         {emailCopied ? (
                           <>
-                            <Check className="w-3 h-3 text-[var(--text-cyan-accent)]" />
-                            <span className="text-[var(--text-cyan-accent)]">Copied</span>
+                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
                           </>
                         ) : (
                           <>
@@ -323,9 +356,6 @@ export const Contact: React.FC = () => {
                           </>
                         )}
                       </button>
-                      <span className="sr-only" aria-live="polite">
-                        {emailCopied ? `${profile.email} copied to clipboard.` : ''}
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -378,6 +408,32 @@ export const Contact: React.FC = () => {
                     </a>
                   </div>
                 </div>
+
+                {/* Resume / CV Actions */}
+                {profile.resumeVisible !== false && (
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={profile.resumeUrl || '/Shubham_Bansal_Resume.pdf'}
+                      download={profile.resumeFilename || 'Shubham_Bansal_Resume.pdf'}
+                      data-testid="contact-download-cv"
+                      aria-label="Download CV as PDF"
+                      className="theme-btn-primary px-3.5 py-2 text-xs font-semibold rounded-lg gap-1.5"
+                    >
+                      <span>Download CV</span>
+                    </a>
+                    <a
+                      href={profile.resumeUrl || '/Shubham_Bansal_Resume.pdf'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="contact-view-cv"
+                      aria-label="View CV PDF in a new tab"
+                      className="theme-btn-secondary px-3.5 py-2 text-xs font-semibold rounded-lg gap-1.5"
+                    >
+                      <span>View CV</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
               </div>
             </TiltGlowCard>
 
@@ -418,7 +474,7 @@ export const Contact: React.FC = () => {
             )}
 
             {submitSuccess && (
-              <div className="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-sm flex items-start gap-3 animate-in fade-in duration-200">
+              <div role="status" aria-live="polite" className="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-sm flex items-start gap-3 animate-in fade-in duration-200">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div className="space-y-2 flex-1">
                   <div>
@@ -450,19 +506,23 @@ export const Contact: React.FC = () => {
             )}
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {/* Hidden honeypot input for anti-spam */}
-              <div aria-hidden="true" className="hidden">
-                <label htmlFor="contact-website">Leave this field blank</label>
+              {/* Hidden honeypot field to filter automated spam bots */}
+              <div
+                aria-hidden="true"
+                className="sr-only absolute -left-[9999px] w-px h-px overflow-hidden pointer-events-none"
+              >
+                <label htmlFor="contact-website">Leave this field empty</label>
                 <input
                   id="contact-website"
                   name="website"
                   type="text"
                   tabIndex={-1}
                   autoComplete="off"
-                  value={honeypotWebsite}
-                  onChange={(e) => setHoneypotWebsite(e.target.value)}
+                  value={websiteTrap}
+                  onChange={(e) => setWebsiteTrap(e.target.value)}
                 />
               </div>
+
               {/* Role Inquiry Presets */}
               <div className="space-y-2 pb-1">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold block">
@@ -543,14 +603,16 @@ export const Contact: React.FC = () => {
                     type="text"
                     value={formData.name}
                     onChange={handleChange}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? 'contact-name-error' : undefined}
                     placeholder="e.g. Alex Johnson"
                     className={`w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950/80 border rounded-lg text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                       errors.name ? 'border-rose-500/80 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-800 focus:ring-[var(--focus-ring-color)]'
                     }`}
                   />
                   {errors.name && (
-                    <p className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3 h-3" />
+                    <p id="contact-name-error" role="alert" className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3 h-3" aria-hidden="true" />
                       {errors.name}
                     </p>
                   )}
@@ -567,14 +629,16 @@ export const Contact: React.FC = () => {
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'contact-email-error' : undefined}
                     placeholder="e.g. alex@company.com"
                     className={`w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950/80 border rounded-lg text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                       errors.email ? 'border-rose-500/80 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-800 focus:ring-[var(--focus-ring-color)]'
                     }`}
                   />
                   {errors.email && (
-                    <p className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3 h-3" />
+                    <p id="contact-email-error" role="alert" className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3 h-3" aria-hidden="true" />
                       {errors.email}
                     </p>
                   )}
@@ -592,14 +656,16 @@ export const Contact: React.FC = () => {
                   type="text"
                   value={formData.subject}
                   onChange={handleChange}
+                  aria-invalid={Boolean(errors.subject)}
+                  aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
                   placeholder="e.g. Internship Inquiry / Project Collaboration"
                   className={`w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950/80 border rounded-lg text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                     errors.subject ? 'border-rose-500/80 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-800 focus:ring-[var(--focus-ring-color)]'
                   }`}
                 />
                 {errors.subject && (
-                  <p className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
-                    <AlertCircle className="w-3 h-3" />
+                  <p id="contact-subject-error" role="alert" className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
+                    <AlertCircle className="w-3 h-3" aria-hidden="true" />
                     {errors.subject}
                   </p>
                 )}
@@ -616,14 +682,16 @@ export const Contact: React.FC = () => {
                   rows={5}
                   value={formData.message}
                   onChange={handleChange}
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'contact-message-error' : undefined}
                   placeholder="Describe your project, internship opportunity, or question..."
                   className={`w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950/80 border rounded-lg text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all resize-y ${
                     errors.message ? 'border-rose-500/80 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-800 focus:ring-[var(--focus-ring-color)]'
                   }`}
                 />
                 {errors.message && (
-                  <p className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
-                    <AlertCircle className="w-3 h-3" />
+                  <p id="contact-message-error" role="alert" className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1 font-medium">
+                    <AlertCircle className="w-3 h-3" aria-hidden="true" />
                     {errors.message}
                   </p>
                 )}
@@ -633,13 +701,19 @@ export const Contact: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="theme-btn-primary w-full sm:w-auto gap-2 px-6 py-3 text-xs sm:text-sm font-semibold rounded-lg disabled:opacity-50 cursor-pointer shrink-0"
+                  disabled={isSubmitting || cooldownSeconds > 0}
+                  data-testid="contact-submit-btn"
+                  className="theme-btn-primary w-full sm:w-auto gap-2 px-6 py-3 text-xs sm:text-sm font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
                 >
                   {isSubmitting ? (
                     <>
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       <span>Transmitting...</span>
+                    </>
+                  ) : cooldownSeconds > 0 ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Wait {cooldownSeconds}s to Resend</span>
                     </>
                   ) : (
                     <>

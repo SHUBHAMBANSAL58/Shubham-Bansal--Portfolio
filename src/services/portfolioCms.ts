@@ -72,300 +72,94 @@ import {
   sanitizeProjectForFirestore,
   sanitizeSiteConfigForFirestore,
   sanitizeSyncLogForFirestore,
+  sanitizeSyncNotificationForFirestore,
   stripUndefinedDeep,
 } from '../utils/syncEngine';
 
-export const DEFAULT_VISIBLE_SECTIONS = {
-  about: true,
-  skills: true,
-  experience: true,
-  projects: true,
-  journey: true,
-  certifications: true,
-  achievements: true,
-  education: true,
-  activity: true,
-  github: true,
-  contact: true,
+import {
+  DEFAULT_VISIBLE_SECTIONS,
+  DEFAULT_ABOUT_HIGHLIGHTS,
+  DEFAULT_HERO_CTAS,
+  DEFAULT_SOCIAL_LINKS,
+  DEFAULT_RESUME_VERSIONS,
+  BASELINE_ACHIEVEMENTS,
+  BASELINE_LINKEDIN_UPDATES,
+  PERMANENTLY_REMOVED_PROJECT_IDS,
+  PERMANENTLY_REMOVED_ACHIEVEMENT_IDS,
+  isPermanentlyRemovedProjectId,
+  isPermanentlyRemovedAchievementId,
+  findPurgeableRecycleBinItems,
+  getBaselineSiteConfig,
+  getBaselineProjects,
+  getBaselineSkillsFlat,
+  getBaselineExperiences,
+  getBaselineEducation,
+  getBaselineCertifications,
+  groupFlatSkillsToCategories,
+  getBaselinePortfolioData,
+  PUBLIC_CACHE_KEY,
+  PUBLIC_CACHE_TTL_MS,
+  invalidatePublicCmsCache,
+} from './baselinePortfolio';
+
+export {
+  DEFAULT_VISIBLE_SECTIONS,
+  DEFAULT_ABOUT_HIGHLIGHTS,
+  DEFAULT_HERO_CTAS,
+  DEFAULT_SOCIAL_LINKS,
+  DEFAULT_RESUME_VERSIONS,
+  BASELINE_ACHIEVEMENTS,
+  BASELINE_LINKEDIN_UPDATES,
+  PERMANENTLY_REMOVED_PROJECT_IDS,
+  PERMANENTLY_REMOVED_ACHIEVEMENT_IDS,
+  isPermanentlyRemovedProjectId,
+  isPermanentlyRemovedAchievementId,
+  findPurgeableRecycleBinItems,
+  getBaselineSiteConfig,
+  getBaselineProjects,
+  getBaselineSkillsFlat,
+  getBaselineExperiences,
+  getBaselineEducation,
+  getBaselineCertifications,
+  groupFlatSkillsToCategories,
+  getBaselinePortfolioData,
+  PUBLIC_CACHE_KEY,
+  PUBLIC_CACHE_TTL_MS,
+  invalidatePublicCmsCache,
 };
 
-export const DEFAULT_ABOUT_HIGHLIGHTS = [
-  '2nd Year Computer Science Engineering undergrad at IMS Engineering College (AKTU)',
-  'Practical hands-on experience across multiple internships (CodSoft, CodeAlpha, Thiranex)',
-  'Verified certifications from IBM SkillsBuild, Google Skills, be10x, and Unstop',
-  'Actively seeking software engineering and full stack developer internship opportunities',
-];
-
-export const DEFAULT_HERO_CTAS: HeroCtaButton[] = [
-  { id: 'cta_work', label: 'Explore My Work', href: '#projects', actionType: 'scroll', variant: 'primary', visible: true },
-  { id: 'cta_resume', label: 'Download Resume', href: '#resume', actionType: 'resume', variant: 'secondary', visible: true },
-  { id: 'cta_connect', label: "Let's Connect", href: '#contact', actionType: 'scroll', variant: 'ghost', visible: true },
-  { id: 'cta_recruiter', label: 'Recruiter Quick View', href: '#recruiter', actionType: 'recruiter', variant: 'cyan', visible: true },
-];
-
-export const DEFAULT_SOCIAL_LINKS: SocialLinkItem[] = [
-  { id: 'soc_github', label: 'GitHub', platform: 'github', url: PERSONAL_INFO.github, visible: true, displayOrder: 1 },
-  { id: 'soc_linkedin', label: 'LinkedIn', platform: 'linkedin', url: PERSONAL_INFO.linkedin, visible: true, displayOrder: 2 },
-  { id: 'soc_google', label: 'Google Skills', platform: 'google_skills', url: PERSONAL_INFO.googleSkills, visible: true, displayOrder: 3 },
-  { id: 'soc_email', label: 'Email', platform: 'email', url: `mailto:${PERSONAL_INFO.email}`, visible: true, displayOrder: 4 },
-];
-
-export const DEFAULT_RESUME_VERSIONS: ResumeVersionItem[] = [
-  {
-    id: 'res_default',
-    label: 'Primary Portfolio Resume (Bundled PDF)',
-    url: '/Shubham_Bansal_Resume.pdf',
-    filename: 'Shubham_Bansal_Resume.pdf',
-    updatedAt: '2026-12-23',
-    sizeBytes: 9295,
-    storageType: 'bundled',
-    isActive: true,
-    visible: true,
-  },
-];
-
-export const BASELINE_ACHIEVEMENTS: CmsAchievement[] = [
-  {
-    id: 'ach-hrms-colead',
-    title: 'Engineering Co-Leader — 5-Member Team Project',
-    issuerOrEvent: 'Human Resource Management System (Team Delivery)',
-    date: 'Jan 2026',
-    category: 'Leadership',
-    description:
-      'Co-led a five-developer engineering team, instituting Git feature-branch code reviews, RBAC API security, and structured attendance analytics.',
-    proofUrl: 'https://github.com/SHUBHAMBANSAL58',
-    featured: true,
-    displayOrder: 1,
-    status: 'published',
-  },
-  {
-    id: 'ach-mygov-ambassador',
-    title: 'Official Campus Ambassador Selection',
-    issuerOrEvent: 'MyGov India',
-    date: '2025 – 2026',
-    category: 'Leadership',
-    description:
-      'Selected to represent MyGov India across campus, driving student engagement in national digital literacy initiatives and innovation challenges.',
-    proofUrl: PERSONAL_INFO.linkedin,
-    featured: true,
-    displayOrder: 2,
-    status: 'published',
-  },
-  {
-    id: 'ach-ibm-credly',
-    title: 'IBM SkillsBuild Verified AI Credential',
-    issuerOrEvent: 'IBM / Credly',
-    date: '2026',
-    category: 'Recognition',
-    description:
-      'Earned verified Credly digital credential covering core Artificial Intelligence, Machine Learning, NLP, and AI Ethics fundamentals.',
-    proofUrl: 'https://www.credly.com/badges/08a80293-7df7-4d1d-b095-a1b0a3d46e3a',
-    featured: true,
-    displayOrder: 3,
-    status: 'published',
-  },
-];
-
-export const BASELINE_LINKEDIN_UPDATES: CmsLinkedInUpdate[] = [
-  {
-    id: 'li-skillsync-launch',
-    postUrl: PERSONAL_INFO.linkedin,
-    title: 'Engineering SkillSync AI: Career & Skill Readiness Intelligence',
-    summary:
-      'Built SkillSync AI using React, Node.js, Express, and Firebase to help computer science students map skill gaps against real software roles with clear learning milestones.',
-    publishedDate: 'Feb 2026',
-    relatedProjectId: 'skillsync-ai',
-    useOfficialEmbed: false,
-    featured: true,
-    displayOrder: 1,
-    status: 'published',
-  },
-  {
-    id: 'li-codealpha-fullstack',
-    postUrl: PERSONAL_INFO.linkedin,
-    title: 'Full Stack Internship Milestones at CodeAlpha',
-    summary:
-      'Completed two production-structured web applications during my CodeAlpha Full Stack Development internship: an Agile Kanban Project Management Tool (MERN) and a SQLite E-commerce Store.',
-    publishedDate: 'Dec 2025',
-    relatedProjectId: 'project-management-tool',
-    useOfficialEmbed: false,
-    featured: false,
-    displayOrder: 2,
-    status: 'published',
-  },
-];
-
-export function getBaselineSiteConfig(): PortfolioSiteConfig {
+function mergePermanentSuppressedIds(
+  suppressedIds: Record<string, string[]> | undefined
+): Record<string, string[]> {
+  const base = suppressedIds && typeof suppressedIds === 'object' ? suppressedIds : {};
   return {
-    name: PERSONAL_INFO.name,
-    tagline: PERSONAL_INFO.tagline,
-    role: PERSONAL_INFO.role,
-    bio: PERSONAL_INFO.bio,
-    heroHeadlinePrefix: "Hi, I'm",
-    heroFocusLabel: 'Engineering Focus',
-    heroFocusBadge: 'Full Stack & AI',
-    heroFocusStack: ['TypeScript', 'React 19', 'Node.js', 'Firebase'],
-    heroShowThreeBg: true,
-    heroCtas: DEFAULT_HERO_CTAS.map((c) => ({ ...c })),
-    announcementBanner: {
-      enabled: false,
-      text: 'Open to Software Engineering & Full Stack Developer Internships (2026).',
-      linkText: 'Get in touch',
-      linkUrl: '#contact',
-    },
-    aboutDetailed: [...PERSONAL_INFO.aboutDetailed],
-    aboutHighlights: [...DEFAULT_ABOUT_HIGHLIGHTS],
-    location: PERSONAL_INFO.location,
-    email: PERSONAL_INFO.email,
-    github: PERSONAL_INFO.github,
-    linkedin: PERSONAL_INFO.linkedin,
-    googleSkills: PERSONAL_INFO.googleSkills,
-    socialLinks: DEFAULT_SOCIAL_LINKS.map((s) => ({ ...s })),
-    contactIntro:
-      "Have an opportunity, project idea, or collaboration in mind? I'd love to connect and discuss how we can create something meaningful.",
-    contactAvailabilityNote:
-      'Currently seeking Software Engineering Internships, Full Stack Development roles, and collaborative open-source projects.',
-    footerDescription: `${PERSONAL_INFO.role} · ${PERSONAL_INFO.location}`,
-    footerCopyright: `© ${new Date().getFullYear()} ${PERSONAL_INFO.name}. All rights reserved.`,
-    footerVisible: true,
-    footerShowSocials: true,
-    footerShowBackToTop: true,
-    heroImage: PERSONAL_INFO.heroImage,
-    stats: getDerivedPortfolioStats(),
-    visibleSections: { ...DEFAULT_VISIBLE_SECTIONS },
-    seededCollections: [],
-    suppressedIds: {},
-    seoTitle: 'Shubham Bansal | Full Stack Developer & AI Portfolio',
-    seoDescription:
-      'Portfolio of Shubham Bansal, a Computer Science Engineering undergraduate and Full Stack Developer building React, Node.js, and AI web applications.',
-    resumeUrl: '/Shubham_Bansal_Resume.pdf',
-    resumeFilename: 'Shubham_Bansal_Resume.pdf',
-    resumeUpdatedAt: '2026-12-23',
-    resumeSizeBytes: 9295,
-    resumeVisible: true,
-    resumeVersions: DEFAULT_RESUME_VERSIONS.map((v) => ({ ...v })),
+    ...base,
+    projects: Array.from(
+      new Set([...(Array.isArray(base.projects) ? base.projects : []), ...PERMANENTLY_REMOVED_PROJECT_IDS])
+    ),
+    achievements: Array.from(
+      new Set([
+        ...(Array.isArray(base.achievements) ? base.achievements : []),
+        ...PERMANENTLY_REMOVED_ACHIEVEMENT_IDS,
+      ])
+    ),
   };
 }
 
-export function getBaselineProjects(): CmsProject[] {
-  return PROJECTS.map((p, idx) => {
-    const isOwnedRepo = p.githubUrl.includes('SHUBHAMBANSAL58/');
-    const repoName = isOwnedRepo
-      ? p.githubUrl.split('SHUBHAMBANSAL58/')[1]?.replace(/\/$/, '')
-      : undefined;
-    return {
-      ...p,
-      status: 'published',
-      ownership: isOwnedRepo ? 'hybrid' : 'manual',
-      displayOrder: idx + 1,
-      featured: idx < 3,
-      ...(repoName ? { githubRepoName: repoName } : {}),
-      isBaseline: true,
-    };
-  });
-}
-
-export function getBaselineSkillsFlat(): CmsSkillItem[] {
-  const flat: CmsSkillItem[] = [];
-  let order = 1;
-  for (const cat of SKILL_CATEGORIES) {
-    for (const sk of cat.skills) {
-      flat.push({
-        id: `skill_${cat.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${sk.name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .slice(0, 40)}`,
-        categoryTitle: cat.title,
-        name: sk.name,
-        ...(sk.level ? { level: sk.level } : {}),
-        description: sk.description,
-        displayOrder: order++,
-        status: 'published',
-      });
+function syncDynamicProjectStat(
+  stats: Array<{ label: string; value: string }> | undefined,
+  projectsCount: number
+): Array<{ label: string; value: string }> {
+  const list = Array.isArray(stats) && stats.length > 0 ? stats : getDerivedPortfolioStats({ projectsCount });
+  let updated = false;
+  const next = list.map((entry) => {
+    if (entry.label.toLowerCase().includes('featured case studies')) {
+      updated = true;
+      return { ...entry, value: String(projectsCount) };
     }
-  }
-  return flat;
-}
-
-export function getBaselineExperiences(): CmsExperience[] {
-  return EXPERIENCES.map((e, idx) => ({
-    ...e,
-    status: 'published',
-    displayOrder: idx + 1,
-  }));
-}
-
-export function getBaselineEducation(): CmsEducation[] {
-  return EDUCATION.map((ed, idx) => ({
-    ...ed,
-    id: `edu_${idx + 1}_${ed.degree.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32)}`,
-    status: 'published',
-    statusLabel: ed.status,
-    displayOrder: idx + 1,
-  }));
-}
-
-export function getBaselineCertifications(): CmsCertification[] {
-  return CERTIFICATIONS.map((c, idx) => ({
-    ...c,
-    status: 'published',
-    displayOrder: idx + 1,
-    featured: idx < 2,
-  }));
-}
-
-export function groupFlatSkillsToCategories(flatSkills: CmsSkillItem[]): SkillCategory[] {
-  const ordered = [...flatSkills].sort((a, b) => a.displayOrder - b.displayOrder);
-  const byCategory = new Map<string, { name: string; level?: string; description: string }[]>();
-  for (const sk of ordered) {
-    const existing = byCategory.get(sk.categoryTitle) || [];
-    existing.push({
-      name: sk.name,
-      ...(sk.level ? { level: sk.level } : {}),
-      description: sk.description,
-    });
-    byCategory.set(sk.categoryTitle, existing);
-  }
-  return Array.from(byCategory.entries()).map(([title, skills]) => ({ title, skills }));
-}
-
-export function getBaselinePortfolioData(): PortfolioLiveData {
-  const profile = getBaselineSiteConfig();
-  const skillsFlat = getBaselineSkillsFlat();
-  return {
-    profile,
-    designSettings: { ...DEFAULT_DESIGN_SETTINGS },
-    navigation: {
-      headerLinks: DEFAULT_NAVIGATION_CONFIG.headerLinks.map((l) => ({ ...l })),
-      footerLinks: DEFAULT_NAVIGATION_CONFIG.footerLinks.map((l) => ({ ...l })),
-    },
-    pages: DEFAULT_CMS_PAGES.map((p) => ({ ...p })),
-    sections: buildDefaultHomeSections(profile.visibleSections),
-    projects: getBaselineProjects(),
-    skillCategories: groupFlatSkillsToCategories(skillsFlat),
-    skillsFlat,
-    experiences: getBaselineExperiences(),
-    education: getBaselineEducation(),
-    certifications: getBaselineCertifications(),
-    achievements: BASELINE_ACHIEVEMENTS,
-    linkedinUpdates: BASELINE_LINKEDIN_UPDATES,
-    activityFeed: [],
-    milestones: JOURNEY_MILESTONES,
-    cmsLoaded: false,
-    cmsError: null,
-  };
-}
-
-const PUBLIC_CACHE_KEY = 'sb_portfolio_cms_public_cache_v3';
-const PUBLIC_CACHE_TTL_MS = 3 * 60 * 1000;
-
-export function invalidatePublicCmsCache(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+    return entry;
+  });
+  return updated ? next : list;
 }
 
 function mergeItems<T extends { id: string; displayOrder?: number }>(
@@ -373,21 +167,28 @@ function mergeItems<T extends { id: string; displayOrder?: number }>(
   baselineItems: T[],
   collectionKey: string,
   seededCollections: string[],
-  suppressedIds: Record<string, string[]>
+  suppressedIds: Record<string, string[]>,
+  enforceSuppressionOnCms = false
 ): T[] {
+  const suppressed = new Set(Array.isArray(suppressedIds[collectionKey]) ? suppressedIds[collectionKey] : []);
   if (seededCollections.includes(collectionKey)) {
-    return [...cmsItems].sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+    const filtered = enforceSuppressionOnCms
+      ? cmsItems.filter((item) => !suppressed.has(item.id))
+      : cmsItems;
+    return [...filtered].sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
   }
-  const suppressed = new Set(suppressedIds[collectionKey] || []);
   const byId = new Map<string, T>();
   for (const item of baselineItems) {
     if (!suppressed.has(item.id)) byId.set(item.id, item);
   }
   for (const cmsItem of cmsItems) {
+    if (enforceSuppressionOnCms && suppressed.has(cmsItem.id)) continue;
     byId.set(cmsItem.id, cmsItem);
   }
   return Array.from(byId.values()).sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
 }
+
+let inFlightPublicCmsPromise: Promise<PortfolioLiveData> | null = null;
 
 export async function fetchPublishedPortfolioCms(forceRefresh = false): Promise<PortfolioLiveData> {
   const baseline = getBaselinePortfolioData();
@@ -404,8 +205,12 @@ export async function fetchPublishedPortfolioCms(forceRefresh = false): Promise<
     } catch {
       // Ignore corrupt cache
     }
+    if (inFlightPublicCmsPromise) {
+      return inFlightPublicCmsPromise;
+    }
   }
 
+  const runFetch = (async (): Promise<PortfolioLiveData> => {
   try {
     const [
       siteCfgSnap,
@@ -463,7 +268,11 @@ export async function fetchPublishedPortfolioCms(forceRefresh = false): Promise<
         ...(configData.visibleSections || {}),
       },
       seededCollections: Array.isArray(configData.seededCollections) ? configData.seededCollections : [],
-      suppressedIds: configData.suppressedIds || {},
+      suppressedIds: mergePermanentSuppressedIds(
+        configData.suppressedIds && typeof configData.suppressedIds === 'object'
+          ? configData.suppressedIds
+          : baseline.profile.suppressedIds
+      ),
     };
 
     const rawDesign: CmsDesignSettings = {
@@ -541,24 +350,30 @@ export async function fetchPublishedPortfolioCms(forceRefresh = false): Promise<
         ? actSnap.value.docs.map((d) => ({ ...(d.data() as CmsActivityEvent), id: d.id }))
         : [];
 
-    const pages = mergeItems(cmsPages, baseline.pages, 'pages', seeded, suppressed);
+    const pages = mergeItems(cmsPages, baseline.pages, 'pages', seeded, suppressed, true);
     const sections = mergeItems(
       cmsSections,
       buildDefaultHomeSections(mergedProfile.visibleSections),
       'sections',
       seeded,
-      suppressed
+      suppressed,
+      true
     );
-    const projects = mergeItems(cmsProjects, baseline.projects, 'projects', seeded, suppressed);
-    const skillsFlat = mergeItems(cmsSkills, baseline.skillsFlat, 'skills', seeded, suppressed);
-    const experiences = mergeItems(cmsExps, baseline.experiences, 'experiences', seeded, suppressed);
-    const education = mergeItems(cmsEdu, baseline.education, 'education', seeded, suppressed);
-    const certifications = mergeItems(cmsCerts, baseline.certifications, 'certifications', seeded, suppressed);
-    const achievements = mergeItems(cmsAchs, baseline.achievements, 'achievements', seeded, suppressed);
-    const linkedinUpdates = mergeItems(cmsLi, baseline.linkedinUpdates, 'linkedinUpdates', seeded, suppressed);
+    const projects = mergeItems(cmsProjects, baseline.projects, 'projects', seeded, suppressed, true);
+    const skillsFlat = mergeItems(cmsSkills, baseline.skillsFlat, 'skills', seeded, suppressed, true);
+    const experiences = mergeItems(cmsExps, baseline.experiences, 'experiences', seeded, suppressed, true);
+    const education = mergeItems(cmsEdu, baseline.education, 'education', seeded, suppressed, true);
+    const certifications = mergeItems(cmsCerts, baseline.certifications, 'certifications', seeded, suppressed, true);
+    const achievements = mergeItems(cmsAchs, baseline.achievements, 'achievements', seeded, suppressed, true);
+    const linkedinUpdates = mergeItems(cmsLi, baseline.linkedinUpdates, 'linkedinUpdates', seeded, suppressed, true);
+
+    const liveProfile: PortfolioSiteConfig = {
+      ...mergedProfile,
+      stats: syncDynamicProjectStat(mergedProfile.stats, projects.length),
+    };
 
     const liveData: PortfolioLiveData = {
-      profile: mergedProfile,
+      profile: liveProfile,
       designSettings,
       navigation,
       pages,
@@ -595,7 +410,17 @@ export async function fetchPublishedPortfolioCms(forceRefresh = false): Promise<
       cmsLoaded: true,
       cmsError: err instanceof Error ? err.message : 'Unable to reach Firestore CMS; showing verified archive.',
     };
+  } finally {
+    if (!forceRefresh) {
+      inFlightPublicCmsPromise = null;
+    }
   }
+  })();
+
+  if (!forceRefresh) {
+    inFlightPublicCmsPromise = runFetch;
+  }
+  return runFetch;
 }
 
 // ==================== ADMIN CMS CRUD OPERATIONS ====================
@@ -659,6 +484,9 @@ export async function fetchAllAdminCms(): Promise<AdminCmsDataset> {
           ...DEFAULT_VISIBLE_SECTIONS,
           ...((cfgSnap.data() as Partial<PortfolioSiteConfig>).visibleSections || {}),
         },
+        suppressedIds: mergePermanentSuppressedIds(
+          (cfgSnap.data() as Partial<PortfolioSiteConfig>).suppressedIds
+        ),
       };
     }
   } catch (err) {
@@ -766,7 +594,7 @@ export async function fetchAllAdminCms(): Promise<AdminCmsDataset> {
       siteConfig.seededCollections,
       siteConfig.suppressedIds
     ),
-    projects: mergeItems(projects, baseline.projects, 'projects', siteConfig.seededCollections, siteConfig.suppressedIds),
+    projects: mergeItems(projects, baseline.projects, 'projects', siteConfig.seededCollections, siteConfig.suppressedIds, true),
     skills: mergeItems(skills, baseline.skillsFlat, 'skills', siteConfig.seededCollections, siteConfig.suppressedIds),
     experiences: mergeItems(
       experiences,
@@ -788,7 +616,8 @@ export async function fetchAllAdminCms(): Promise<AdminCmsDataset> {
       baseline.achievements,
       'achievements',
       siteConfig.seededCollections,
-      siteConfig.suppressedIds
+      siteConfig.suppressedIds,
+      true
     ),
     linkedinUpdates: mergeItems(
       linkedinUpdates,
@@ -866,19 +695,19 @@ export async function saveCmsDesignSettings(settings: CmsDesignSettings, isReset
     const backgroundMode = resolveDesignBackgroundMode(settings);
     const threeScenePreset = resolveThreeScenePreset(settings);
     const payload: Record<string, unknown> = {
-      primaryColor: settings.primaryColor,
-      secondaryColor: settings.secondaryColor,
-      accentColor: settings.accentColor,
-      defaultTheme: settings.defaultTheme,
-      cardRadius: settings.cardRadius,
-      cardStyle: settings.cardStyle,
-      fontFamily: settings.fontFamily,
-      headingFont: settings.headingFont,
-      fontScale: settings.fontScale,
-      spacingDensity: settings.spacingDensity,
-      buttonStyle: settings.buttonStyle,
+      primaryColor: String(settings.primaryColor || '#3b82f6').slice(0, 32),
+      secondaryColor: String(settings.secondaryColor || '#6366f1').slice(0, 32),
+      accentColor: String(settings.accentColor || '#06b6d4').slice(0, 32),
+      defaultTheme: settings.defaultTheme === 'light' ? 'light' : 'dark',
+      cardRadius: ['sharp', 'medium', 'rounded'].includes(settings.cardRadius) ? settings.cardRadius : 'rounded',
+      cardStyle: ['glass', 'solid', 'bordered'].includes(String(settings.cardStyle)) ? settings.cardStyle : 'glass',
+      fontFamily: String(settings.fontFamily || 'Plus Jakarta Sans').slice(0, 60),
+      headingFont: String(settings.headingFont || settings.fontFamily || 'Plus Jakarta Sans').slice(0, 60),
+      fontScale: ['compact', 'standard', 'comfortable'].includes(String(settings.fontScale)) ? settings.fontScale : 'standard',
+      spacingDensity: ['compact', 'normal', 'spacious'].includes(String(settings.spacingDensity)) ? settings.spacingDensity : 'normal',
+      buttonStyle: ['rounded', 'square', 'pill'].includes(settings.buttonStyle) ? settings.buttonStyle : 'rounded',
       disableHeavyAnimations: intensity === 'minimal' || intensity === 'off',
-      enableThreeBackground: intensity === 'off' ? false : settings.enableThreeBackground,
+      enableThreeBackground: intensity === 'off' ? false : Boolean(settings.enableThreeBackground),
       animationIntensity: intensity,
       backgroundMode,
       threeScenePreset,
@@ -931,6 +760,23 @@ export async function saveCmsNavigation(nav: CmsNavigationConfig): Promise<void>
   }
 }
 
+function isBaselineCollectionId(collectionKey: string, docId: string): boolean {
+  const b = getBaselinePortfolioData();
+  const map: Record<string, Array<{ id: string }>> = {
+    pages: b.pages,
+    sections: b.sections,
+    projects: b.projects,
+    skills: b.skillsFlat,
+    experiences: b.experiences,
+    education: b.education,
+    certifications: b.certifications,
+    achievements: b.achievements,
+    linkedinUpdates: b.linkedinUpdates,
+  };
+  const list = map[collectionKey];
+  return Array.isArray(list) && list.some((item) => item.id === docId);
+}
+
 export async function upsertCmsDoc(
   colName: string,
   docId: string,
@@ -940,60 +786,134 @@ export async function upsertCmsDoc(
 ): Promise<void> {
   const safeId = sanitizeIdForFirestore(docId);
   const docPath = `${colName}/${safeId}`;
-  try {
-    const payload: Record<string, unknown> = {
-      ...data,
-      id: typeof data.id === 'number' ? data.id : safeId,
-      updatedAt: new Date().toISOString(),
-    };
-    if (colName === 'cmsEducation') {
-      const edu = data as unknown as CmsEducation & { statusLabel?: string };
-      payload.statusLabel = (edu.statusLabel || edu.status || 'Completed').slice(0, 120);
-      payload.status = ['draft', 'published', 'hidden', 'archived'].includes(String(edu.status))
-        ? edu.status
-        : 'published';
-    }
-    await setDoc(doc(db, colName, safeId), stripUndefinedDeep(payload));
+  const nowIso = new Date().toISOString();
+  const payload: Record<string, unknown> = {
+    ...data,
+    id: typeof data.id === 'number' ? data.id : safeId,
+    updatedAt: nowIso,
+  };
+  if (colName === 'cmsEducation') {
+    const edu = data as unknown as CmsEducation & { statusLabel?: string };
+    payload.statusLabel = (edu.statusLabel || edu.status || 'Completed').slice(0, 120);
+    payload.status = ['draft', 'published', 'hidden', 'archived'].includes(String(edu.status))
+      ? edu.status
+      : 'published';
+  }
+  const finalPayload =
+    colName === 'cmsProjects'
+      ? sanitizeProjectForFirestore(payload as unknown as CmsProject, safeId, nowIso)
+      : stripUndefinedDeep(payload);
 
-    if (collectionKey && currentConfig && !currentConfig.seededCollections.includes(collectionKey)) {
-      await setDoc(
-        doc(db, 'cmsSiteConfig', 'main'),
-        sanitizeSiteConfigForFirestore(
+  // Never add collectionKey to seededCollections on a single-item write — that hides
+  // un-migrated baseline items. Use suppressedIds only for baseline docs in unseeded collections.
+  let willUpdateConfig = false;
+  let nextSiteConfig: Record<string, unknown> | null = null;
+  if (collectionKey && currentConfig) {
+    const seededList = Array.isArray(currentConfig.seededCollections)
+      ? currentConfig.seededCollections
+      : [];
+    if (!seededList.includes(collectionKey)) {
+      const suppressedMap =
+        currentConfig.suppressedIds && typeof currentConfig.suppressedIds === 'object'
+          ? currentConfig.suppressedIds
+          : {};
+      const prevSuppressed = Array.isArray(suppressedMap[collectionKey])
+        ? suppressedMap[collectionKey]
+        : [];
+      const itemStatus = String(finalPayload.status || 'published');
+      const isPublished = itemStatus === 'published';
+      const isBaseline = isBaselineCollectionId(collectionKey, safeId);
+
+      if (isPublished && prevSuppressed.includes(safeId)) {
+        willUpdateConfig = true;
+        nextSiteConfig = sanitizeSiteConfigForFirestore(
           {
             ...currentConfig,
-            seededCollections: [...currentConfig.seededCollections, collectionKey],
+            suppressedIds: {
+              ...suppressedMap,
+              [collectionKey]: prevSuppressed.filter((x) => x !== safeId),
+            },
           },
-          new Date().toISOString()
-        )
-      );
+          nowIso
+        );
+      } else if (!isPublished && isBaseline && !prevSuppressed.includes(safeId)) {
+        willUpdateConfig = true;
+        nextSiteConfig = sanitizeSiteConfigForFirestore(
+          {
+            ...currentConfig,
+            suppressedIds: {
+              ...suppressedMap,
+              [collectionKey]: [...prevSuppressed, safeId],
+            },
+          },
+          nowIso
+        );
+      }
+    }
+  }
+
+  try {
+    if (willUpdateConfig && nextSiteConfig) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, colName, safeId), finalPayload);
+      batch.set(doc(db, 'cmsSiteConfig', 'main'), nextSiteConfig);
+      await batch.commit();
+    } else {
+      await setDoc(doc(db, colName, safeId), finalPayload);
     }
     invalidatePublicCmsCache();
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, docPath);
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const isPermDenied = rawMsg.toLowerCase().includes('permission') || rawMsg.toLowerCase().includes('insufficient');
+    let target = willUpdateConfig ? `${docPath} (batch: cmsSiteConfig/main)` : docPath;
+
+    if (isPermDenied && willUpdateConfig && nextSiteConfig) {
+      let itemAllowed = false;
+      let itemErrMsg = '';
+      try {
+        await setDoc(doc(db, colName, safeId), finalPayload);
+        itemAllowed = true;
+      } catch (itemErr) {
+        itemErrMsg = (itemErr instanceof Error ? itemErr.message : String(itemErr)).slice(0, 120);
+      }
+
+      if (itemAllowed) {
+        invalidatePublicCmsCache();
+        let cfgExists = 'unknown';
+        try {
+          const cfgSnap = await getDoc(doc(db, 'cmsSiteConfig', 'main'));
+          cfgExists = cfgSnap.exists() ? 'exists' : 'missing';
+        } catch {
+          cfgExists = 'read-failed';
+        }
+        let cfgErrMsg = '';
+        try {
+          await setDoc(doc(db, 'cmsSiteConfig', 'main'), nextSiteConfig);
+          // Succeeded individually (batch only failed transiently or due to rule ordering)
+          invalidatePublicCmsCache();
+          return;
+        } catch (cfgErr) {
+          cfgErrMsg = (cfgErr instanceof Error ? cfgErr.message : String(cfgErr)).slice(0, 120);
+        }
+        target = `cmsSiteConfig/main (batch: cmsSiteConfig/main) [item OK: ${docPath}; cfg=${cfgExists}; keys=${Object.keys(nextSiteConfig).length}; bytes=${JSON.stringify(nextSiteConfig).length}; ${cfgErrMsg}]`;
+      } else {
+        target = `${docPath} (batch: cmsSiteConfig/main) [item DENIED; keys=${Object.keys(finalPayload).length}; bytes=${JSON.stringify(finalPayload).length}; ${itemErrMsg}]`;
+      }
+    }
+
+    handleFirestoreError(err, OperationType.WRITE, target);
   }
 }
 
 export async function saveSectionOrderBatch(
   sections: CmsSectionBlock[],
-  currentConfig?: PortfolioSiteConfig
+  _currentConfig?: PortfolioSiteConfig
 ): Promise<void> {
   const batch = writeBatch(db);
   const nowIso = new Date().toISOString();
   for (let i = 0; i < sections.length; i++) {
     const sec = { ...sections[i], displayOrder: i + 1, updatedAt: nowIso };
     batch.set(doc(db, 'cmsSections', sanitizeIdForFirestore(sec.id, 'sec')), stripUndefinedDeep(sec));
-  }
-  if (currentConfig && !currentConfig.seededCollections.includes('sections')) {
-    batch.set(
-      doc(db, 'cmsSiteConfig', 'main'),
-      sanitizeSiteConfigForFirestore(
-        {
-          ...currentConfig,
-          seededCollections: [...currentConfig.seededCollections, 'sections'],
-        },
-        nowIso
-      )
-    );
   }
   try {
     await batch.commit();
@@ -1024,26 +944,43 @@ export async function softDeleteToRecycleBin(params: {
   const actorEmail = auth.currentUser?.email || 'owner@portfolio';
   const binEntry = buildRecycleBinEntry(colName, collectionKey, safeId, title, summary, actorEmail, payload);
 
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'cmsRecycleBin', binEntry.id), stripUndefinedDeep(binEntry));
-  batch.delete(doc(db, colName, safeId));
+  const seededList = Array.isArray(currentConfig?.seededCollections)
+    ? currentConfig.seededCollections
+    : [];
+  const suppressedMap =
+    currentConfig?.suppressedIds && typeof currentConfig.suppressedIds === 'object'
+      ? currentConfig.suppressedIds
+      : {};
+  const prevSuppressed = Array.isArray(suppressedMap[collectionKey])
+    ? suppressedMap[collectionKey]
+    : [];
+  const needsSuppress =
+    Boolean(currentConfig) &&
+    !seededList.includes(collectionKey) &&
+    isBaselineCollectionId(collectionKey, safeId) &&
+    !prevSuppressed.includes(safeId);
+  const willUpdateConfig = needsSuppress;
 
-  const willUpdateConfig = Boolean(currentConfig && !currentConfig.seededCollections.includes(collectionKey));
-  if (currentConfig && willUpdateConfig) {
-    const prevSuppressed = currentConfig.suppressedIds[collectionKey] || [];
-    batch.set(
-      doc(db, 'cmsSiteConfig', 'main'),
-      sanitizeSiteConfigForFirestore(
-        {
-          ...currentConfig,
-          suppressedIds: {
-            ...currentConfig.suppressedIds,
-            [collectionKey]: prevSuppressed.includes(safeId) ? prevSuppressed : [...prevSuppressed, safeId],
+  const cleanBin = stripUndefinedDeep(binEntry);
+  const cleanNextSiteConfig =
+    currentConfig && needsSuppress
+      ? sanitizeSiteConfigForFirestore(
+          {
+            ...currentConfig,
+            suppressedIds: {
+              ...suppressedMap,
+              [collectionKey]: [...prevSuppressed, safeId],
+            },
           },
-        },
-        new Date().toISOString()
-      )
-    );
+          new Date().toISOString()
+        )
+      : null;
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cmsRecycleBin', binEntry.id), cleanBin);
+  batch.delete(doc(db, colName, safeId));
+  if (cleanNextSiteConfig) {
+    batch.set(doc(db, 'cmsSiteConfig', 'main'), cleanNextSiteConfig);
   }
 
   try {
@@ -1057,10 +994,50 @@ export async function softDeleteToRecycleBin(params: {
       summary: `Moved "${title}" (${colName}) to Recycle Bin.`,
     });
   } catch (err) {
-    const targets = willUpdateConfig
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const isPermDenied = rawMsg.toLowerCase().includes('permission') || rawMsg.toLowerCase().includes('insufficient');
+    let diagnosticTarget = willUpdateConfig
       ? `${colName}/${safeId} (batch: cmsRecycleBin/${binEntry.id}, cmsSiteConfig/main)`
       : `${colName}/${safeId} (batch: cmsRecycleBin/${binEntry.id})`;
-    handleFirestoreError(err, OperationType.DELETE, targets);
+    let diagnosticOp = OperationType.DELETE;
+
+    if (isPermDenied) {
+      // Pinpoint which write in the batch was rejected using a reversible Recycle Bin probe.
+      // Only cmsRecycleBin is probed (immediately deleted if allowed); never leaves partial state.
+      let binAllowed = false;
+      let binProbeError = '';
+      try {
+        await setDoc(doc(db, 'cmsRecycleBin', binEntry.id), cleanBin);
+        binAllowed = true;
+      } catch (binErr) {
+        binProbeError = binErr instanceof Error ? binErr.message : String(binErr);
+      }
+      if (binAllowed) {
+        try {
+          await deleteDoc(doc(db, 'cmsRecycleBin', binEntry.id));
+        } catch {
+          // Best-effort cleanup of diagnostic probe
+        }
+        if (willUpdateConfig && cleanNextSiteConfig) {
+          diagnosticOp = OperationType.WRITE;
+          let cfgExists = 'unknown';
+          try {
+            const snap = await getDoc(doc(db, 'cmsSiteConfig', 'main'));
+            cfgExists = snap.exists() ? 'exists' : 'missing';
+          } catch {
+            cfgExists = 'read-failed';
+          }
+          diagnosticTarget = `cmsSiteConfig/main [bin probe OK; cfg=${cfgExists}; keys=${Object.keys(cleanNextSiteConfig).length}; bytes=${JSON.stringify(cleanNextSiteConfig).length}; delete=${colName}/${safeId}]`;
+        } else {
+          diagnosticTarget = `${colName}/${safeId} [bin probe OK; delete rejected]`;
+        }
+      } else {
+        diagnosticOp = OperationType.CREATE;
+        diagnosticTarget = `cmsRecycleBin/${binEntry.id} [bin probe DENIED: ${binProbeError.slice(0, 140)}]`;
+      }
+    }
+
+    handleFirestoreError(err, diagnosticOp, diagnosticTarget);
   }
 }
 
@@ -1069,32 +1046,58 @@ export async function restoreFromRecycleBin(
   currentConfig?: PortfolioSiteConfig
 ): Promise<void> {
   const safeId = sanitizeIdForFirestore(item.originalId);
+  if (
+    item.originalCollection === 'cmsProjects' &&
+    isPermanentlyRemovedProjectId(safeId)
+  ) {
+    throw new Error(`Project "${safeId}" has been permanently removed and cannot be restored.`);
+  }
+  if (
+    item.originalCollection === 'cmsAchievements' &&
+    (PERMANENTLY_REMOVED_ACHIEVEMENT_IDS as readonly string[]).includes(safeId.toLowerCase())
+  ) {
+    throw new Error(`Achievement "${safeId}" was tied to a permanently removed project and cannot be restored.`);
+  }
   const batch = writeBatch(db);
+  const nowIso = new Date().toISOString();
   const restoredPayload: Record<string, unknown> = {
     ...item.payload,
     id: safeId,
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIso,
   };
   if (item.originalCollection === 'cmsEducation' && !restoredPayload.statusLabel) {
     restoredPayload.statusLabel = 'Completed';
   }
-  batch.set(doc(db, item.originalCollection, safeId), stripUndefinedDeep(restoredPayload));
+  const finalRestored =
+    item.originalCollection === 'cmsProjects'
+      ? sanitizeProjectForFirestore(restoredPayload as unknown as CmsProject, safeId, nowIso)
+      : stripUndefinedDeep(restoredPayload);
+  batch.set(doc(db, item.originalCollection, safeId), finalRestored);
   batch.delete(doc(db, 'cmsRecycleBin', item.id));
 
+  let willUpdateConfig = false;
   if (currentConfig) {
-    const prevSuppressed = currentConfig.suppressedIds[item.collectionKey] || [];
-    if (prevSuppressed.includes(safeId)) {
+    const suppressedMap =
+      currentConfig.suppressedIds && typeof currentConfig.suppressedIds === 'object'
+        ? currentConfig.suppressedIds
+        : {};
+    const prevSuppressed = Array.isArray(suppressedMap[item.collectionKey])
+      ? suppressedMap[item.collectionKey]
+      : [];
+    const restoredStatus = String(finalRestored.status || 'published');
+    if (restoredStatus === 'published' && prevSuppressed.includes(safeId)) {
+      willUpdateConfig = true;
       batch.set(
         doc(db, 'cmsSiteConfig', 'main'),
         sanitizeSiteConfigForFirestore(
           {
             ...currentConfig,
             suppressedIds: {
-              ...currentConfig.suppressedIds,
+              ...suppressedMap,
               [item.collectionKey]: prevSuppressed.filter((x) => x !== safeId),
             },
           },
-          new Date().toISOString()
+          nowIso
         )
       );
     }
@@ -1111,7 +1114,10 @@ export async function restoreFromRecycleBin(
       summary: `Restored "${item.title}" from Recycle Bin to ${item.originalCollection}.`,
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `cmsRecycleBin/${item.id}`);
+    const targets = willUpdateConfig
+      ? `cmsRecycleBin/${item.id} (batch: ${item.originalCollection}/${safeId}, cmsSiteConfig/main)`
+      : `cmsRecycleBin/${item.id} (batch: ${item.originalCollection}/${safeId})`;
+    handleFirestoreError(err, OperationType.WRITE, targets);
   }
 }
 
@@ -1169,19 +1175,54 @@ export async function bulkUpdateCmsStatus(
     if (colName === 'cmsEducation' && !payload.statusLabel) {
       payload.statusLabel = 'Completed';
     }
-    batch.set(doc(db, colName, safeId), stripUndefinedDeep(payload));
+    const finalBulkPayload =
+      colName === 'cmsProjects'
+        ? sanitizeProjectForFirestore(payload as unknown as CmsProject, safeId, nowIso)
+        : stripUndefinedDeep(payload);
+    batch.set(doc(db, colName, safeId), finalBulkPayload);
   }
-  if (currentConfig && !currentConfig.seededCollections.includes(collectionKey)) {
-    batch.set(
-      doc(db, 'cmsSiteConfig', 'main'),
-      sanitizeSiteConfigForFirestore(
-        {
-          ...currentConfig,
-          seededCollections: [...currentConfig.seededCollections, collectionKey],
-        },
-        nowIso
-      )
+  const bulkSeeded = Array.isArray(currentConfig?.seededCollections)
+    ? currentConfig.seededCollections
+    : [];
+  let willUpdateConfig = false;
+  if (currentConfig && !bulkSeeded.includes(collectionKey)) {
+    const suppressedMap =
+      currentConfig.suppressedIds && typeof currentConfig.suppressedIds === 'object'
+        ? currentConfig.suppressedIds
+        : {};
+    const prevSuppressed = new Set(
+      Array.isArray(suppressedMap[collectionKey]) ? suppressedMap[collectionKey] : []
     );
+    let changed = false;
+    for (const rec of records.slice(0, 120)) {
+      const safeId = sanitizeIdForFirestore(rec.id);
+      if (status === 'published' && prevSuppressed.delete(safeId)) {
+        changed = true;
+      } else if (
+        status !== 'published' &&
+        isBaselineCollectionId(collectionKey, safeId) &&
+        !prevSuppressed.has(safeId)
+      ) {
+        prevSuppressed.add(safeId);
+        changed = true;
+      }
+    }
+    if (changed) {
+      willUpdateConfig = true;
+      batch.set(
+        doc(db, 'cmsSiteConfig', 'main'),
+        sanitizeSiteConfigForFirestore(
+          {
+            ...currentConfig,
+            suppressedIds: {
+              ...suppressedMap,
+              [collectionKey]: Array.from(prevSuppressed),
+            },
+          },
+          nowIso
+        )
+      );
+    }
   }
   try {
     await batch.commit();
@@ -1194,7 +1235,8 @@ export async function bulkUpdateCmsStatus(
       summary: `Bulk set status="${status}" on ${records.length} records in ${colName}.`,
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `${colName}/bulk`);
+    const target = willUpdateConfig ? `${colName}/bulk (batch: cmsSiteConfig/main)` : `${colName}/bulk`;
+    handleFirestoreError(err, OperationType.WRITE, target);
   }
 }
 
@@ -1206,30 +1248,116 @@ export async function deleteCmsDoc(
 ): Promise<void> {
   const safeId = sanitizeIdForFirestore(docId);
   const docPath = `${colName}/${safeId}`;
-  try {
-    await deleteDoc(doc(db, colName, safeId));
-    if (collectionKey && currentConfig) {
-      const prevSuppressed = currentConfig.suppressedIds[collectionKey] || [];
-      if (!prevSuppressed.includes(safeId)) {
-        await setDoc(
-          doc(db, 'cmsSiteConfig', 'main'),
-          sanitizeSiteConfigForFirestore(
-            {
-              ...currentConfig,
-              suppressedIds: {
-                ...currentConfig.suppressedIds,
-                [collectionKey]: [...prevSuppressed, safeId],
-              },
+  const batch = writeBatch(db);
+  batch.delete(doc(db, colName, safeId));
+  let willUpdateConfig = false;
+  if (collectionKey && currentConfig) {
+    const seededList = Array.isArray(currentConfig.seededCollections)
+      ? currentConfig.seededCollections
+      : [];
+    const suppressedMap =
+      currentConfig.suppressedIds && typeof currentConfig.suppressedIds === 'object'
+        ? currentConfig.suppressedIds
+        : {};
+    const prevSuppressed = Array.isArray(suppressedMap[collectionKey])
+      ? suppressedMap[collectionKey]
+      : [];
+    if (
+      !seededList.includes(collectionKey) &&
+      isBaselineCollectionId(collectionKey, safeId) &&
+      !prevSuppressed.includes(safeId)
+    ) {
+      willUpdateConfig = true;
+      batch.set(
+        doc(db, 'cmsSiteConfig', 'main'),
+        sanitizeSiteConfigForFirestore(
+          {
+            ...currentConfig,
+            suppressedIds: {
+              ...suppressedMap,
+              [collectionKey]: [...prevSuppressed, safeId],
             },
-            new Date().toISOString()
-          )
-        );
-      }
+          },
+          new Date().toISOString()
+        )
+      );
     }
+  }
+  try {
+    await batch.commit();
     invalidatePublicCmsCache();
   } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, docPath);
+    const target = willUpdateConfig ? `${docPath} (batch: cmsSiteConfig/main)` : docPath;
+    handleFirestoreError(err, OperationType.DELETE, target);
   }
+}
+
+export interface PurgeRemovedRecordsResult {
+  deletedProjectIds: string[];
+  deletedAchievementIds: string[];
+  deletedRecycleBinCount: number;
+  activeProjectsCount: number;
+}
+
+export async function purgePermanentlyRemovedRecords(
+  currentConfig: PortfolioSiteConfig,
+  recycleBinItems: readonly CmsRecycleBinItem[] = []
+): Promise<PurgeRemovedRecordsResult> {
+  const nowIso = new Date().toISOString();
+  const batch = writeBatch(db);
+
+  const deletedProjectIds = PERMANENTLY_REMOVED_PROJECT_IDS.map((id) => sanitizeIdForFirestore(id));
+  const deletedAchievementIds = PERMANENTLY_REMOVED_ACHIEVEMENT_IDS.map((id) =>
+    sanitizeIdForFirestore(id)
+  );
+
+  for (const id of deletedProjectIds) {
+    batch.delete(doc(db, 'cmsProjects', id));
+  }
+  for (const id of deletedAchievementIds) {
+    batch.delete(doc(db, 'cmsAchievements', id));
+  }
+
+  const purgeableBinItems = findPurgeableRecycleBinItems(recycleBinItems);
+  for (const item of purgeableBinItems) {
+    batch.delete(doc(db, 'cmsRecycleBin', sanitizeIdForFirestore(item.id)));
+  }
+
+  const projectsSnap = await getDocs(collection(db, 'cmsProjects'));
+  const activeProjectsCount = projectsSnap.docs.filter(
+    (d) => !isPermanentlyRemovedProjectId(d.id)
+  ).length;
+
+  const syncedConfig = sanitizeSiteConfigForFirestore(
+    {
+      ...currentConfig,
+      suppressedIds: mergePermanentSuppressedIds(currentConfig.suppressedIds),
+      stats: syncDynamicProjectStat(currentConfig.stats, activeProjectsCount),
+    },
+    nowIso
+  );
+  batch.set(doc(db, 'cmsSiteConfig', 'main'), syncedConfig);
+
+  try {
+    await batch.commit();
+    invalidatePublicCmsCache();
+    void recordAuditLog({
+      actionType: 'permanent_delete',
+      targetCollection: 'cmsProjects',
+      targetId: 'permanent_cleanup',
+      targetLabel: 'Permanently Removed Records',
+      summary: `Purged ${deletedProjectIds.length} removed project docs, ${deletedAchievementIds.length} achievement doc, ${purgeableBinItems.length} recycle bin item(s), and synced Featured Case Studies stat to ${activeProjectsCount}.`,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'cmsProjects/permanent_cleanup');
+  }
+
+  return {
+    deletedProjectIds,
+    deletedAchievementIds,
+    deletedRecycleBinCount: purgeableBinItems.length,
+    activeProjectsCount,
+  };
 }
 
 export async function seedFullBaselineToFirestore(): Promise<PortfolioSiteConfig> {
@@ -1238,7 +1366,8 @@ export async function seedFullBaselineToFirestore(): Promise<PortfolioSiteConfig
   const batch = writeBatch(db);
 
   for (const p of baseline.projects) {
-    batch.set(doc(db, 'cmsProjects', p.id), stripUndefinedDeep({ ...p, updatedAt: nowIso }));
+    const safeId = sanitizeIdForFirestore(p.id);
+    batch.set(doc(db, 'cmsProjects', safeId), sanitizeProjectForFirestore(p, safeId, nowIso));
   }
   for (const s of baseline.skillsFlat) {
     batch.set(doc(db, 'cmsSkills', s.id), stripUndefinedDeep({ ...s, updatedAt: nowIso }));
@@ -1340,7 +1469,11 @@ export async function applyValidatedCmsImport(
     for (const item of items) {
       if (written >= 420) break;
       const safeId = sanitizeIdForFirestore(item.id);
-      batch.set(doc(db, colName, safeId), stripUndefinedDeep({ ...item, id: safeId, updatedAt: nowIso }));
+      const docPayload =
+        colName === 'cmsProjects'
+          ? sanitizeProjectForFirestore({ ...item, id: safeId } as unknown as CmsProject, safeId, nowIso)
+          : stripUndefinedDeep({ ...item, id: safeId, updatedAt: nowIso });
+      batch.set(doc(db, colName, safeId), docPayload);
       written++;
     }
   }
@@ -1398,9 +1531,10 @@ export async function updateContactMessageAdmin(
   status: ContactInquiryStatus,
   adminNote: string
 ): Promise<void> {
-  const path = `contactMessages/${messageId}`;
+  const safeId = sanitizeIdForFirestore(messageId, 'msg');
+  const path = `contactMessages/${safeId}`;
   try {
-    await updateDoc(doc(db, 'contactMessages', messageId), {
+    await updateDoc(doc(db, 'contactMessages', safeId), {
       status,
       adminNote: adminNote.slice(0, 1000),
       updatedAt: new Date().toISOString(),
@@ -1411,9 +1545,10 @@ export async function updateContactMessageAdmin(
 }
 
 export async function deleteContactMessageAdmin(messageId: string): Promise<void> {
-  const path = `contactMessages/${messageId}`;
+  const safeId = sanitizeIdForFirestore(messageId, 'msg');
+  const path = `contactMessages/${safeId}`;
   try {
-    await deleteDoc(doc(db, 'contactMessages', messageId));
+    await deleteDoc(doc(db, 'contactMessages', safeId));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
@@ -1452,10 +1587,11 @@ export async function createAdminBackupSnapshot(
   createdBy: string
 ): Promise<CmsSnapshot> {
   const snapshotId = `snap_${Date.now()}`;
+  const safeCreator = createdBy && createdBy.trim().length >= 3 ? createdBy.trim().slice(0, 255) : 'owner@portfolio';
   const snapshot: CmsSnapshot = {
     id: snapshotId,
-    label: label.slice(0, 160),
-    createdBy,
+    label: (label.trim() || 'Manual Snapshot').slice(0, 160),
+    createdBy: safeCreator,
     itemCount:
       dataset.projects.length +
       dataset.skills.length +
@@ -1656,12 +1792,10 @@ export async function addSyncNotification(
 ): Promise<void> {
   const safeId = sanitizeIdForFirestore(notif.id, 'notif');
   try {
-    await setDoc(doc(db, 'cmsSyncNotifications', safeId), {
-      ...notif,
-      id: safeId,
-      title: notif.title.slice(0, 160),
-      message: notif.message.slice(0, 600),
-    });
+    await setDoc(
+      doc(db, 'cmsSyncNotifications', safeId),
+      sanitizeSyncNotificationForFirestore(notif, safeId)
+    );
   } catch {
     // Non-blocking notification persistence
   }
@@ -1692,86 +1826,131 @@ export async function persistReconciledSyncBatch(params: {
   notifications: import('../utils/syncEngine').SyncNotificationItem[];
   currentConfig?: PortfolioSiteConfig;
 }): Promise<void> {
-  const batch = writeBatch(db);
   const nowIso = new Date().toISOString();
-  let ops = 0;
+  const nonce = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const failures: string[] = [];
+  let firstError: unknown = null;
+  let anySucceeded = false;
 
-  for (const repo of params.repos.slice(0, 120)) {
-    if (ops >= 420) break;
-    const repoDocId = sanitizeIdForFirestore(repo.repoName, 'repo');
-    batch.set(doc(db, 'cmsGithubRepos', repoDocId), sanitizeGithubRepoForFirestore(repo, nowIso));
-    ops++;
-  }
+  const isPermError = (err: unknown): boolean => {
+    const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+    return msg.includes('permission') || msg.includes('insufficient');
+  };
 
-  for (const proj of params.projectUpserts.slice(0, 120)) {
-    if (ops >= 420) break;
-    const projId = sanitizeIdForFirestore(proj.id, 'gh_proj');
-    batch.set(doc(db, 'cmsProjects', projId), sanitizeProjectForFirestore(proj, projId, nowIso));
-    ops++;
-  }
+  const describeWriteFailure = (
+    path: string,
+    payload: Record<string, unknown>,
+    err: unknown
+  ): string => {
+    const msg = (err instanceof Error ? err.message : String(err)).slice(0, 100);
+    return `${path} [keys=${Object.keys(payload).length}; bytes=${JSON.stringify(payload).length}; ${msg}]`;
+  };
 
-  let writtenLogId = 'github_sync';
-  if (params.logEntry && ops < 430) {
-    // Always generate a unique log doc ID so repeat/coalesced syncs never collide with immutable logs (allow update: if false)
-    const logId = sanitizeIdForFirestore(
-      `${params.logEntry.id}_${Math.random().toString(36).slice(2, 6)}`,
-      'sync'
-    );
-    writtenLogId = logId;
-    batch.set(
-      doc(db, 'cmsGithubSyncLogs', logId),
-      sanitizeSyncLogForFirestore(params.logEntry, logId, nowIso)
-    );
-    ops++;
-  }
+  // Helper: commit one collection as a batch; on permission error probe first doc (or isolate exact failing doc).
+  const commitCollectionGroup = async (
+    colName: string,
+    entries: Array<{ id: string; payload: Record<string, unknown> }>
+  ) => {
+    if (entries.length === 0) return;
+    const batch = writeBatch(db);
+    for (const entry of entries) {
+      batch.set(doc(db, colName, entry.id), entry.payload);
+    }
+    try {
+      await batch.commit();
+      anySucceeded = true;
+    } catch (err) {
+      if (!firstError) firstError = err;
+      if (!isPermError(err)) {
+        failures.push(describeWriteFailure(`${colName}/batch(${entries.length})`, entries[0].payload, err));
+        return;
+      }
+      // Probe first doc to distinguish collection-wide rule denial from a single bad document.
+      const first = entries[0];
+      try {
+        await setDoc(doc(db, colName, first.id), first.payload);
+        anySucceeded = true;
+      } catch (firstDocErr) {
+        failures.push(describeWriteFailure(`${colName}/${first.id}`, first.payload, firstDocErr));
+        return;
+      }
+      for (let i = 1; i < entries.length; i++) {
+        const entry = entries[i];
+        try {
+          await setDoc(doc(db, colName, entry.id), entry.payload);
+          anySucceeded = true;
+        } catch (docErr) {
+          failures.push(describeWriteFailure(`${colName}/${entry.id}`, entry.payload, docErr));
+          break;
+        }
+      }
+    }
+  };
 
-  for (const notif of params.notifications.slice(0, 10)) {
-    if (ops >= 445) break;
-    // Generate a unique notification doc ID so repeat syncs always create instead of hitting update-only rules
-    const notifId = sanitizeIdForFirestore(
-      `${notif.id}_${Math.random().toString(36).slice(2, 6)}`,
-      'notif'
-    );
-    batch.set(
-      doc(db, 'cmsSyncNotifications', notifId),
-      stripUndefinedDeep({
-        id: notifId,
-        source: ['github', 'linkedin', 'system'].includes(notif.source) ? notif.source : 'system',
-        severity: ['info', 'warning', 'error'].includes(notif.severity) ? notif.severity : 'info',
-        category: String(notif.category || 'sync').slice(0, 60),
-        title: String(notif.title || 'Sync Update').slice(0, 160),
-        message: String(notif.message || '').slice(0, 600),
-        read: Boolean(notif.read),
-        createdAt: String(notif.createdAt || nowIso).slice(0, 64),
-      })
-    );
-    ops++;
-  }
+  // 1. GitHub repository cache records
+  const repoEntries = params.repos.slice(0, 120).map((repo) => {
+    const id = sanitizeIdForFirestore(repo.repoName, 'repo');
+    return { id, payload: sanitizeGithubRepoForFirestore(repo, nowIso) };
+  });
+  await commitCollectionGroup('cmsGithubRepos', repoEntries);
 
-  if (params.currentConfig && !params.currentConfig.seededCollections.includes('projects')) {
-    const nextConfig: PortfolioSiteConfig = {
-      ...params.currentConfig,
-      seededCollections: [...params.currentConfig.seededCollections, 'projects'],
-    };
-    batch.set(
-      doc(db, 'cmsSiteConfig', 'main'),
-      stripUndefinedDeep(sanitizeSiteConfigForFirestore(nextConfig, nowIso))
-    );
-  }
-
-  try {
-    await batch.commit();
-    invalidatePublicCmsCache();
-    void recordAuditLog({
-      actionType: 'sync',
-      targetCollection: 'cmsGithubRepos',
-      targetId: writtenLogId,
-      targetLabel: 'Autonomous GitHub Sync',
-      summary: (params.logEntry?.message || `Synchronized ${params.repos.length} repositories and ${params.projectUpserts.length} project records.`).slice(0, 500),
+  // 2. Synced / imported CMS projects (never mutates seededCollections or re-imports permanently removed IDs)
+  const projectEntries = params.projectUpserts
+    .filter((proj) => !isPermanentlyRemovedProjectId(proj.id))
+    .slice(0, 120)
+    .map((proj) => {
+      const id = sanitizeIdForFirestore(proj.id, 'gh_proj');
+      return { id, payload: sanitizeProjectForFirestore(proj, id, nowIso) };
     });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, 'persistReconciledSyncBatch');
+  await commitCollectionGroup('cmsProjects', projectEntries);
+
+  // 3. Immutable sync log entry (unique ID prevents update-rule collision)
+  let writtenLogId = 'github_sync';
+  if (params.logEntry) {
+    const logId = sanitizeIdForFirestore(`${params.logEntry.id}_${nonce}`, 'sync');
+    writtenLogId = logId;
+    const logPayload = sanitizeSyncLogForFirestore(params.logEntry, logId, nowIso);
+    try {
+      await setDoc(doc(db, 'cmsGithubSyncLogs', logId), logPayload);
+      anySucceeded = true;
+    } catch (err) {
+      if (!firstError) firstError = err;
+      failures.push(describeWriteFailure(`cmsGithubSyncLogs/${logId}`, logPayload, err));
+    }
   }
+
+  // 4. Sync notifications (unique ID prevents hitting update-only read rule)
+  for (const notif of params.notifications.slice(0, 10)) {
+    const notifId = sanitizeIdForFirestore(`${notif.id}_${nonce}`, 'notif');
+    const notifPayload = sanitizeSyncNotificationForFirestore(notif, notifId, nowIso);
+    try {
+      await setDoc(doc(db, 'cmsSyncNotifications', notifId), notifPayload);
+      anySucceeded = true;
+    } catch (err) {
+      if (!firstError) firstError = err;
+      failures.push(describeWriteFailure(`cmsSyncNotifications/${notifId}`, notifPayload, err));
+      if (isPermError(err)) break;
+    }
+  }
+
+  if (anySucceeded) {
+    invalidatePublicCmsCache();
+  }
+
+  if (failures.length > 0) {
+    handleFirestoreError(firstError || new Error('Sync write failed'), OperationType.WRITE, failures.join(' | '));
+  }
+
+  void recordAuditLog({
+    actionType: 'sync',
+    targetCollection: 'cmsGithubRepos',
+    targetId: writtenLogId,
+    targetLabel: 'Autonomous GitHub Sync',
+    summary: (
+      params.logEntry?.message ||
+      `Synchronized ${params.repos.length} repositories and ${params.projectUpserts.length} project records.`
+    ).slice(0, 500),
+  });
 }
 
 export async function commitLinkedinExportRecords(params: {
@@ -1796,28 +1975,7 @@ export async function commitLinkedinExportRecords(params: {
     count++;
   }
 
-  const nextSeeded = new Set(params.currentConfig?.seededCollections || []);
-  let seedChanged = false;
-  if (params.experiences.length > 0 && !nextSeeded.has('experiences')) {
-    nextSeeded.add('experiences');
-    seedChanged = true;
-  }
-  if (params.certifications.length > 0 && !nextSeeded.has('certifications')) {
-    nextSeeded.add('certifications');
-    seedChanged = true;
-  }
-  if (params.currentConfig && seedChanged) {
-    batch.set(
-      doc(db, 'cmsSiteConfig', 'main'),
-      sanitizeSiteConfigForFirestore(
-        {
-          ...params.currentConfig,
-          seededCollections: Array.from(nextSeeded),
-        },
-        nowIso
-      )
-    );
-  }
+  // Do NOT mark 'experiences'/'certifications' as seeded during partial LinkedIn export imports.
 
   const logId = sanitizeIdForFirestore(
     `sync_li_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,

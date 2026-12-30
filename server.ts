@@ -49,6 +49,8 @@ import {
   sanitizeFilename,
 } from './src/lib/uploadValidation.ts';
 import { PROJECTS, PERSONAL_INFO } from './src/data/portfolioData.ts';
+import { FEATURED_CASE_STUDY_IDS } from './src/utils/caseStudies.ts';
+import { injectRouteSeoHtml } from './src/utils/routeSeo.ts';
 
 dotenv.config();
 
@@ -320,6 +322,12 @@ async function startServer() {
         const repoPath = `${safeFolder}/${safeName}`;
         const repoFull = (process.env.GITHUB_ASSETS_REPO || 'SHUBHAMBANSAL58/Shubham-Bansal--Portfolio').trim();
         const branch = (process.env.GITHUB_ASSETS_BRANCH || 'main').trim();
+        if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repoFull)) {
+          return res.status(500).json({ error: 'Server GitHub asset repository configuration is invalid.' });
+        }
+        if (!/^[a-zA-Z0-9._/-]+$/.test(branch) || branch.includes('..') || branch.startsWith('/')) {
+          return res.status(500).json({ error: 'Server GitHub asset branch configuration is invalid.' });
+        }
 
         const apiUrl = `https://api.github.com/repos/${repoFull}/contents/${repoPath}`;
         const ghRes = await fetch(apiUrl, {
@@ -529,6 +537,9 @@ async function startServer() {
   });
 
   app.post('/api/admin/linkedin/sync', requireAdmin, async (req: AuthRequest, res: Response) => {
+    if (req.headers.origin && !isAllowedOrigin(req.headers.origin)) {
+      return res.status(403).json({ error: 'Forbidden origin' });
+    }
     const rate = adminActionLimiter.check(getTrustedClientKey(req));
     if (!rate.allowed) {
       return res.status(429).json({ error: 'Too many LinkedIn sync requests.' });
@@ -742,23 +753,27 @@ async function startServer() {
       const trimmedSubject = typeof subject === 'string' ? subject.trim() : '';
       const trimmedMessage = typeof message === 'string' ? message.trim() : '';
 
-      if (trimmedName.length < 2) {
-        return res.status(400).json({ error: 'Name must be at least 2 characters.' });
+      if (trimmedName.length < 2 || trimmedName.length > 100) {
+        return res.status(400).json({ error: 'Name must be between 2 and 100 characters.' });
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      if (trimmedEmail.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
         return res.status(400).json({ error: 'A valid email address is required.' });
       }
-      if (trimmedSubject.length < 3) {
-        return res.status(400).json({ error: 'Subject must be at least 3 characters.' });
+      if (trimmedSubject.length < 3 || trimmedSubject.length > 200) {
+        return res.status(400).json({ error: 'Subject must be between 3 and 200 characters.' });
       }
-      if (trimmedMessage.length < 10) {
-        return res.status(400).json({ error: 'Message must be at least 10 characters.' });
+      if (trimmedMessage.length < 10 || trimmedMessage.length > 3000) {
+        return res.status(400).json({ error: 'Message must be between 10 and 3000 characters.' });
       }
 
       // Optional server-verified Cloudflare Turnstile check when TURNSTILE_SECRET_KEY is configured
       const turnstileSecret = process.env.TURNSTILE_SECRET_KEY?.trim();
       if (turnstileSecret) {
-        if (typeof turnstileToken !== 'string' || !turnstileToken.trim()) {
+        if (
+          typeof turnstileToken !== 'string' ||
+          !turnstileToken.trim() ||
+          turnstileToken.length > 4096
+        ) {
           return res.status(400).json({ error: 'Human verification challenge is required.' });
         }
         try {
@@ -770,6 +785,7 @@ async function startServer() {
               response: turnstileToken.trim(),
               remoteip: getTrustedClientKey(req),
             }),
+            signal: AbortSignal.timeout(8000),
           });
           const verifyJson = (await verifyRes.json()) as { success?: boolean };
           if (!verifyJson.success) {
@@ -837,13 +853,14 @@ async function startServer() {
     }
   });
 
-  function resolveBaseUrl(req: Request): string {
-    const safeProto = req.protocol === 'https' ? 'https' : 'http';
-    const rawHost = (req.get('host') || 'localhost:3000').replace(/[^a-zA-Z0-9.:-]/g, '');
-    return (
-      (process.env.APP_URL && process.env.APP_URL.trim().replace(/\/$/, '')) ||
-      `${safeProto}://${rawHost || 'localhost:3000'}`
-    );
+  const CANONICAL_LIVE_URL = 'https://shubham-bansal-full-stack-developer-portfolio.ai.studio';
+
+  function resolveBaseUrl(_req: Request): string {
+    const envUrl = process.env.APP_URL?.trim().replace(/\/$/, '');
+    if (envUrl && envUrl !== 'MY_APP_URL' && /^https?:\/\//i.test(envUrl)) {
+      return envUrl;
+    }
+    return CANONICAL_LIVE_URL;
   }
 
   function escapeXml(value: string): string {
@@ -855,67 +872,14 @@ async function startServer() {
       .replace(/'/g, '&apos;');
   }
 
-  function escapeAttr(value: string): string {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-
   function injectRouteSeo(html: string, req: Request): string {
-    const baseUrl = resolveBaseUrl(req);
-    const reqPath = req.path === '/' ? '/' : req.path.replace(/\/$/, '');
-    let canonical = `${baseUrl}${reqPath}`;
-    let title = 'Shubham Bansal | Full Stack Developer Portfolio';
-    let description =
-      'Portfolio of Shubham Bansal, a Computer Science Engineering student and Full Stack Developer building React, TypeScript, Node.js, and AI web applications.';
-    let ogImage = `${baseUrl}/og-image.png`;
-    let extraJsonLd = '';
-
-    const workMatch = reqPath.match(/^\/work\/([a-z0-9-]+)$/i);
-    const projectParam = typeof req.query.project === 'string' ? req.query.project.trim() : '';
-    const matchedProject = workMatch
-      ? PROJECTS.find((p) => p.id.toLowerCase() === workMatch[1].toLowerCase())
-      : projectParam
-        ? PROJECTS.find((p) => p.id.toLowerCase() === projectParam.toLowerCase())
-        : undefined;
-
-    if (matchedProject) {
-      canonical = `${baseUrl}/work/${matchedProject.id}`;
-      title = `${matchedProject.title} — Case Study | ${PERSONAL_INFO.name}`;
-      description = `${matchedProject.tagline}. ${matchedProject.description}`.slice(0, 160);
-      ogImage = matchedProject.image.startsWith('http')
-        ? matchedProject.image
-        : `${baseUrl}${matchedProject.image}`;
-      const schemaObj = {
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareSourceCode',
-        name: matchedProject.title,
-        description: matchedProject.description,
-        url: canonical,
-        codeRepository: matchedProject.githubUrl,
-        programmingLanguage: matchedProject.primaryTechnologies || matchedProject.technologies.slice(0, 3),
-        author: { '@type': 'Person', name: PERSONAL_INFO.name },
-      };
-      extraJsonLd = `<script type="application/ld+json">${JSON.stringify(schemaObj).replace(/</g, '\\u003c')}</script>`;
-    } else if (reqPath === '/privacy-policy') {
-      title = `Privacy Policy | ${PERSONAL_INFO.name}`;
-      description = `Privacy policy covering data handling, contact inquiries, browser storage, and owner-only integrations on ${PERSONAL_INFO.name}'s portfolio.`;
-    }
-
-    return html
-      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(title)}</title>`)
-      .replace('<!-- CANONICAL_PLACEHOLDER -->', `<link rel="canonical" href="${escapeAttr(canonical)}" />`)
-      .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttr(description)}" />`)
-      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttr(canonical)}" />`)
-      .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(title)}" />`)
-      .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(description)}" />`)
-      .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeAttr(ogImage)}" />`)
-      .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeAttr(title)}" />`)
-      .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeAttr(description)}" />`)
-      .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeAttr(ogImage)}" />`)
-      .replace('</head>', extraJsonLd ? `${extraJsonLd}\n  </head>` : '</head>');
+    return injectRouteSeoHtml(html, {
+      reqPath: req.path,
+      queryProject: typeof req.query.project === 'string' ? req.query.project : undefined,
+      baseUrl: resolveBaseUrl(req),
+      projects: PROJECTS,
+      personName: PERSONAL_INFO.name,
+    });
   }
 
   // Dynamic robots.txt with absolute APP_URL sitemap
@@ -937,7 +901,11 @@ async function startServer() {
       (proj) =>
         `  <url>\n    <loc>${baseUrl}/work/${escapeXml(proj.id)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`
     );
-    const urls = [...coreUrls, ...workUrls].join('\n');
+    const caseStudyUrls = FEATURED_CASE_STUDY_IDS.map(
+      (slug) =>
+        `  <url>\n    <loc>${baseUrl}/case-study/${escapeXml(slug)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>`
+    );
+    const urls = [...coreUrls, ...caseStudyUrls, ...workUrls].join('\n');
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`);
